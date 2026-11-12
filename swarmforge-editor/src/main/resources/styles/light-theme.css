@@ -336,9 +336,16 @@
     -fx-tick-label-fill: #64748b;
 }
 
-.separator *.line {
+.separator:vertical *.line {
     -fx-border-color: #cbd5e1;
-    -fx-border-width: 1px;
+    -fx-border-width: 0 0 0 1px;
+    -fx-background-color: transparent;
+}
+
+.separator:horizontal *.line {
+    -fx-border-color: #cbd5e1;
+    -fx-border-width: 1px 0 0 0;
+    -fx-background-color: transparent;
 }
 
 /* Custom Standardized Card Pane & Title Classes */

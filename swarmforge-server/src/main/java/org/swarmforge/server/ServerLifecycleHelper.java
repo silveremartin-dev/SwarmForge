@@ -26,7 +26,7 @@ import java.net.Socket;
  * Handles TLS certificate provisioning, WebSocket daemon initialization,
  * and background persistence workers for {@link SwarmForgeServer}.
  */
-class ServerLifecycleHelper {
+public final class ServerLifecycleHelper {
 
     private static final Logger LOG = LoggerFactory.getLogger(ServerLifecycleHelper.class);
 

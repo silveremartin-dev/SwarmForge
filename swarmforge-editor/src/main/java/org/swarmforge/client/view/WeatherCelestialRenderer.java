@@ -22,7 +22,7 @@ import org.swarmforge.core.world.WeatherSystem;
 /**
  * Handles 3D rendering for celestial bodies: Sun, Corona Halo, Moon, and Starfield.
  */
-class WeatherCelestialRenderer {
+public class WeatherCelestialRenderer {
 
     private final Node rootNode;
     private final AssetManager assetManager;

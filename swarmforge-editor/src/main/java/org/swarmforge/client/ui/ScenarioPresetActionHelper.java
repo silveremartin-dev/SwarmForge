@@ -24,7 +24,7 @@ import java.util.Optional;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class ScenarioPresetActionHelper {
+public final class ScenarioPresetActionHelper {
 
     private ScenarioPresetActionHelper() {
     }

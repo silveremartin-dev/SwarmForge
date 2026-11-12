@@ -181,7 +181,7 @@ public class SimulationAudioRecorder {
                 double sampleNorm = (s / 32768.0) * volume;
                 targetBuffer[i] += sampleNorm;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationAudioRecorder").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     private static boolean isRainType(String w) {

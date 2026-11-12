@@ -23,7 +23,7 @@ import org.swarmforge.client.util.I18nManager;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorDiagnosticsCardBuilder {
+public final class WorldEditorDiagnosticsCardBuilder {
 
     private WorldEditorDiagnosticsCardBuilder() {
     }

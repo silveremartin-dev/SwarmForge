@@ -22,7 +22,7 @@ import java.util.logging.Logger;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class ThemeManager {
+public final class ThemeManager {
 
     private static final Logger LOG = Logger.getLogger(ThemeManager.class.getName());
     private static final ThemeManager INSTANCE = new ThemeManager();

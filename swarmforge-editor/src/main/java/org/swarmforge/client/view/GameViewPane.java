@@ -66,6 +66,16 @@ public class GameViewPane extends Pane {
         return gameApp;
     }
 
+    public void setRenderingActive(boolean active) {
+        if (gameApp != null) {
+            gameApp.setRenderingActive(active);
+        }
+    }
+
+    public boolean isRenderingActive() {
+        return gameApp != null && gameApp.isRenderingActive();
+    }
+
     public void setGamifiedVoxelMode(boolean gamified) {
         if (gameApp != null) {
             gameApp.setGamifiedVoxelMode(gamified);

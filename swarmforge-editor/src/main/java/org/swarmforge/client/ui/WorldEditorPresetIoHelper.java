@@ -293,7 +293,7 @@ public final class WorldEditorPresetIoHelper {
                                 + "°, Alt: " + (int)alt + "m)");
                         pane.geoStatusLabel.setStyle("-fx-text-fill: #4ade80; -fx-font-size: 10px;");
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditorPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
 
             if (cfg.containsKey("soilComposition") && cfg.get("soilComposition") instanceof Map<?,?> soilMap) {

@@ -38,7 +38,7 @@ import java.util.Map;
  * Handles 3D raycast picking, hover inspection, camera orbit/pan/zoom navigation,
  * and selection reticle creation for {@link JmeGameApp}.
  */
-class JmeViewportInteractionController {
+public class JmeViewportInteractionController {
 
     private static final Logger LOG = LoggerFactory.getLogger(JmeViewportInteractionController.class);
 

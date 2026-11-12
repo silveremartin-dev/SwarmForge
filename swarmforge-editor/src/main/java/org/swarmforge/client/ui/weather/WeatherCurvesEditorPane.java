@@ -8,7 +8,6 @@ package org.swarmforge.client.ui.weather;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -22,6 +21,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import org.swarmforge.client.ui.ResizableCanvas;
 import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.client.util.ThemeManager;
 
@@ -431,12 +431,5 @@ public class WeatherCurvesEditorPane extends VBox {
                 if (t.getUserData() == type) { paramToggleGroup.selectToggle(t); break; }
             }
         }
-    }
-
-    private static class ResizableCanvas extends Canvas {
-        public ResizableCanvas(double width, double height) { super(width, height); }
-        @Override public boolean isResizable() { return true; }
-        @Override public double prefWidth(double height) { return getWidth(); }
-        @Override public double prefHeight(double width) { return getHeight(); }
     }
 }

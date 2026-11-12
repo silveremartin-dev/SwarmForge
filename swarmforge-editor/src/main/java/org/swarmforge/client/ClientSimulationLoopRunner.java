@@ -18,7 +18,7 @@ import org.swarmforge.core.world.TerrainGenerator;
 /**
  * Runner handling the background simulation loop and stop/end threshold checks.
  */
-class ClientSimulationLoopRunner {
+public class ClientSimulationLoopRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(ClientSimulationLoopRunner.class);
 

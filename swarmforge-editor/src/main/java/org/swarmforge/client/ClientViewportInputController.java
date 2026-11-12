@@ -25,13 +25,13 @@ import java.util.function.Consumer;
 /**
  * Handles mouse interactions and fullscreen keyboard/stage events for the client 3D viewport.
  */
-class ClientViewportInputHelper {
+public final class ClientViewportInputController {
 
     private final SwarmForgeClient client;
     private double lastX;
     private double lastY;
 
-    ClientViewportInputHelper(SwarmForgeClient client) {
+    public ClientViewportInputController(SwarmForgeClient client) {
         this.client = client;
     }
 

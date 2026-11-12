@@ -14,7 +14,7 @@ import javafx.scene.paint.Color;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorGamifiedTreeRenderer {
+public final class WorldEditorGamifiedTreeRenderer {
 
     private WorldEditorGamifiedTreeRenderer() {
     }

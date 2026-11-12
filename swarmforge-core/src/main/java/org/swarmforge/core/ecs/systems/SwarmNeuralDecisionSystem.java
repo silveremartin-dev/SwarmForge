@@ -22,7 +22,7 @@ import org.swarmforge.core.util.FastDeterministicRandom;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant (Google DeepMind)
  */
-public class SwarmNeuralDecisionEngine extends IteratingSystem {
+public class SwarmNeuralDecisionSystem extends IteratingSystem {
 
     private ComponentMapper<PositionComponent>   mPosition;
     private ComponentMapper<MetabolismComponent> mMetabolism;
@@ -47,7 +47,7 @@ public class SwarmNeuralDecisionEngine extends IteratingSystem {
     private float accumulatorSec = 0f;
     private boolean decisionFrame = false;
 
-    public SwarmNeuralDecisionEngine() {
+    public SwarmNeuralDecisionSystem() {
         super(Aspect.all(PositionComponent.class, MetabolismComponent.class, EthologyComponent.class, AiComponent.class));
     }
 

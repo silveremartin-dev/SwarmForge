@@ -12,7 +12,7 @@ import org.swarmforge.client.ui.InterventionPanel.ScheduledEvent;
 /**
  * Schedules and executes God-Mode intervention events for {@link InterventionPanel}.
  */
-class InterventionEventScheduler {
+public class InterventionEventScheduler {
 
     private final InterventionPanel panel;
     private final InterventionCategoryBuilder ui;

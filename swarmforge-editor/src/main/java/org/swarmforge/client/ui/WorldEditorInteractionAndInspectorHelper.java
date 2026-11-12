@@ -32,7 +32,7 @@ import static org.swarmforge.client.ui.WorldEditorPane.SOIL_DEPTH;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorInteractionAndInspectorHelper {
+public final class WorldEditorInteractionAndInspectorHelper {
 
     private WorldEditorInteractionAndInspectorHelper() {
     }
@@ -58,7 +58,7 @@ final class WorldEditorInteractionAndInspectorHelper {
                 java.util.UUID uid = null;
                 try {
                     uid = java.util.UUID.fromString(id);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditorInteractionAndInspectorHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 UiEventBus.getInstance().publishFx(new UiEvent.IndividualFocusedUiEvent(uid, "Formicidae", caste, health, energy, 0, 0, 0));
             }
 

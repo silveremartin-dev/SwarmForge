@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * Dispatches physical, sanitary, acoustic, and trophallactic ecological interactions between neighboring ECS entities.
  */
-final class EthologyInteractionDispatcher {
+public final class EthologyInteractionDispatcher {
 
     private EthologyInteractionDispatcher() {}
 

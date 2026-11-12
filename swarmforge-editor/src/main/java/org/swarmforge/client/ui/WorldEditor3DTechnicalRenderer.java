@@ -25,7 +25,7 @@ import static org.swarmforge.client.ui.WorldEditorPane.GRID_SIZE;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditor3DTechnicalRenderer {
+public final class WorldEditor3DTechnicalRenderer {
 
     private WorldEditor3DTechnicalRenderer() {
     }
@@ -218,7 +218,7 @@ final class WorldEditor3DTechnicalRenderer {
                         double dzdx = ((z1 + z2) - (z0 + z3)) * 0.025;
                         double dzdy = ((z2 + z3) - (z0 + z1)) * 0.025;
                         double sunSlopeFactor = (dzdx * -0.5 + dzdy * 0.5);
-                        float weatherLight = (pane.activeSimulation != null && pane.activeSimulation.getWeather() != null) ? pane.activeSimulation.getWeather().getLightLevel() : 1.0f;
+                        float weatherLight = (pane.isSimulationMode && pane.activeSimulation != null && pane.activeSimulation.getWeather() != null) ? pane.activeSimulation.getWeather().getLightLevel() : 1.0f;
                         double sunLightMultiplier = Math.max(0.85, Math.min(1.45, 1.15 + sunSlopeFactor * 0.65)) * Math.max(0.75f, weatherLight * 1.15f);
 
                         Color col = baseMatCol.deriveColor(0, 1.05, Math.max(0.70, sunLightMultiplier * (1.0 - humFactor * 0.12)), 1.0);
@@ -309,8 +309,8 @@ final class WorldEditor3DTechnicalRenderer {
         if (pane.isTerrainVisible) {
             if (pane.riverCheck != null && pane.riverCheck.isSelected() && pane.riverPath != null && pane.riverPath.size() > 1) {
                 double rWidthPx = Math.max(4.0, (pane.riverWidthSlider != null ? pane.riverWidthSlider.getValue() : 120.0) / 20.0 * (pane.zoom / 7.5));
-                boolean isWinterRiver = pane.simSeason != null && (pane.simSeason.toLowerCase().contains("hiver") || pane.simSeason.toLowerCase().contains("winter"));
-                boolean isDryRiver = pane.simSeason != null && (pane.simSeason.toLowerCase().contains("été") || pane.simSeason.toLowerCase().contains("summer")) && pane.baseHumiditySlider != null && pane.baseHumiditySlider.getValue() < 0.25;
+                boolean isWinterRiver = pane.isSimulationMode && pane.simSeason != null && (pane.simSeason.toLowerCase().contains("hiver") || pane.simSeason.toLowerCase().contains("winter"));
+                boolean isDryRiver = pane.isSimulationMode && pane.simSeason != null && (pane.simSeason.toLowerCase().contains("été") || pane.simSeason.toLowerCase().contains("summer")) && pane.baseHumiditySlider != null && pane.baseHumiditySlider.getValue() < 0.25;
 
                 Color rCol = isWinterRiver ? Color.web("#e0f2fe", 0.95) : (isDryRiver ? Color.web("#78350f", 0.85) : Color.web("#0284c7", 0.90));
                 Color rHighlightCol = isWinterRiver ? Color.web("#ffffff", 0.90) : (isDryRiver ? Color.web("#a16207", 0.70) : Color.web("#7dd3fc", 0.75));

@@ -13,7 +13,7 @@ import com.artemis.BaseSystem;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant (Google DeepMind)
  */
-public class HierarchicalSubstrateDecayEngine extends BaseSystem {
+public class HierarchicalSubstrateDecaySystem extends BaseSystem {
 
     private static final int SECTOR_SIZE = 16; // 16x16m sectors
     private static final int GRID_SECTORS_W = 8;
@@ -25,7 +25,7 @@ public class HierarchicalSubstrateDecayEngine extends BaseSystem {
     private float timerSec = 0f;
     private static final float DECAY_STEP_INTERVAL_SEC = 1.0f; // Fixed 1Hz macro step
 
-    public HierarchicalSubstrateDecayEngine() {
+    public HierarchicalSubstrateDecaySystem() {
         initSubstrates();
     }
 

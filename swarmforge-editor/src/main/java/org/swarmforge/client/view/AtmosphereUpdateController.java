@@ -28,7 +28,7 @@ import java.util.List;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class AtmosphereUpdateController {
+public final class AtmosphereUpdateController {
 
     private AtmosphereUpdateController() {
     }

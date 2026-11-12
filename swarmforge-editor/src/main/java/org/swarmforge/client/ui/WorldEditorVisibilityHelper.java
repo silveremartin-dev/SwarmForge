@@ -16,7 +16,7 @@ import org.swarmforge.client.view.GameViewPane;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorVisibilityHelper {
+public final class WorldEditorVisibilityHelper {
 
     private WorldEditorVisibilityHelper() {
     }
@@ -51,7 +51,29 @@ final class WorldEditorVisibilityHelper {
     }
 
     static void setRenderMode(WorldEditorPane pane, WorldEditorPane.RenderMode mode) {
-        pane.currentRenderMode = mode != null ? mode : WorldEditorPane.RenderMode.REALISTIC;
+        if (!pane.isSimulationMode) {
+            pane.currentRenderMode = WorldEditorPane.RenderMode.SCIENTIFIC;
+            if (pane.canvas3D != null) {
+                pane.canvas3D.setVisible(true);
+                pane.canvas3D.setManaged(true);
+                pane.canvas3D.toFront();
+            }
+            if (pane.gameView != null) {
+                pane.gameView.setVisible(false);
+                pane.gameView.setManaged(false);
+                pane.gameView.setRenderingActive(false);
+            }
+            if (pane.floatingMouseInspectorCard != null) pane.floatingMouseInspectorCard.toFront();
+            if (pane.sideMinimapsBox != null) pane.sideMinimapsBox.toFront();
+            if (pane.trackedAntPane != null) pane.trackedAntPane.toFront();
+            if (pane.chamberInfoPane != null) pane.chamberInfoPane.toFront();
+            if (pane.weatherOverlayPane != null) pane.weatherOverlayPane.toFront();
+            pane.isActive = true;
+            pane.repaintAllViews();
+            return;
+        }
+
+        pane.currentRenderMode = mode != null ? mode : WorldEditorPane.RenderMode.SCIENTIFIC;
         boolean isSci = (pane.currentRenderMode == WorldEditorPane.RenderMode.SCIENTIFIC);
         if (pane.canvas3D != null) {
             pane.canvas3D.setVisible(isSci);
@@ -62,6 +84,10 @@ final class WorldEditorVisibilityHelper {
         else if (pane.gameView != null) {
             pane.gameView.setVisible(false);
             pane.gameView.setManaged(false);
+            pane.gameView.setRenderingActive(false);
+        }
+        if (pane.gameView != null) {
+            pane.gameView.setRenderingActive(pane.isActive && !isSci);
         }
         if (pane.floatingMouseInspectorCard != null) pane.floatingMouseInspectorCard.toFront();
         if (pane.sideMinimapsBox != null) pane.sideMinimapsBox.toFront();
@@ -73,6 +99,7 @@ final class WorldEditorVisibilityHelper {
     }
 
     static void attachGameView(WorldEditorPane pane) {
+        if (!pane.isSimulationMode) return;
         if (pane.gameView == null) pane.gameView = GameViewPane.getSharedInstance(1024, 768);
         if (pane.h3d != null && pane.gameView != null) {
             boolean reparented = false;

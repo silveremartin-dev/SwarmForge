@@ -250,12 +250,7 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
 
                                         lastTick = currentTick;
                                     }
-                                } catch (Exception e) {
-                                    // if sim not found or other error
-                                    // LOG.warn("Stream error for " + clientId + ": " + e.getMessage());
-                                    // Don't kill stream immediately if sim paused/stopped or temporarily
-                                    // unavailable
-                                }
+                                } catch (Exception e) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationServiceImpl").debug("Suppressed diagnostic: {}", e.getMessage()); }
 
                                 try {
                                     Thread.sleep(33); // ~30 FPS server updates (client interpolates to 60)

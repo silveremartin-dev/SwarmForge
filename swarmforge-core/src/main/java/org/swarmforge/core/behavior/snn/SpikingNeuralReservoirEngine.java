@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.behavior.snn;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import java.util.Arrays;
 
 /**
@@ -22,7 +24,7 @@ import java.util.Arrays;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant (Google DeepMind)
  */
-public final class SpikingNeuralReservoirEngine {
+public final class SpikingNeuralReservoirEngine implements SimulationSubsystem {
 
     private static final float V_REST = -70.0f;     // mV
     private static final float V_THRESHOLD = -50.0f; // mV

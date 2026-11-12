@@ -35,13 +35,13 @@ import java.util.logging.Logger;
  * Helper class encapsulating terrain mesh generation, environment visual synchronization,
  * ommatidial compound-eye overlay construction, and timelapse frame recording for {@link JmeGameApp}.
  */
-class JmeSceneBuilderHelper {
+public final class JmeSceneBuilder {
 
-    private static final Logger LOG = Logger.getLogger(JmeSceneBuilderHelper.class.getName());
+    private static final Logger LOG = Logger.getLogger(JmeSceneBuilder.class.getName());
 
     private final JmeGameApp app;
 
-    JmeSceneBuilderHelper(JmeGameApp app) {
+    public JmeSceneBuilder(JmeGameApp app) {
         this.app = app;
     }
 
@@ -93,19 +93,19 @@ class JmeSceneBuilderHelper {
                 }
 
                 String diffusePath;
-                String normalPath;
+                String normalPath = null;
                 if (lat > 60.0) {
                     diffusePath = "textures/3td_RockGround_01.JPG";
                     normalPath = "textures/3td_RockGround_01_NRM.png";
                 } else if (sandCount > grassCount && sandCount > rockCount) {
                     diffusePath = "textures/3td_sand_01_256.png";
-                    normalPath = "textures/3td_ground_03_DET.png";
+                    normalPath = null;
                 } else if (rockCount > grassCount) {
                     diffusePath = "textures/3td_RockGround_01.JPG";
                     normalPath = "textures/3td_RockGround_01_NRM.png";
                 } else {
                     diffusePath = "textures/3td_ground_03.jpg";
-                    normalPath = "textures/3td_ground_03_DET.png";
+                    normalPath = null;
                 }
 
                 try {
@@ -119,13 +119,15 @@ class JmeSceneBuilderHelper {
                         Texture fallbackTex = app.getAssetManager().loadTexture("textures/3td_AfricaGrass_Dry.png");
                         fallbackTex.setWrap(Texture.WrapMode.Repeat);
                         soilMat.setTexture("DiffuseMap", fallbackTex);
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("JmeSceneBuilder").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 }
-                try {
-                    Texture normalTex = app.getAssetManager().loadTexture(normalPath);
-                    normalTex.setWrap(Texture.WrapMode.Repeat);
-                    soilMat.setTexture("NormalMap", normalTex);
-                } catch (Exception ignored) {}
+                if (normalPath != null) {
+                    try {
+                        Texture normalTex = app.getAssetManager().loadTexture(normalPath);
+                        normalTex.setWrap(Texture.WrapMode.Repeat);
+                        soilMat.setTexture("NormalMap", normalTex);
+                    } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("JmeSceneBuilder").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+                }
             }
 
             soilMat.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Off);
@@ -138,7 +140,7 @@ class JmeSceneBuilderHelper {
                     tbLog.setLevel(Level.OFF);
                     tbLog.setUseParentHandlers(false);
                     TangentBinormalGenerator.generate(terrainMesh);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("JmeSceneBuilder").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
             Geometry terrainGeom = new Geometry("TerrainMesh", terrainMesh);
             terrainGeom.setMaterial(soilMat);

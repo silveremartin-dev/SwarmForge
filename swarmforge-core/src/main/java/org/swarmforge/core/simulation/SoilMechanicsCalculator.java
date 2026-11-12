@@ -16,7 +16,9 @@ import org.swarmforge.core.domain.TerrariumCell;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class SoilMechanicsEngine {
+public final class SoilMechanicsCalculator {
+
+    private SoilMechanicsCalculator() {}
 
     /**
      * Evaluates Mohr-Coulomb shear strength tau = c' + (sigma - u_a) * tan(phi).

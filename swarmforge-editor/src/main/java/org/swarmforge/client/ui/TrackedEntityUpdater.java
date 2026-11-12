@@ -21,7 +21,7 @@ import java.util.Locale;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class TrackedEntityUpdater {
+public final class TrackedEntityUpdater {
 
     private TrackedEntityUpdater() {
     }

@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class SimulationAudioManager {
+public final class SimulationAudioManager {
 
     private static final Logger LOG = LoggerFactory.getLogger(SimulationAudioManager.class);
     private static final SimulationAudioManager INSTANCE = new SimulationAudioManager();
@@ -210,11 +210,11 @@ public class SimulationAudioManager {
                             clip.open(ais);
                             AudioChannelPlayer.setClipGain(clip, vol);
                             clip.start();
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationAudioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
                 }
             });
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationAudioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     // ── Sound Bank Clip Selection & Channel Fading Management ───────────────────
@@ -425,10 +425,10 @@ public class SimulationAudioManager {
         if (line != null && line.isOpen()) {
             try {
                 line.close();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationAudioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         try {
             audioExecutor.shutdownNow();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationAudioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 }

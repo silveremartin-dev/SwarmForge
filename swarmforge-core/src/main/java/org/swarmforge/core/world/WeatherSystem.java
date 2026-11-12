@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.world;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import java.util.*;
 
 /**
@@ -17,7 +19,7 @@ import java.util.*;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class WeatherSystem {
+public class WeatherSystem implements SimulationSubsystem {
 
     private final Random random = new Random(42);
     private final WeatherMarkovChain markovChain = new WeatherMarkovChain();

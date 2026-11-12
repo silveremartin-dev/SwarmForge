@@ -15,12 +15,12 @@ import com.jme3.scene.Spatial;
 /**
  * Handles camera tracking and selection reticle placement for followed individuals in {@link JmeGameApp}.
  */
-class JmeFollowModeHelper {
+public final class JmeFollowModeController {
 
     private final JmeGameApp app;
     private float reticleAnimationTimer = 0.0f;
 
-    JmeFollowModeHelper(JmeGameApp app) {
+    public JmeFollowModeController(JmeGameApp app) {
         this.app = app;
     }
 

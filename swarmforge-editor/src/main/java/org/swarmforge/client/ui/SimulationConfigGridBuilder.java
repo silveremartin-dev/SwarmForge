@@ -33,7 +33,7 @@ import java.util.List;
  * DateTime/Seed, Physics/Compute Acceleration, Limits/Duration, and Species
  * section) for {@link SimulationControlPanel}.
  */
-class SimulationConfigGridBuilder {
+public class SimulationConfigGridBuilder {
 
     private final SimulationControlPanel panel;
     private final I18nManager i18n = I18nManager.getInstance();

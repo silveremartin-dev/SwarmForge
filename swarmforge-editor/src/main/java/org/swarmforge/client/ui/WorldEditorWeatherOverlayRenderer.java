@@ -21,7 +21,7 @@ public final class WorldEditorWeatherOverlayRenderer {
     private WorldEditorWeatherOverlayRenderer() {}
 
     public static void drawWeatherOverlay3D(WorldEditorPane pane, double w, double h) {
-        if (pane.activeSimulation == null || pane.activeSimulation.getWeather() == null) {
+        if (!pane.isSimulationMode || pane.activeSimulation == null || pane.activeSimulation.getWeather() == null) {
             return;
         }
 

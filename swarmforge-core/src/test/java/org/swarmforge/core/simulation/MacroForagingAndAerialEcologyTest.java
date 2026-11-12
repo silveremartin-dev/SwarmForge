@@ -15,7 +15,7 @@ import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.species.DefaultSpecies;
 import org.swarmforge.core.species.SpeciesRegistry;
-import org.swarmforge.core.spatial.OptimalColonyPlacementEngine;
+import org.swarmforge.core.spatial.OptimalColonyPlacementCalculator;
 
 import java.util.Map;
 import java.util.UUID;
@@ -89,18 +89,18 @@ public class MacroForagingAndAerialEcologyTest {
     @DisplayName("Optimal Spatial Placement: Aerial Tree Canopy Snap for Wasps & Hive Stand Elevation for Bees")
     void testOptimalAerialAndArborealPlacement() {
         // 1. Wasp colony placement should snap to canopy branch elevation (Z > 5m)
-        OptimalColonyPlacementEngine.PlacementResult waspResult =
-                OptimalColonyPlacementEngine.calculateOptimalPosition(terrarium, "Vespula germanica", 0, 2, "Optimal");
+        OptimalColonyPlacementCalculator.PlacementResult waspResult =
+                OptimalColonyPlacementCalculator.calculateOptimalPosition(terrarium, "Vespula germanica", 0, 2, "Optimal");
         assertTrue(waspResult.z() >= 6.0f, "Wasp nest must be elevated into arboreal tree canopy");
 
         // 2. Honeybee colony placement should be on a hive stand
-        OptimalColonyPlacementEngine.PlacementResult beeResult =
-                OptimalColonyPlacementEngine.calculateOptimalPosition(terrarium, "Apis mellifera", 1, 2, "Optimal");
+        OptimalColonyPlacementCalculator.PlacementResult beeResult =
+                OptimalColonyPlacementCalculator.calculateOptimalPosition(terrarium, "Apis mellifera", 1, 2, "Optimal");
         assertTrue(beeResult.z() >= 0.0f, "Beehive must be placed on ground / hive stand");
 
         // 3. Hollow trunk nest placement (Camponotus / Crematogaster / Wild bee)
-        OptimalColonyPlacementEngine.PlacementResult hollowResult =
-                OptimalColonyPlacementEngine.calculateOptimalPosition(terrarium, "Camponotus ligniperda (Arbre creux)", 0, 1, "Optimal");
+        OptimalColonyPlacementCalculator.PlacementResult hollowResult =
+                OptimalColonyPlacementCalculator.calculateOptimalPosition(terrarium, "Camponotus ligniperda (Arbre creux)", 0, 1, "Optimal");
         assertTrue(hollowResult.z() >= 1.5f && hollowResult.z() <= 4.0f, "Hollow trunk cavity nest at 1.8m - 3.5m height");
     }
 
@@ -131,8 +131,8 @@ public class MacroForagingAndAerialEcologyTest {
         matureOak.growth = 1.0f;
         veg.getPlants().add(matureOak);
 
-        OptimalColonyPlacementEngine.PlacementResult waspSnap =
-                OptimalColonyPlacementEngine.calculateOptimalPosition(terrarium, veg, "Vespula germanica", 0, 1, "Optimal");
+        OptimalColonyPlacementCalculator.PlacementResult waspSnap =
+                OptimalColonyPlacementCalculator.calculateOptimalPosition(terrarium, veg, "Vespula germanica", 0, 1, "Optimal");
         
         assertEquals(55f, waspSnap.x(), "Wasp nest must snap to the X coordinate of the existing mature tree");
         assertEquals(65f, waspSnap.y(), "Wasp nest must snap to the Y coordinate of the existing mature tree");

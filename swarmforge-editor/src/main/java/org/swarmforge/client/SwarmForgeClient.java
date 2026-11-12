@@ -115,7 +115,7 @@ public class SwarmForgeClient extends Application {
     volatile boolean simLoopActive = false;
     private final AtomicBoolean isShuttingDown = new AtomicBoolean(false);
 
-    final ClientScenarioExecutionHelper scenarioHelper = new ClientScenarioExecutionHelper(this);
+    final ClientScenarioExecutionCoordinator scenarioHelper = new ClientScenarioExecutionCoordinator(this);
     final ClientTelemetryHudUpdater hudUpdater = new ClientTelemetryHudUpdater(this);
     final ClientViewportSidebarBuilder viewportBuilder = new ClientViewportSidebarBuilder(this);
 
@@ -179,21 +179,22 @@ public class SwarmForgeClient extends Application {
         simTab.setGraphic(new FontIcon(Feather.SLIDERS));
         simTab.setContent(createSimulationManager());
 
-        Tab settingsTab = new Tab();
-        settingsTab.textProperty().bind(i18n.createStringBinding("tab.settings"));
-        settingsTab.setGraphic(new FontIcon(Feather.SETTINGS));
-        settingsTab.setContent(new SettingsPane());
-
-        this.glossaryPaneView = new GlossaryPaneView();
-        this.glossaryTab = new Tab();
-        this.glossaryTab.textProperty().bind(i18n.createStringBinding("tab.glossary"));
-        this.glossaryTab.setGraphic(new FontIcon(Feather.BOOK_OPEN));
-        this.glossaryTab.setContent(this.glossaryPaneView);
-
         if (clientOnlyMode) {
             root.setCenter(createSimulationManager());
             primaryStage.setMaximized(true);
+            update3DRenderingState();
         } else {
+            Tab settingsTab = new Tab();
+            settingsTab.textProperty().bind(i18n.createStringBinding("tab.settings"));
+            settingsTab.setGraphic(new FontIcon(Feather.SETTINGS));
+            settingsTab.setContent(new SettingsPane());
+
+            this.glossaryPaneView = new GlossaryPaneView();
+            this.glossaryTab = new Tab();
+            this.glossaryTab.textProperty().bind(i18n.createStringBinding("tab.glossary"));
+            this.glossaryTab.setGraphic(new FontIcon(Feather.BOOK_OPEN));
+            this.glossaryTab.setContent(this.glossaryPaneView);
+
             this.worldTab = new Tab();
             worldTab.textProperty().bind(i18n.createStringBinding("tab.world_editor"));
             worldTab.setGraphic(new FontIcon(Feather.GLOBE));
@@ -278,6 +279,7 @@ public class SwarmForgeClient extends Application {
 
             mainTabs.getSelectionModel().select(simTab);
             root.setCenter(mainTabs);
+            update3DRenderingState();
         }
 
         GlossaryDialog.setNavigationHandler(this::navigateToGlossaryTab);
@@ -289,14 +291,12 @@ public class SwarmForgeClient extends Application {
         primaryStage.setOnCloseRequest(e -> {
             try {
                 this.stop();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             Platform.exit();
             if (!isTestMode) {
                 try {
                     System.exit(0);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
         });
 
@@ -382,6 +382,21 @@ public class SwarmForgeClient extends Application {
             worldEditorPane.setActive(isWorldTabSelected);
         }
 
+        boolean isWorld3DFocused = isWorldTabSelected && worldEditorPane != null
+                && worldEditorPane.getCurrentRenderMode() != WorldEditorPane.RenderMode.SCIENTIFIC;
+
+        boolean jmeNeeded = sim3DFocused || isWorld3DFocused;
+
+        if (gameView != null) {
+            gameView.setRenderingActive(jmeNeeded);
+        }
+        if (worldEditorPane != null && worldEditorPane.getGameView() != null) {
+            worldEditorPane.getGameView().setRenderingActive(jmeNeeded);
+        }
+        if (simWorldViewer != null && simWorldViewer.getGameView() != null) {
+            simWorldViewer.getGameView().setRenderingActive(jmeNeeded);
+        }
+
         boolean isSimRunning = (localSimulation != null && localSimulation.isRunning());
         boolean hasRiverInWorld = (lastGeneratedTerrarium != null && lastGeneratedTerrarium.hasRiver())
                 || (localSimulation != null && localSimulation.getTerrarium() != null && (localSimulation.getTerrarium().hasRiver() || localSimulation.getTerrarium().hasWater()));
@@ -406,11 +421,17 @@ public class SwarmForgeClient extends Application {
     }
 
     public void navigateToGlossaryTab(String searchTerm) {
-        if (this.glossaryTab != null && this.mainTabs != null) {
-            this.mainTabs.getSelectionModel().select(this.glossaryTab);
-            if (this.glossaryPaneView != null) {
-                this.glossaryPaneView.searchAndSelect(searchTerm);
+        if (clientOnlyMode) {
+            if (this.glossaryTab != null && this.simSubTabs != null) {
+                this.simSubTabs.getSelectionModel().select(this.glossaryTab);
             }
+        } else {
+            if (this.glossaryTab != null && this.mainTabs != null) {
+                this.mainTabs.getSelectionModel().select(this.glossaryTab);
+            }
+        }
+        if (this.glossaryPaneView != null) {
+            this.glossaryPaneView.searchAndSelect(searchTerm);
         }
     }
 
@@ -423,31 +444,31 @@ public class SwarmForgeClient extends Application {
         try {
             simLoopExecutor.shutdownNow();
             simLoopExecutor.awaitTermination(300, TimeUnit.MILLISECONDS);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         try {
             if (localSimulation != null) {
                 localSimulation.stop();
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         try {
             if (gameView != null) {
                 gameView.stop();
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         try {
             if (networkClient != null) {
                 networkClient.disconnect();
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         try {
             SimulationAudioManager.getInstance().stop();
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         try {
             SoundEffectManager.getInstance().stopAmbience();
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         try {
             super.stop();
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     public static void main(String[] args) {

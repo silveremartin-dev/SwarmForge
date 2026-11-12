@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.spatial;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.Terrarium;
@@ -23,7 +25,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class BorderMigrationSystem {
+public class BorderMigrationSystem implements SimulationSubsystem {
 
     public record TerrariumCoord(int gridX, int gridY) implements Serializable {
         @Override

@@ -23,7 +23,7 @@ import org.swarmforge.core.simulation.disasters.StormDisaster;
  * Bridges God-Mode {@link InterventionPanel.InterventionCallback} commands to the active
  * local simulation and network client for {@link SwarmForgeClient}.
  */
-class ClientInterventionBridge implements InterventionPanel.InterventionCallback {
+public class ClientInterventionBridge implements InterventionPanel.InterventionCallback {
 
     private final SwarmForgeClient client;
 

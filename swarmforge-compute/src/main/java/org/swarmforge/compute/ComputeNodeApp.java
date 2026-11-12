@@ -133,7 +133,7 @@ public class ComputeNodeApp {
             String hostIp = "127.0.0.1";
             try {
                 hostIp = InetAddress.getLocalHost().getHostAddress();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ComputeNodeApp").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             String myHost = System.getenv().getOrDefault("COMPUTE_HOST", System.getenv().getOrDefault("MY_HOST", hostIp));
             String myAddress = myHost + ":" + myPort;
             RegisterNodeResponse response = stub.withDeadlineAfter(3, TimeUnit.SECONDS).registerNode(
@@ -311,14 +311,14 @@ public class ComputeNodeApp {
         try {
             String sp = System.getenv("SERVER_PORT");
             if (sp != null && !sp.isBlank()) serverPort = Integer.parseInt(sp);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ComputeNodeApp").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         int myPort = 50052;
         try {
             String mp = System.getenv("COMPUTE_PORT");
             if (mp == null || mp.isBlank()) mp = System.getenv("MY_PORT");
             if (mp != null && !mp.isBlank()) myPort = Integer.parseInt(mp);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ComputeNodeApp").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         // 1. Initialize EnginePreferences from args / system env
         org.swarmforge.core.engine.EnginePreferences.applyCommandLineArgs(args);
@@ -333,9 +333,9 @@ public class ComputeNodeApp {
                 if (arg.startsWith("--host=")) {
                     host = arg.substring("--host=".length());
                 } else if (arg.startsWith("--port=")) {
-                    try { serverPort = Integer.parseInt(arg.substring("--port=".length())); } catch (Exception ignored) {}
+                    try { serverPort = Integer.parseInt(arg.substring("--port=".length())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ComputeNodeApp").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 } else if (arg.startsWith("--my-port=")) {
-                    try { myPort = Integer.parseInt(arg.substring("--my-port=".length())); } catch (Exception ignored) {}
+                    try { myPort = Integer.parseInt(arg.substring("--my-port=".length())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ComputeNodeApp").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 } else {
                     switch (arg) {
                         case "--host" -> { if (i + 1 < args.length) host = args[++i]; }

@@ -56,8 +56,9 @@ public class WorldEditorPane extends BaseWorldEditorPane {
         setTop(WorldEditorViewLayoutBuilder.buildHeader(this));
         setLeft(WorldEditorConfigCardsBuilder.buildConfig(this));
         setCenter(WorldEditorViewLayoutBuilder.buildViews(this));
-        if (presetsCombo != null && presetsCombo.getValue() != null && presetManager.contains(presetsCombo.getValue())) {
-            loadConfiguration(presetManager.get(presetsCombo.getValue()));
+        String selectedPreset = presetsCombo != null ? presetsCombo.getValue() : null;
+        if (selectedPreset != null && presetManager.contains(selectedPreset)) {
+            loadConfiguration(presetManager.get(selectedPreset));
         } else {
             repaintAllViews();
         }
@@ -83,11 +84,24 @@ public class WorldEditorPane extends BaseWorldEditorPane {
         WorldEditorInteractionAndInspectorHelper.bindGameViewListeners(this);
     }
 
+    public boolean isActive() {
+        return isActive;
+    }
+
+    public RenderMode getCurrentRenderMode() {
+        return currentRenderMode;
+    }
+
     public void setActive(boolean active) {
         this.isActive = active;
+        if (gameView != null) {
+            gameView.setRenderingActive(active && currentRenderMode != RenderMode.SCIENTIFIC);
+        }
         if (active) {
-            if (currentRenderMode != RenderMode.SCIENTIFIC) attachGameView();
+            if (isSimulationMode && currentRenderMode != RenderMode.SCIENTIFIC) attachGameView();
             repaintAllViews();
+        } else {
+            if (floatingMouseInspectorCard != null) floatingMouseInspectorCard.setVisible(false);
         }
     }
 
@@ -314,9 +328,13 @@ public class WorldEditorPane extends BaseWorldEditorPane {
     public void updateWeatherOverlay() { WorldEditorRightSidebarAndLegendBuilder.updateWeatherOverlay(this); }
     public void repaintAllViews() {
         if (!isActive) return;
-        WorldEditor3DTechnicalRenderer.draw3DTechnical(this);
-        minimapRenderer.drawSide(this);
-        minimapRenderer.drawTop(this);
+        if (currentRenderMode == RenderMode.SCIENTIFIC) {
+            WorldEditor3DTechnicalRenderer.draw3DTechnical(this);
+        }
+        if (sideMinimapsBox == null || sideMinimapsBox.isVisible()) {
+            minimapRenderer.drawSide(this);
+            minimapRenderer.drawTop(this);
+        }
     }
     public void resetAllCameras() {
         azimuth = 45; elevation = 35; zoom = 7.5; pan3DX = 0; pan3DY = 0;
@@ -435,10 +453,7 @@ public class WorldEditorPane extends BaseWorldEditorPane {
     public void setAntTrackingEnabled(boolean enabled) {
         this.isAntTrackingEnabled = enabled;
         if (showAntTrackingCheck != null && showAntTrackingCheck.isSelected() != enabled) showAntTrackingCheck.setSelected(enabled);
-        if (!enabled) {
-            setFollowedIndividual(null);
-            if (trackedAntPane != null) { trackedAntPane.clearSearchStatus(); trackedAntPane.setVisible(false); }
-        }
+        if (!enabled) { setFollowedIndividual(null); if (trackedAntPane != null) { trackedAntPane.clearSearchStatus(); trackedAntPane.setVisible(false); } }
         repaintAllViews();
     }
     public double getAntVisualScaleMultiplier() { return antVisualScaleMultiplier; }
@@ -457,11 +472,7 @@ public class WorldEditorPane extends BaseWorldEditorPane {
         if (season != null) this.simSeason = season;
         repaintAllViews();
     }
-    public void setShowTrees(boolean visible) {
-        if (showVegetationCheck != null) showVegetationCheck.setSelected(visible);
-        if (gameView != null && gameView.getGameApp() != null) gameView.getGameApp().setVegetationVisible(visible);
-        repaintAllViews();
-    }
+    public void setShowTrees(boolean visible) { if (showVegetationCheck != null) showVegetationCheck.setSelected(visible); if (gameView != null && gameView.getGameApp() != null) gameView.getGameApp().setVegetationVisible(visible); repaintAllViews(); }
     public void setShow3DSkirt(boolean visible) {
         if (showSubstrateStratigraphyCheck != null) showSubstrateStratigraphyCheck.setSelected(visible);
         if (showChamferedBezelCheck != null && showChamferedBezelCheck.isSelected() != visible) showChamferedBezelCheck.setSelected(visible);

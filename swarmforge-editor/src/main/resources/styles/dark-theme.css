@@ -323,9 +323,16 @@
     -fx-tick-label-fill: #a1a1aa;
 }
 
-.separator *.line {
+.separator:vertical *.line {
     -fx-border-color: #3f3f46;
-    -fx-border-width: 1px;
+    -fx-border-width: 0 0 0 1px;
+    -fx-background-color: transparent;
+}
+
+.separator:horizontal *.line {
+    -fx-border-color: #3f3f46;
+    -fx-border-width: 1px 0 0 0;
+    -fx-background-color: transparent;
 }
 
 /* Custom Standardized Card Pane & Title Utility Classes */
@@ -412,9 +419,10 @@
 }
 
 .btn-danger {
-    -fx-background-color: #7f1d1d;
-    -fx-text-fill: #fecaca;
-    -fx-border-color: #991b1b;
+    -fx-background-color: #ef4444;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #dc2626;
+    -fx-font-weight: bold;
     -fx-background-radius: 6px;
     -fx-border-radius: 6px;
     -fx-padding: 6px 14px;
@@ -422,7 +430,8 @@
 }
 
 .btn-danger:hover {
-    -fx-background-color: #991b1b;
+    -fx-background-color: #dc2626;
+    -fx-border-color: #b91c1c;
 }
 
 /* Dialog & Alert Theme Styling */

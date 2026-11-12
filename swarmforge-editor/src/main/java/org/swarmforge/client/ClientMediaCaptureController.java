@@ -39,7 +39,7 @@ import java.util.logging.Logger;
  * Controller handling HD screenshot capture and MP4/GIF video recording
  * for the 3D simulation viewport.
  */
-class ClientMediaCaptureController {
+public class ClientMediaCaptureController {
 
     private static final Logger LOG = Logger.getLogger(ClientMediaCaptureController.class.getName());
     private final SwarmForgeClient client;

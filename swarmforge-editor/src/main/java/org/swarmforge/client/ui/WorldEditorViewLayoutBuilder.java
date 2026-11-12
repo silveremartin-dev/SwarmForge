@@ -46,14 +46,24 @@ public final class WorldEditorViewLayoutBuilder {
         pane.presetsCombo.setEditable(true);
         pane.presetsCombo.promptTextProperty().bind(I18nManager.getInstance().createStringBinding("preset.prompt"));
         pane.presetsCombo.getItems().setAll(pane.presetManager.names());
-        if (!pane.presetsCombo.getItems().isEmpty()) {
-            pane.presetsCombo.getSelectionModel().selectFirst();
+        String defaultPreset = "Serengeti, TZ";
+        if (!pane.presetManager.contains(defaultPreset)) {
+            defaultPreset = pane.presetsCombo.getItems().isEmpty() ? null : pane.presetsCombo.getItems().get(0);
+        }
+        if (defaultPreset != null) {
+            pane.presetsCombo.setValue(defaultPreset);
+            pane.presetsCombo.getSelectionModel().select(defaultPreset);
         }
         pane.presetsCombo.tooltipProperty().bind(I18nManager.getInstance().createTooltipBinding("world.presets.combo.tt"));
         pane.presetsCombo.setPrefWidth(220);
+        pane.presetsCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && pane.presetManager.contains(newVal) && !pane.isUpdatingFields) {
+                pane.loadConfiguration(pane.presetManager.get(newVal));
+            }
+        });
         pane.presetsCombo.setOnAction(e -> {
             String selected = pane.presetsCombo.getValue();
-            if (selected != null && pane.presetManager.contains(selected)) {
+            if (selected != null && pane.presetManager.contains(selected) && !pane.isUpdatingFields) {
                 pane.loadConfiguration(pane.presetManager.get(selected));
             }
         });

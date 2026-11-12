@@ -145,9 +145,7 @@ public class StatisticsTrackedAntCard {
             prefix = m.group(1);
             try {
                 num = Integer.parseInt(m.group(2));
-            } catch (Exception ignored) {
-                // Keep default number on unparseable trailing digits
-            }
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("StatisticsTrackedAntCard").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         num = Math.max(1, num + delta);
         String newId = prefix + num;

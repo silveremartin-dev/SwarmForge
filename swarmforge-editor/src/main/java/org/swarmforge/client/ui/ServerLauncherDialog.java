@@ -175,7 +175,7 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
                 int grpcPort = 50051;
                 try {
                     grpcPort = Integer.parseInt(txtGrpcPort.getText().trim());
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ServerLauncherDialog").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
                 int w = 256;
                 int h = 256;
@@ -186,8 +186,8 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
                 if (isPg) {
                     int dbP = 5432;
                     int rP = 6379;
-                    try { dbP = Integer.parseInt(txtDbPort.getText().trim()); } catch (Exception ignored) {}
-                    try { rP = Integer.parseInt(txtRedisPort.getText().trim()); } catch (Exception ignored) {}
+                    try { dbP = Integer.parseInt(txtDbPort.getText().trim()); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ServerLauncherDialog").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+                    try { rP = Integer.parseInt(txtRedisPort.getText().trim()); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ServerLauncherDialog").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     return new ServerConfig(
                             grpcPort, w, h, d, g,
                             48.8566, 2.3522, System.currentTimeMillis(),

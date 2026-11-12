@@ -61,20 +61,20 @@ import java.util.logging.Logger;
  * video capture), fullscreen stage listener, and mouse camera controls for
  * {@link SwarmForgeClient}.
  */
-class ClientViewportSidebarBuilder {
+public class ClientViewportSidebarBuilder {
 
     private static final Logger LOG = Logger.getLogger(ClientViewportSidebarBuilder.class.getName());
     private final SwarmForgeClient client;
     private final I18nManager i18n = I18nManager.getInstance();
     private final ClientMediaCaptureController mediaCaptureController;
     private final ClientViewportLayersPanelBuilder layersPanelBuilder;
-    private final ClientViewportInputHelper inputHelper;
+    private final ClientViewportInputController inputHelper;
 
     ClientViewportSidebarBuilder(SwarmForgeClient client) {
         this.client = client;
         this.mediaCaptureController = new ClientMediaCaptureController(client);
         this.layersPanelBuilder = new ClientViewportLayersPanelBuilder(client);
-        this.inputHelper = new ClientViewportInputHelper(client);
+        this.inputHelper = new ClientViewportInputController(client);
     }
 
     Node createVisualSimulationViewport() {

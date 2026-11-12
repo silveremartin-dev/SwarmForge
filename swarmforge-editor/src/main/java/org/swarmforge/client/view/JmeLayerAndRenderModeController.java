@@ -20,7 +20,7 @@ import org.swarmforge.core.domain.Individual.Caste;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-class JmeLayerAndRenderModeController {
+public class JmeLayerAndRenderModeController {
 
     private final JmeGameApp app;
 

@@ -25,7 +25,7 @@ import java.util.List;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class ServerDashboardPanelBuilder {
+public final class ServerDashboardPanelBuilder {
 
     private ServerDashboardPanelBuilder() {
     }

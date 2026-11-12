@@ -41,7 +41,7 @@ public final class SwarmForgeServerCli {
         try {
             String envTicks = System.getenv("TICKS");
             if (envTicks != null && !envTicks.isBlank()) batchTicks = Long.parseLong(envTicks);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeServerCli").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         boolean noGui = "true".equalsIgnoreCase(System.getenv("NOGUI")) || Boolean.getBoolean("java.awt.headless") || batchMode;
         String dbMode = (System.getenv("DB_HOST") != null && !System.getenv("DB_HOST").trim().isEmpty()) ? "postgres" : "local";
@@ -171,7 +171,7 @@ public final class SwarmForgeServerCli {
                     if (idx >= 1 && idx <= scenarios.size()) {
                         matchedScenario = scenarios.get(idx - 1);
                     }
-                } catch (NumberFormatException ignored) {}
+                } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeServerCli").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
                 // Try ID or name matching
                 if (matchedScenario == null) {

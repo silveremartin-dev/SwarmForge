@@ -17,9 +17,9 @@ import java.util.Set;
 /**
  * Handles individual registration, bulk operations, death reaping, and population queries for {@link Colony}.
  */
-public final class ColonyPopulationManager {
+public final class ColonyPopulationHelper {
 
-    private ColonyPopulationManager() {}
+    private ColonyPopulationHelper() {}
 
     public static void addIndividual(Colony colony, List<Individual> individuals, Individual individual, List<ColonyListener> listeners) {
         if (individual == null || individuals.contains(individual)) return;

@@ -22,7 +22,7 @@ import org.swarmforge.client.util.I18nManager;
 /**
  * Utility class providing icon buttons and auto-repeat mouse event binding for simulation controls.
  */
-class SimulationButtonHelper {
+public final class SimulationButtonHelper {
 
     private SimulationButtonHelper() {}
 

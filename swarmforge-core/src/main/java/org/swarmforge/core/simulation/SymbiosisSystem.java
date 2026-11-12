@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.simulation;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import org.swarmforge.core.domain.Colony;
 
 import java.util.logging.Logger;
@@ -18,7 +20,7 @@ import java.util.logging.Logger;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class SymbiosisSystem {
+public class SymbiosisSystem implements SimulationSubsystem {
 
     private static final Logger LOG = Logger.getLogger(SymbiosisSystem.class.getName());
 

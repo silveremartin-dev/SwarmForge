@@ -84,7 +84,7 @@ public class InterventionPanel extends BorderPane {
 
     InterventionCallback callback;
     final InterventionCategoryBuilder categoryBuilder = new InterventionCategoryBuilder(this);
-    final InterventionTimeConfigHelper timeConfigHelper = new InterventionTimeConfigHelper(this);
+    final InterventionTimeConfigCoordinator timeConfigHelper = new InterventionTimeConfigCoordinator(this);
     final InterventionEventScheduler scheduler = new InterventionEventScheduler(this, categoryBuilder);
 
     public interface InterventionCallback {

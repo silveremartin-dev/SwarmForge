@@ -25,7 +25,9 @@ import java.util.List;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class HeatmapEngine {
+public final class HeatmapCalculator {
+
+    private HeatmapCalculator() {}
 
     public enum HeatmapType {
         PHEROMONE_FOOD("Pheromone: Food"),

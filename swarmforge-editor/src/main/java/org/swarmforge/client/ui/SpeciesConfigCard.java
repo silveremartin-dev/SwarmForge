@@ -244,7 +244,7 @@ public class SpeciesConfigCard {
                     workerArch = parsed;
                     soldierArch = parsed;
                     queenArch = parsed;
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SpeciesConfigCard").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
 
             workerEngineCombo.getSelectionModel().select(workerArch);

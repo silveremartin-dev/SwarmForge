@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class LocalServerManager {
+public final class LocalServerManager {
 
     private static final Logger LOG = LoggerFactory.getLogger(LocalServerManager.class);
     private static final LocalServerManager INSTANCE = new LocalServerManager();

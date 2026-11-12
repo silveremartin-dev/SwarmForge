@@ -245,34 +245,36 @@ public final class WorldEditor3DTreeRenderer {
             pane.gc3D.fillOval(p[0] - trunkW * 0.75, p[1] - trunkW * 0.25, trunkW * 1.5, trunkW * 0.5);
 
             int seasonIdx = 1;
-            if (pane.isSimulationMode && pane.simSeason != null) {
-                String sName = pane.simSeason.toLowerCase();
-                if (sName.contains("printemps") || sName.contains("spring")) seasonIdx = 0;
-                else if (sName.contains("été") || sName.contains("summer")) seasonIdx = 1;
-                else if (sName.contains("automne") || sName.contains("autumn") || sName.contains("fall")) seasonIdx = 2;
-                else if (sName.contains("hiver") || sName.contains("winter")) seasonIdx = 3;
-            }
+            if (pane.isSimulationMode) {
+                if (pane.simSeason != null) {
+                    String sName = pane.simSeason.toLowerCase();
+                    if (sName.contains("printemps") || sName.contains("spring")) seasonIdx = 0;
+                    else if (sName.contains("été") || sName.contains("summer")) seasonIdx = 1;
+                    else if (sName.contains("automne") || sName.contains("autumn") || sName.contains("fall")) seasonIdx = 2;
+                    else if (sName.contains("hiver") || sName.contains("winter")) seasonIdx = 3;
+                }
 
-            double latVal = 48.4047;
-            if (pane.latField != null && pane.latField.getText() != null) {
-                String latTxt = pane.latField.getText().trim();
-                try {
-                    latVal = Double.parseDouble(latTxt.replaceAll("[^0-9.-]", ""));
-                    if (latTxt.toLowerCase().contains("s") || latTxt.toLowerCase().contains("sud")) {
-                        latVal = -Math.abs(latVal);
-                    }
-                } catch (Exception ignored) {
-                    if (latTxt.startsWith("-") || latTxt.toLowerCase().contains("s") || latTxt.toLowerCase().contains("sud")) {
-                        latVal = -34.0;
+                double latVal = 48.4047;
+                if (pane.latField != null && pane.latField.getText() != null) {
+                    String latTxt = pane.latField.getText().trim();
+                    try {
+                        latVal = Double.parseDouble(latTxt.replaceAll("[^0-9.-]", ""));
+                        if (latTxt.toLowerCase().contains("s") || latTxt.toLowerCase().contains("sud")) {
+                            latVal = -Math.abs(latVal);
+                        }
+                    } catch (Exception ignored) {
+                        if (latTxt.startsWith("-") || latTxt.toLowerCase().contains("s") || latTxt.toLowerCase().contains("sud")) {
+                            latVal = -34.0;
+                        }
                     }
                 }
-            }
 
-            String bName = pane.presetsCombo != null && pane.presetsCombo.getValue() != null ? pane.presetsCombo.getValue().toUpperCase() : "";
-            boolean isEquatorialOrWarmBiome = bName.contains("SAVANNA") || bName.contains("DESERT") || bName.contains("TROPICAL") || bName.contains("EQUATORIAL") || Math.abs(latVal) < 12.0;
+                String bName = pane.presetsCombo != null && pane.presetsCombo.getValue() != null ? pane.presetsCombo.getValue().toUpperCase() : "";
+                boolean isEquatorialOrWarmBiome = bName.contains("SAVANNA") || bName.contains("DESERT") || bName.contains("TROPICAL") || bName.contains("EQUATORIAL") || Math.abs(latVal) < 12.0;
 
-            if (latVal < 0.0 && !isEquatorialOrWarmBiome) {
-                seasonIdx = (seasonIdx + 2) % 4;
+                if (latVal < 0.0 && !isEquatorialOrWarmBiome) {
+                    seasonIdx = (seasonIdx + 2) % 4;
+                }
             }
 
             if (pane.currentRenderMode == WorldEditorPane.RenderMode.GAMIFIED) {

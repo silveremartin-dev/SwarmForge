@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class SpeciesRegistry {
+public final class SpeciesRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(SpeciesRegistry.class);
 

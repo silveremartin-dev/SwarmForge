@@ -15,7 +15,9 @@ import java.util.Random;
  * Procedural 3D surface mesh drawer for epigeic social insect superstructures:
  * spires, suspended carton envelopes, tree combs, wax pots, thatch mounds, and living bivouacs.
  */
-class WorldEpigeicArchetypeDrawingHelper {
+public final class WorldEpigeicArchetypeDrawingHelper {
+
+    private WorldEpigeicArchetypeDrawingHelper() {}
 
     static void drawArchetype(String nestType, GraphicsContext gc3D, double[] surfaceP, double zScale, double maturityScale, boolean isFoundingStage) {
         switch (nestType) {

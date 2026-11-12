@@ -28,7 +28,7 @@ import java.util.Map;
  * synchronization, multiplayer scoreboard updates, statistics dashboard telemetry,
  * and local minimap/pheromone overlay updates for {@link SwarmForgeClient}.
  */
-class ClientTelemetryHudUpdater {
+public class ClientTelemetryHudUpdater {
 
     private final SwarmForgeClient client;
     private final I18nManager i18n = I18nManager.getInstance();
@@ -64,7 +64,9 @@ class ClientTelemetryHudUpdater {
                 if (isSimRunning && client.isSim3DFocused() && client.simWorldViewer != null) {
                     if (now - lastSimRenderNano >= targetIntervalNano) {
                         lastSimRenderNano = now;
-                        client.simWorldViewer.repaintAllViews();
+                        if (client.simWorldViewer.isActive() && client.simWorldViewer.getCurrentRenderMode() == org.swarmforge.client.ui.WorldEditorPane.RenderMode.SCIENTIFIC) {
+                            client.simWorldViewer.repaintAllViews();
+                        }
                     }
                 }
 
@@ -462,9 +464,7 @@ class ClientTelemetryHudUpdater {
                 double procLoad = sunBean.getProcessCpuLoad();
                 if (procLoad >= 0.0) return procLoad;
             }
-        } catch (Throwable ignored) {
-            // com.sun.management.OperatingSystemMXBean unsupported or restricted in this runtime
-        }
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ClientTelemetryHudUpdater").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         return -1.0;
     }
 }

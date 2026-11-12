@@ -29,7 +29,7 @@ import java.util.*;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-class JmeAntVisualsUpdater {
+public class JmeAntVisualsUpdater {
 
     private final JmeGameApp app;
 

@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * Coordinates single-tick execution across spatial indexing, biological entity lifecycles,
  * physical engine stepping, and macro-foraging.
  */
-final class SimulationTickExecutor {
+public final class SimulationTickExecutor {
 
     private SimulationTickExecutor() {}
 

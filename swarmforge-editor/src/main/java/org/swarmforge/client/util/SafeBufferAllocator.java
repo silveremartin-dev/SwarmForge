@@ -74,8 +74,7 @@ public class SafeBufferAllocator implements BufferAllocator {
                     cleanMethod.invoke(cleaner);
                     return;
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SafeBufferAllocator").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         // Direct ByteBuffers are safely reclaimed by the JVM Garbage Collector
         // and internal NIO cleaners without native teardown race conditions.

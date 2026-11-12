@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.simulation;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.world.WeatherSystem;
 
@@ -17,7 +19,7 @@ import org.swarmforge.core.world.WeatherSystem;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class PheromoneClimateSystem {
+public class PheromoneClimateSystem implements SimulationSubsystem {
 
     private final Simulation simulation;
 

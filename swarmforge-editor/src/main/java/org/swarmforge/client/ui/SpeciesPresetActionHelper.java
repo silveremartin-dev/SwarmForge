@@ -25,7 +25,7 @@ import java.util.Optional;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class SpeciesPresetActionHelper {
+public final class SpeciesPresetActionHelper {
 
     private SpeciesPresetActionHelper() {
     }

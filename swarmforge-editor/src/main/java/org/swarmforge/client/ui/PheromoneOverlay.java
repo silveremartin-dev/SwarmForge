@@ -19,7 +19,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import org.swarmforge.core.simulation.HeatmapEngine;
+import org.swarmforge.core.simulation.HeatmapCalculator;
 
 /**
  * 2D overlay visualization for pheromone trails, tunnel occupancy, chamber specialization,

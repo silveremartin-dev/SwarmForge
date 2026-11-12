@@ -60,14 +60,14 @@ public class SimulationClient {
         if (requestObserver != null) {
             try {
                 requestObserver.onCompleted();
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         if (channel != null && !channel.isShutdown()) {
             try {
                 channel.shutdownNow().awaitTermination(1, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
     }
 

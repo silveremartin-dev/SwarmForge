@@ -40,7 +40,7 @@ import java.time.LocalTime;
  * speed slider controls, start date/time controls, and checkpoint selection UI
  * for {@link SimulationControlPanel}.
  */
-class SimulationPlaybackSubPanel {
+public class SimulationPlaybackSubPanel {
 
     private final SimulationControlPanel panel;
     private final I18nManager i18n = I18nManager.getInstance();

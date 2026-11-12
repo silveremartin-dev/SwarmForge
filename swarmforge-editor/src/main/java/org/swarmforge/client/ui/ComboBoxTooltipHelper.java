@@ -21,7 +21,9 @@ import java.util.function.Function;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class ComboBoxTooltipHelper {
+public final class ComboBoxTooltipHelper {
+
+    private ComboBoxTooltipHelper() {}
 
     /**
      * Configures a ComboBox with custom string mapping, cell rendering, and hover tooltips.

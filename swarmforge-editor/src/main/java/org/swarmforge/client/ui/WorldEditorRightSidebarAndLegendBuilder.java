@@ -28,7 +28,7 @@ import org.swarmforge.client.util.I18nManager;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorRightSidebarAndLegendBuilder {
+public final class WorldEditorRightSidebarAndLegendBuilder {
 
     private WorldEditorRightSidebarAndLegendBuilder() {
     }
@@ -198,12 +198,24 @@ final class WorldEditorRightSidebarAndLegendBuilder {
             pane.repaintAllViews();
         });
 
+        pane.showVoxelInfoCheck = new CheckBox();
+        pane.showVoxelInfoCheck.textProperty().bind(I18nManager.getInstance().createStringBinding("world.render.voxel_info"));
+        pane.showVoxelInfoCheck.tooltipProperty().bind(I18nManager.getInstance().createTooltipBinding("world.render.voxel_info.tt"));
+        pane.showVoxelInfoCheck.setSelected(pane.isVoxelInfoVisible);
+        pane.showVoxelInfoCheck.selectedProperty().addListener((obs, oldV, newV) -> {
+            pane.setVoxelInfoVisible(newV);
+            if (!newV && pane.floatingMouseInspectorCard != null) {
+                pane.floatingMouseInspectorCard.setVisible(false);
+            }
+        });
+
         pane.addBoolLsn(pane.showTerrainCheck, pane.showChamferedBezelCheck, pane.showGravelInclusionsCheck, pane.showSubstrateStratigraphyCheck,
                    pane.showTranslucentVolumetricModeCheck, pane.showHumidityCheck,
                    pane.showOrganicCheck, pane.showEarthCheck, pane.showSandCheck, pane.showClayCheck, pane.showSiltCheck, pane.showPeatCheck, pane.showGravelCheck, pane.showStoneCheck, pane.showGalleriesCheck,
                    pane.showVegetationCheck, pane.showRootsCheck, pane.showPhCheck,
                    pane.showAntTrackingCheck, pane.showChamberOverlayCheck,
-                   pane.showElevationIsolinesCheck, pane.showClimateIsolinesCheck, pane.showPheromoneIsolinesCheck, pane.showUVVisionModeCheck, pane.showOmmatidialVisionModeCheck);
+                   pane.showElevationIsolinesCheck, pane.showClimateIsolinesCheck, pane.showPheromoneIsolinesCheck, pane.showUVVisionModeCheck, pane.showOmmatidialVisionModeCheck,
+                   pane.showVoxelInfoCheck);
 
         Label visHeader = new Label();
         visHeader.textProperty().bind(I18nManager.getInstance().createStringBinding("world.layer_visibility.title"));
@@ -213,6 +225,7 @@ final class WorldEditorRightSidebarAndLegendBuilder {
         VBox visBox = new VBox(4,
             visHeader,
             pane.showMinimapCheck,
+            pane.showVoxelInfoCheck,
             pane.syncViewsCheckBox,
             pane.showLegendCheckBox,
             new Separator(),

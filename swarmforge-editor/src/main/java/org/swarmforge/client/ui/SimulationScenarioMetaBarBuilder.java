@@ -27,11 +27,11 @@ import java.util.List;
 /**
  * Builds the top meta-scenario selection row, preset action buttons, and scenario description box.
  */
-class SimulationScenarioMetaBarBuilder {
+public class SimulationScenarioMetaBarBuilder {
 
     static List<HBox> buildScenarioMetaRows(
             SimulationControlPanel panel,
-            SimulationScenarioIoHelper ioHelper,
+            SimulationScenarioIoCoordinator ioHelper,
             SimulationConfigGridBuilder gridBuilder,
             I18nManager i18n,
             ComboBox<String> comboMeta,

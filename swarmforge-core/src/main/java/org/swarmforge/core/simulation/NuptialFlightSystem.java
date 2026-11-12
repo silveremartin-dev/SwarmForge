@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.simulation;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.event.SimulationEvent;
 import org.swarmforge.core.world.Season;
@@ -22,7 +24,7 @@ import java.util.logging.Logger;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class NuptialFlightSystem {
+public class NuptialFlightSystem implements SimulationSubsystem {
 
     private static final Logger LOG = Logger.getLogger(NuptialFlightSystem.class.getName());
 

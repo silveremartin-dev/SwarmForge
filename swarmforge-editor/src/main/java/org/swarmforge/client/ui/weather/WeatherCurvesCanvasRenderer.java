@@ -15,7 +15,7 @@ import org.swarmforge.client.util.ThemeManager;
  * Renders spline curves, grid axes, interactive handles, and multi-parameter overview grids
  * onto the WeatherCurvesEditorPane graphics canvas.
  */
-class WeatherCurvesCanvasRenderer {
+public class WeatherCurvesCanvasRenderer {
 
     static void redrawCurves(
             GraphicsContext gc,

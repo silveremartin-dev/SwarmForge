@@ -44,6 +44,15 @@ public class JmeGameApp extends SimpleApplication {
     private byte[] transferData;
     private final java.util.concurrent.atomic.AtomicBoolean isTransferring = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean isStopped = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicBoolean isRenderingActive = new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    public void setRenderingActive(boolean active) {
+        this.isRenderingActive.set(active);
+    }
+
+    public boolean isRenderingActive() {
+        return this.isRenderingActive.get();
+    }
 
     org.swarmforge.core.simulation.Simulation simulation;
     private org.swarmforge.client.network.SimulationClient networkClient;
@@ -63,10 +72,10 @@ public class JmeGameApp extends SimpleApplication {
     Node selectionReticleNode;
 
     private final JmeViewportInteractionController interactionController = new JmeViewportInteractionController(this);
-    private final JmeSceneBuilderHelper sceneBuilder = new JmeSceneBuilderHelper(this);
+    private final JmeSceneBuilder sceneBuilder = new JmeSceneBuilder(this);
     private final JmeAntVisualsUpdater antVisualsUpdater = new JmeAntVisualsUpdater(this);
     private final JmeLayerAndRenderModeController layerController = new JmeLayerAndRenderModeController(this);
-    private final JmeFollowModeHelper followModeHelper = new JmeFollowModeHelper(this);
+    private final JmeFollowModeController followModeHelper = new JmeFollowModeController(this);
     private final JmeTimelapseRecorder timelapseRecorder = new JmeTimelapseRecorder(this);
 
     public org.swarmforge.client.network.SimulationClient getNetworkClient() {
@@ -81,7 +90,7 @@ public class JmeGameApp extends SimpleApplication {
         return antVisualScaleMultiplier;
     }
 
-    public JmeSceneBuilderHelper getSceneBuilder() {
+    public JmeSceneBuilder getSceneBuilder() {
         return sceneBuilder;
     }
 
@@ -362,6 +371,13 @@ public class JmeGameApp extends SimpleApplication {
             }
         }
 
+        if (!isRenderingActive.get()) {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+            return;
+        }
+
         boolean pausedOrStopped = isSimulationPaused();
         float effectiveTpf = pausedOrStopped ? 0.0f : tpf;
 
@@ -397,7 +413,7 @@ public class JmeGameApp extends SimpleApplication {
 
     @Override
     public void simpleRender(com.jme3.renderer.RenderManager rm) {
-        if (isStopped.get()) return;
+        if (isStopped.get() || !isRenderingActive.get()) return;
         if (targetImage != null) {
             if (isTransferring.compareAndSet(false, true)) {
                 try {
@@ -409,7 +425,9 @@ public class JmeGameApp extends SimpleApplication {
                     System.arraycopy(pixelData, 0, transferData, 0, pixelData.length);
                     Platform.runLater(() -> {
                         try {
-                            if (targetImage != null) targetImage.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getByteBgraInstance(), transferData, 0, width * 4);
+                            if (isRenderingActive.get() && targetImage != null) {
+                                targetImage.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getByteBgraInstance(), transferData, 0, width * 4);
+                            }
                         } finally { isTransferring.set(false); }
                     });
                 } catch (Throwable t) { isTransferring.set(false); }
@@ -440,7 +458,7 @@ public class JmeGameApp extends SimpleApplication {
     public void stopApp() {
         if (isStopped.compareAndSet(false, true)) {
             this.targetImage = null;
-            try { this.stop(false); } catch (Throwable ignored) {}
+            try { this.stop(false); } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("JmeGameApp").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
     }
 }

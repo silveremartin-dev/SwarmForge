@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class SoundEffectManager {
+public final class SoundEffectManager {
 
     private static final SoundEffectManager INSTANCE = new SoundEffectManager();
     public static SoundEffectManager getInstance() { return INSTANCE; }
@@ -93,7 +93,7 @@ public class SoundEffectManager {
                 riverLoopClip.open(format, pcmData, 0, pcmData.length);
                 riverLoopClip.loop(Clip.LOOP_CONTINUOUSLY);
                 riverLoopClip.start();
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         });
     }
 
@@ -105,7 +105,7 @@ public class SoundEffectManager {
             try {
                 riverLoopClip.stop();
                 riverLoopClip.close();
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             riverLoopClip = null;
         }
     }
@@ -138,7 +138,7 @@ public class SoundEffectManager {
                         line.write(rainBuf, 0, rainBuf.length);
                         line.drain();
                         line.close();
-                    } catch (Exception ignored) { }
+                    } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     break;
             }
         });
@@ -176,7 +176,7 @@ public class SoundEffectManager {
                                         setClipVolume(clip, masterVolume);
                                         clip.start();
                                         return;
-                                    } catch (Exception ignored) { }
+                                    } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                                 }
                             }
                         }
@@ -192,7 +192,7 @@ public class SoundEffectManager {
                     clip.start();
                     return;
                 }
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             // Fallback procedural synthesis
             playClickSound();
         });
@@ -226,7 +226,7 @@ public class SoundEffectManager {
             try {
                 weatherLoopClip.stop();
                 weatherLoopClip.close();
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             weatherLoopClip = null;
         }
     }
@@ -247,7 +247,7 @@ public class SoundEffectManager {
             line.write(buf, 0, buf.length);
             line.drain();
             line.close();
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     private void synthesizeWhiteNoiseBurst(int msec, float vol) {
@@ -265,7 +265,7 @@ public class SoundEffectManager {
             line.write(buf, 0, buf.length);
             line.drain();
             line.close();
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     private void synthesizeLowRumble(double durationSec, int baseHz, float vol) {
@@ -286,7 +286,7 @@ public class SoundEffectManager {
             line.write(buf, 0, buf.length);
             line.drain();
             line.close();
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     private void synthesizeModulatedNoise(double durationSec, int minCutoff, int maxCutoff, float vol) {
@@ -308,7 +308,7 @@ public class SoundEffectManager {
             line.write(buf, 0, buf.length);
             line.drain();
             line.close();
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     private void synthesizeCracklingNoise(double durationSec, float vol) {
@@ -330,7 +330,7 @@ public class SoundEffectManager {
             line.write(buf, 0, buf.length);
             line.drain();
             line.close();
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     private byte[] generateFilteredNoisePCM(double durationSec, int lowCut, int highCut, float vol) {
@@ -354,6 +354,6 @@ public class SoundEffectManager {
                 float dB = (float) (Math.log(Math.max(0.0001f, vol)) / Math.log(10.0) * 20.0);
                 gainControl.setValue(dB);
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SoundEffectManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 }

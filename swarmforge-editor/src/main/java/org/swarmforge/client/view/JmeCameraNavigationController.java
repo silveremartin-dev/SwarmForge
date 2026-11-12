@@ -29,7 +29,7 @@ import com.jme3.scene.shape.Torus;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class JmeCameraNavigationController {
+public final class JmeCameraNavigationController {
 
     private JmeCameraNavigationController() {
     }

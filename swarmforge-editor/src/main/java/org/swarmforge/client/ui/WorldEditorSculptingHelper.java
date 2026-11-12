@@ -17,7 +17,7 @@ import static org.swarmforge.client.ui.WorldEditorPane.SOIL_DEPTH;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorSculptingHelper {
+public final class WorldEditorSculptingHelper {
 
     private WorldEditorSculptingHelper() {}
 

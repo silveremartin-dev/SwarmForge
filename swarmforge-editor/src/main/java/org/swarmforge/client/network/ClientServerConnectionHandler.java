@@ -36,8 +36,7 @@ public class ClientServerConnectionHandler {
             try (Socket s = new Socket()) {
                 s.connect(new InetSocketAddress("localhost", 50051), 350);
                 reachable = true;
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ClientServerConnectionHandler").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             if (reachable) {
                 try {
                     networkClient.connect("localhost", 50051);

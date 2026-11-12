@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class SimulationScenarioJsonHandler {
+public final class SimulationScenarioJsonHandler {
 
     private SimulationScenarioJsonHandler() {}
 
@@ -73,7 +73,7 @@ final class SimulationScenarioJsonHandler {
                             if (panel.startTimeMinuteSpinner != null) panel.startTimeMinuteSpinner.getValueFactory().setValue(panel.startDateTime.getMinute());
                             if (panel.startTimeSecondSpinner != null) panel.startTimeSecondSpinner.getValueFactory().setValue(panel.startDateTime.getSecond());
                             panel.updateTick(panel.currentTick, panel.maxTick);
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationScenarioJsonHandler").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
                     if (snapshot.simulationStepSeconds() > 0) {
                         panel.simulationStepSeconds = snapshot.simulationStepSeconds();
@@ -84,7 +84,7 @@ final class SimulationScenarioJsonHandler {
                         panel.maxDurationSpinner.getValueFactory().setValue(snapshot.maxDurationValue());
                     }
                     if (snapshot.maxDurationUnit() != null && panel.durationUnitCombo != null) {
-                        SimulationScenarioIoHelper.selectComboIfPresent(panel.durationUnitCombo, snapshot.maxDurationUnit());
+                        SimulationScenarioIoCoordinator.selectComboIfPresent(panel.durationUnitCombo, snapshot.maxDurationUnit());
                     }
                     if (snapshot.minPopStopThreshold() >= 0 && panel.minPopStopSpinner != null) {
                         panel.minPopStopSpinner.getValueFactory().setValue(snapshot.minPopStopThreshold());
@@ -92,8 +92,8 @@ final class SimulationScenarioJsonHandler {
                     if (snapshot.description() != null && panel.areaDescription != null) {
                         panel.areaDescription.setText(snapshot.description());
                     }
-                    if (snapshot.selectedWorld() != null) SimulationScenarioIoHelper.selectComboIfPresent(panel.comboWorld, snapshot.selectedWorld());
-                    if (snapshot.selectedWeather() != null) SimulationScenarioIoHelper.selectComboIfPresent(panel.comboWeather, snapshot.selectedWeather());
+                    if (snapshot.selectedWorld() != null) SimulationScenarioIoCoordinator.selectComboIfPresent(panel.comboWorld, snapshot.selectedWorld());
+                    if (snapshot.selectedWeather() != null) SimulationScenarioIoCoordinator.selectComboIfPresent(panel.comboWeather, snapshot.selectedWeather());
 
                     if (panel.chkMultiplayerOnly != null) {
                         panel.chkMultiplayerOnly.setSelected(snapshot.isMultiplayerOnly());
@@ -108,10 +108,10 @@ final class SimulationScenarioJsonHandler {
                         panel.spinGridTilesY.getValueFactory().setValue(snapshot.gridTilesY());
                     }
                     if (snapshot.engineBackend() != null && panel.engineBackendCombo != null) {
-                        SimulationScenarioIoHelper.selectComboIfPresent(panel.engineBackendCombo, snapshot.engineBackend());
+                        SimulationScenarioIoCoordinator.selectComboIfPresent(panel.engineBackendCombo, snapshot.engineBackend());
                     }
                     if (snapshot.computeAcceleration() != null && panel.computeAccelerationCombo != null) {
-                        SimulationScenarioIoHelper.selectComboIfPresent(panel.computeAccelerationCombo, snapshot.computeAcceleration());
+                        SimulationScenarioIoCoordinator.selectComboIfPresent(panel.computeAccelerationCombo, snapshot.computeAcceleration());
                     }
 
                     panel.speciesCardList.clear();

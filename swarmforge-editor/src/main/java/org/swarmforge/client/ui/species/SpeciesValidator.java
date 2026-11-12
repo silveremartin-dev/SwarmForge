@@ -76,7 +76,7 @@ public final class SpeciesValidator {
             } else if (optT < minT || optT > maxT) {
                 warnings.add("Optimal temperature (" + optT + "°C) outside bounds [Min: " + minT + "°C, Max: " + maxT + "°C].");
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SpeciesValidator").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         // 5. Male Caste warning check for Hymenoptera
         String insectType = taxonomyPane.insectTypeCombo.getValue();

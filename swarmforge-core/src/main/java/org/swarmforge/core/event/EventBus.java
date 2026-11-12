@@ -21,7 +21,7 @@ import org.slf4j.LoggerFactory;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class EventBus {
+public final class EventBus {
 
     private static final Logger LOG = LoggerFactory.getLogger(EventBus.class);
     private static final EventBus INSTANCE = new EventBus();
@@ -50,11 +50,11 @@ public class EventBus {
         return t;
     });
 
-    public EventBus() {
+    private EventBus() {
         this("swarmforge");
     }
 
-    public EventBus(String scenario) {
+    private EventBus(String scenario) {
         startDiskLogging("swarmforge");
     }
 

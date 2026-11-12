@@ -36,13 +36,13 @@ import java.util.concurrent.CompletableFuture;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-class SimulationScenarioIoHelper {
+public final class SimulationScenarioIoCoordinator {
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SimulationScenarioIoHelper.class);
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SimulationScenarioIoCoordinator.class);
 
     private final SimulationControlPanel panel;
 
-    SimulationScenarioIoHelper(SimulationControlPanel panel) {
+    public SimulationScenarioIoCoordinator(SimulationControlPanel panel) {
         this.panel = panel;
     }
 

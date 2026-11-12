@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.genetics;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import java.io.Serializable;
 import java.util.Random;
 
@@ -18,7 +20,7 @@ import java.util.Random;
  * - Resource Scarcity (Selection on Foraging Efficiency)
  * - Inter-Colony Territorial Conflicts (Selection on Aggression)
  */
-public class HaplodiploidEvolutionEngine implements Serializable {
+public class HaplodiploidEvolutionEngine implements Serializable, SimulationSubsystem {
     private static final long serialVersionUID = 1L;
 
     public record EnvironmentalConditions(

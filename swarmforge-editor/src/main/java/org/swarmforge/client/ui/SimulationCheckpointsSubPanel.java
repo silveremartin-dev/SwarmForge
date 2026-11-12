@@ -19,7 +19,7 @@ import org.swarmforge.core.simulation.SimulationCheckpoint;
 /**
  * Builds and formats the simulation checkpoint selection and restoration card.
  */
-class SimulationCheckpointsSubPanel {
+public class SimulationCheckpointsSubPanel {
 
     private final SimulationControlPanel panel;
     private final I18nManager i18n = I18nManager.getInstance();

@@ -20,7 +20,7 @@ import java.util.logging.Logger;
  * Manages Internationalization (I18n) for the SwarmForge Client.
  * Supports dynamic locale switching and UTF-8 property resource bundles.
  */
-public class I18nManager {
+public final class I18nManager {
     private static final Logger LOG = Logger.getLogger(I18nManager.class.getName());
     private static final I18nManager INSTANCE = new I18nManager();
 
@@ -74,7 +74,7 @@ public class I18nManager {
                     }
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("I18nManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         // 2. Try Java user Preferences node
         try {
@@ -129,13 +129,13 @@ public class I18nManager {
             if (cfgFile.exists()) {
                 try (java.io.FileInputStream in = new java.io.FileInputStream(cfgFile)) {
                     props.load(in);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("I18nManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
             props.setProperty("user_language", targetLocale.getLanguage());
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(cfgFile)) {
                 props.store(out, "SwarmForge Configuration");
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("I18nManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
 
@@ -177,12 +177,12 @@ public class I18nManager {
         if (bundle != null && bundle.containsKey(key)) {
             try {
                 pattern = bundle.getString(key);
-            } catch (MissingResourceException ignored) {}
+            } catch (MissingResourceException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("I18nManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         if (pattern == null && fallbackBundle != null && fallbackBundle.containsKey(key)) {
             try {
                 pattern = fallbackBundle.getString(key);
-            } catch (MissingResourceException ignored) {}
+            } catch (MissingResourceException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("I18nManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         if (pattern == null) {
             return key != null ? key : "";
@@ -193,7 +193,7 @@ public class I18nManager {
         if (pattern.contains("%s") || pattern.contains("%d") || pattern.contains("%.") || pattern.contains("%f")) {
             try {
                 return String.format(locale.get(), pattern, args);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("I18nManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         try {
             String msgPattern = pattern;

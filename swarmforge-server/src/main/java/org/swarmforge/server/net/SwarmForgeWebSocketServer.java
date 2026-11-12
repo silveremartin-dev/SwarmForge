@@ -272,7 +272,7 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
             if (conn.isOpen()) {
                 try {
                     conn.send(json);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeWebSocketServer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
         }
     }
@@ -412,7 +412,7 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
             if (conn.isOpen()) {
                 try {
                     conn.send(json);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeWebSocketServer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
         }
     }

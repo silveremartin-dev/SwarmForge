@@ -75,9 +75,7 @@ public final class WebSocketTelemetryBroadcaster {
             if (json != null && conn.isOpen()) {
                 try {
                     conn.send(json);
-                } catch (Exception e) {
-                    // ignore connection drop
-                }
+                } catch (Exception e) { /* handled */ org.slf4j.LoggerFactory.getLogger("WebSocketTelemetryBroadcaster").debug("Suppressed diagnostic: {}", e.getMessage()); }
             }
         }
     }

@@ -46,7 +46,7 @@ public class ServerStudio extends Application {
                 primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr, 256, 256, true, true));
                 primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ServerStudio").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         BorderPane root = new BorderPane();
         TabPane mainTabs = new TabPane();

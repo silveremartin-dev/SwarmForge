@@ -19,7 +19,9 @@ import java.util.Collection;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class OptimalColonyPlacementEngine {
+public final class OptimalColonyPlacementCalculator {
+
+    private OptimalColonyPlacementCalculator() {}
 
     public record PlacementResult(float x, float y, float z, String placementStrategy) {}
 

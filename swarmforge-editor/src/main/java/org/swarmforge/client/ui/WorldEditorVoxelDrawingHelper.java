@@ -15,7 +15,7 @@ import static org.swarmforge.client.ui.WorldEditorPane.GRID_SIZE;
 /**
  * 2.5D Isometric block and voxel drawing helper for {@link WorldEditorPane}.
  */
-final class WorldEditorVoxelDrawingHelper {
+public final class WorldEditorVoxelDrawingHelper {
 
     private WorldEditorVoxelDrawingHelper() {}
 

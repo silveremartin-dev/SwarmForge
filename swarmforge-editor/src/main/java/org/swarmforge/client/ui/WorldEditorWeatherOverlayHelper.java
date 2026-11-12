@@ -21,7 +21,7 @@ import java.util.Locale;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorWeatherOverlayHelper {
+public final class WorldEditorWeatherOverlayHelper {
 
     private WorldEditorWeatherOverlayHelper() {
     }
@@ -167,7 +167,7 @@ final class WorldEditorWeatherOverlayHelper {
                     if (val != null && !val.isBlank()) moonName = val;
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditorWeatherOverlayHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         pane.lblWeatherMoon.setText(String.format("%s Lune: %s", moonIcon, moonName));
 
         if (rain > 0) {

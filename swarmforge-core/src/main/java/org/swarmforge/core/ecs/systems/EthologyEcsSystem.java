@@ -64,12 +64,12 @@ public class EthologyEcsSystem extends IteratingSystem {
             hydrologySystem = world.getSystem(SubterraneanHydrologySystem.class);
         }
         if (substrateDecayEngine == null) {
-            substrateDecayEngine = world.getSystem(org.swarmforge.core.world.HierarchicalSubstrateDecayEngine.class);
+            substrateDecayEngine = world.getSystem(org.swarmforge.core.world.HierarchicalSubstrateDecaySystem.class);
         }
     }
 
     private SubterraneanHydrologySystem hydrologySystem;
-    private org.swarmforge.core.world.HierarchicalSubstrateDecayEngine substrateDecayEngine;
+    private org.swarmforge.core.world.HierarchicalSubstrateDecaySystem substrateDecayEngine;
 
     @Override
     protected void process(int entityId) {

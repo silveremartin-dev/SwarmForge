@@ -24,7 +24,7 @@ import java.time.format.DateTimeFormatter;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class EventLogTableColumnsBuilder {
+public final class EventLogTableColumnsBuilder {
 
     private static final DateTimeFormatter REAL_DATETIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SS");
     private static final DateTimeFormatter SIM_DATETIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SS");

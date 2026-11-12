@@ -170,7 +170,7 @@ public class BenchmarkSuiteRunner {
 
         for (int popSize : massivePopulations) {
             System.gc();
-            try { Thread.sleep(80); } catch (InterruptedException ignored) {}
+            try { Thread.sleep(80); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
             long memBefore = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024);
 
             org.swarmforge.core.ecs.EcsWorldManager ecsManager = new org.swarmforge.core.ecs.EcsWorldManager();

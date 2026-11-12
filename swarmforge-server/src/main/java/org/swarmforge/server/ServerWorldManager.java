@@ -26,7 +26,7 @@ import org.swarmforge.core.species.SpeciesRegistry;
 import org.swarmforge.core.world.NestGenerator;
 import org.swarmforge.core.world.TerrainGenerator;
 import org.swarmforge.server.persistence.DatabaseManager;
-import org.swarmforge.server.persistence.SimulationSerializer;
+import org.swarmforge.server.persistence.ServerCheckpointSerializer;
 
 /**
  * Handles world lifecycle operations (creation, academic scenario loading,
@@ -249,7 +249,7 @@ public class ServerWorldManager {
                 return;
             }
 
-            SimulationSerializer serializer = new SimulationSerializer();
+            ServerCheckpointSerializer serializer = new ServerCheckpointSerializer();
             byte[] cellsData = serializer.serializeCells(targetTerrarium);
             byte[] coloniesData = serializer.serializeColonies(simulation.getColonies());
             byte[] individualsData = serializer.serializeIndividuals(new ArrayList<>());
@@ -266,7 +266,7 @@ public class ServerWorldManager {
                     for (Colony col : coloniesCopy) {
                         try {
                             database.colonyRepository().save(col, "System");
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ServerWorldManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
 
                     database.checkpointRepository().save(
@@ -309,7 +309,7 @@ public class ServerWorldManager {
             simulation.stop();
             Thread.sleep(100);
 
-            SimulationSerializer serializer = new SimulationSerializer();
+            ServerCheckpointSerializer serializer = new ServerCheckpointSerializer();
             var cells = serializer.deserializeCells(checkpoint.cellsData());
             var colonies = serializer.deserializeColonies(checkpoint.coloniesData());
 

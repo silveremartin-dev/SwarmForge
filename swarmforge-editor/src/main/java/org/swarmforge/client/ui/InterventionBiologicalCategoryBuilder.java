@@ -21,7 +21,7 @@ import org.swarmforge.client.util.I18nManager;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-class InterventionBiologicalCategoryBuilder {
+public class InterventionBiologicalCategoryBuilder {
 
     private final InterventionCategoryBuilder parent;
     private final InterventionPanel panel;

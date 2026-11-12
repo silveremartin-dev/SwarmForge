@@ -15,7 +15,7 @@ import java.io.File;
 /**
  * Manages frame captures and disk persistence for timelapse recording in {@link JmeGameApp}.
  */
-class JmeTimelapseRecorder {
+public class JmeTimelapseRecorder {
 
     private static final Logger LOG = LoggerFactory.getLogger(JmeTimelapseRecorder.class);
 

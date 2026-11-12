@@ -121,7 +121,7 @@ public final class WorldEditor3DOverlayRenderer {
                                     pane.pan3DY += (targetPanY - pane.pan3DY) * 0.15;
                                 }
                             }
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditor3DOverlayRenderer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
                 }
 
@@ -140,7 +140,7 @@ public final class WorldEditor3DOverlayRenderer {
                             double predR = Math.max(2.5, 4.0 * (pane.zoom / 7.5));
 
                             pane.morphologyRenderer.drawRealisticPredator(pane.gc3D, p[0], p[1], pred.getHeading(), pred.getType(), (float)(pred.getHealth() / Math.max(1.0, pred.getMaxHealth())), predR);
-                        } catch (Exception ignored) {}
+                        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditor3DOverlayRenderer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
                 }
             } else {
@@ -164,7 +164,7 @@ public final class WorldEditor3DOverlayRenderer {
                     pane.morphologyRenderer.drawRealisticAnt(pane.gc3D, p[0], p[1], heading, caste, casteColor, antR, i % 4 == 0);
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditor3DOverlayRenderer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         drawTrackedAntFX(pane, cx, cy, scale, radAz, radEl);
     }
@@ -355,6 +355,7 @@ public final class WorldEditor3DOverlayRenderer {
     }
 
     public static void drawWeatherOverlay3D(WorldEditorPane pane, double w, double h) {
+        if (!pane.isSimulationMode) return;
         WorldEditorWeatherOverlayRenderer.drawWeatherOverlay3D(pane, w, h);
     }
 }

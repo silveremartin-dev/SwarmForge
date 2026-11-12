@@ -168,18 +168,22 @@ public final class ClientSimulationTabBuilder {
             }
         });
 
-        Tab simSettingsTab = new Tab();
-        simSettingsTab.textProperty().bind(i18n.createStringBinding("tab.settings"));
-        simSettingsTab.setGraphic(new FontIcon(Feather.SETTINGS));
-        simSettingsTab.setContent(new SettingsPane());
+        subTabs.getTabs().addAll(controlsTab, client.visualTab, client.godTab, client.statsTab, client.eventLogTab);
 
-        client.glossaryPaneView = new GlossaryPaneView();
-        client.glossaryTab = new Tab();
-        client.glossaryTab.textProperty().bind(i18n.createStringBinding("tab.glossary"));
-        client.glossaryTab.setGraphic(new FontIcon(Feather.BOOK_OPEN));
-        client.glossaryTab.setContent(client.glossaryPaneView);
+        if (SwarmForgeClient.isClientOnlyMode()) {
+            Tab simSettingsTab = new Tab();
+            simSettingsTab.textProperty().bind(i18n.createStringBinding("tab.settings"));
+            simSettingsTab.setGraphic(new FontIcon(Feather.SETTINGS));
+            simSettingsTab.setContent(new SettingsPane());
 
-        subTabs.getTabs().addAll(controlsTab, client.visualTab, client.godTab, client.statsTab, client.eventLogTab, simSettingsTab, client.glossaryTab);
+            client.glossaryPaneView = new GlossaryPaneView();
+            client.glossaryTab = new Tab();
+            client.glossaryTab.textProperty().bind(i18n.createStringBinding("tab.glossary"));
+            client.glossaryTab.setGraphic(new FontIcon(Feather.BOOK_OPEN));
+            client.glossaryTab.setContent(client.glossaryPaneView);
+
+            subTabs.getTabs().addAll(simSettingsTab, client.glossaryTab);
+        }
         pane.setCenter(subTabs);
 
         client.scenarioHelper.startLocalSimulationLoop();

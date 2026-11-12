@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.world;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import java.util.Random;
 
 /**
@@ -13,7 +15,7 @@ import java.util.Random;
  *
  * @author Gemini AI Assistant
  */
-public class VegetationSystem {
+public class VegetationSystem implements SimulationSubsystem {
 
     public enum PlantType {
         GRASS(1, 0.1f, 50),

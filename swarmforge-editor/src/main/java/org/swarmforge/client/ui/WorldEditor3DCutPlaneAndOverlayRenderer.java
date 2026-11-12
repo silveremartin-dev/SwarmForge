@@ -24,7 +24,7 @@ import static org.swarmforge.client.ui.WorldEditor3DTechnicalRenderer.project3DP
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditor3DCutPlaneAndOverlayRenderer {
+public final class WorldEditor3DCutPlaneAndOverlayRenderer {
 
     private WorldEditor3DCutPlaneAndOverlayRenderer() {}
 

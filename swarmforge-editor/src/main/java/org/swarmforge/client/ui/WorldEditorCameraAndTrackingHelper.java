@@ -116,9 +116,9 @@ public final class WorldEditorCameraAndTrackingHelper {
                 try {
                     int underIdx = q.indexOf('_');
                     targetIndividualNumber = Long.parseLong(q.substring(underIdx + 1));
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditorCameraAndTrackingHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             } else {
-                try { targetIndividualNumber = Long.parseLong(q); } catch (Exception ignored) {}
+                try { targetIndividualNumber = Long.parseLong(q); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditorCameraAndTrackingHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
 
             for (Colony colony : pane.activeSimulation.getColonies()) {

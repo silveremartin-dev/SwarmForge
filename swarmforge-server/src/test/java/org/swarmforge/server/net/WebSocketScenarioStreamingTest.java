@@ -56,7 +56,7 @@ public class WebSocketScenarioStreamingTest {
                 try {
                     JsonObject json = JsonParser.parseString(message).getAsJsonObject();
                     receivedMessages.offer(json);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WebSocketScenarioStreamingTest").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
 
             @Override

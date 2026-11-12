@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.structure.physics;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import java.io.Serializable;
 
 /**
@@ -14,7 +16,7 @@ import java.io.Serializable;
  * v_draft = C_nest * sqrt(g * h_chimney * |T_nest - T_ambient| / T_ambient)
  * Regulates internal CO2 levels and nest internal temperature across the 13 Nest Typologies.
  */
-public class PassiveVentilationEngine implements Serializable {
+public class PassiveVentilationEngine implements Serializable, SimulationSubsystem {
     private static final long serialVersionUID = 1L;
 
     public record NestAtmosphereState(

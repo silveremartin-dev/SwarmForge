@@ -13,9 +13,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Handles 3D anisotropic advection (wind-coupled) and isotropic molecular diffusion across the sparse pheromone grid.
  */
-final class SparsePheromoneDiffusionEngine {
+public final class SparsePheromoneDiffusionKernel {
 
-    private SparsePheromoneDiffusionEngine() {}
+    private SparsePheromoneDiffusionKernel() {}
 
     static void diffuse(SparsePheromoneGrid grid) {
         ConcurrentHashMap<Long, float[]> deltas = new ConcurrentHashMap<>();

@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Caches 3D navigation flow fields for goal coordinates.
  */
-class FlowFieldCacheManager {
+public class FlowFieldCacheManager {
 
     private final Map<Long, FlowFieldGrid> flowFieldCache = new ConcurrentHashMap<>();
 

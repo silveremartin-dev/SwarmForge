@@ -80,7 +80,7 @@ public final class NestConfigSerializer {
             if (cfg.containsKey("seed")) {
                 try {
                     pane.setSeed(((Number) cfg.get("seed")).longValue());
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("NestConfigSerializer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
             if (cfg.containsKey("presetName") && presetsCombo != null) {
                 String pName = String.valueOf(cfg.get("presetName"));

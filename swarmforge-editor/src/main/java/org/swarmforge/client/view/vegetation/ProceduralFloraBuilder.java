@@ -166,6 +166,13 @@ public class ProceduralFloraBuilder {
         leafMat.setColor("Ambient", leafCol.mult(0.6f));
         leafMat.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Back);
 
+        try {
+            com.jme3.texture.Texture atlas = assetManager.loadTexture("models/texture_gradient.png");
+            atlas.setWrap(com.jme3.texture.Texture.WrapMode.Repeat);
+            trunkMat.setTexture("DiffuseMap", atlas);
+            leafMat.setTexture("DiffuseMap", atlas);
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ProceduralFloraBuilder").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+
         if (speciesType == 4) { // Pine
             Cylinder trunkMesh = new Cylinder(8, 12, 0.25f, 0.35f, 5.5f, true, false);
             Geometry trunkGeom = new Geometry("PineTrunk", trunkMesh);

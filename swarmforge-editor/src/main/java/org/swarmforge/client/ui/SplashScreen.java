@@ -80,7 +80,7 @@ public class SplashScreen {
                 bgImageView.setFitHeight(SPLASH_HEIGHT);
                 bgImageView.setPreserveRatio(false);
                 bgImageView.setSmooth(true);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SplashScreen").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
 
         // 2. High-fidelity glassmorphism dark gradient overlay
@@ -101,7 +101,7 @@ public class SplashScreen {
         if (iconUrl != null) {
             try {
                 appIconImg = new Image(iconUrl.toExternalForm(), 48, 48, true, true);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SplashScreen").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         if (appIconImg == null || appIconImg.isError()) {
             java.awt.image.BufferedImage awt = IconUtils.loadAwtIconImage();
@@ -115,7 +115,7 @@ public class SplashScreen {
                         }
                     }
                     appIconImg = wr;
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SplashScreen").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
         }
 

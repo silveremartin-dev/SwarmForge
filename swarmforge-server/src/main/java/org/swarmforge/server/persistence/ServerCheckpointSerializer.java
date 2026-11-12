@@ -25,11 +25,11 @@ import java.util.ArrayList;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class SimulationSerializer {
+public final class ServerCheckpointSerializer {
 
     private final ObjectMapper mapper;
 
-    public SimulationSerializer() {
+    public ServerCheckpointSerializer() {
         this.mapper = new ObjectMapper();
         this.mapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }

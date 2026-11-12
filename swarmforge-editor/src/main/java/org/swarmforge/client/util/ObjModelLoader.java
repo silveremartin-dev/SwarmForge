@@ -117,7 +117,7 @@ public class ObjModelLoader {
                                 float y = Float.parseFloat(parts[2]);
                                 float z = Float.parseFloat(parts[3]);
                                 globalVertices.add(new float[]{x, y, z});
-                            } catch (NumberFormatException ignored) {}
+                            } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ObjModelLoader").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                         }
                     } else if (line.startsWith("f ")) {
                         String[] parts = line.split("\\s+");
@@ -133,7 +133,7 @@ public class ObjModelLoader {
                                         vIdx = vIdx - 1; // Convert 1-based OBJ index to 0-based
                                     }
                                     faceIndices[i - 1] = Math.max(0, Math.min(globalVertices.size() - 1, vIdx));
-                                } catch (NumberFormatException ignored) {}
+                                } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ObjModelLoader").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                             }
                             currentMesh.faces.add(faceIndices);
                         }

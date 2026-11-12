@@ -20,7 +20,7 @@ import java.util.logging.Logger;
 /**
  * Builds and configures the standalone World Editor tab for {@link SwarmForgeClient}.
  */
-class ClientWorldEditorTabBuilder {
+public class ClientWorldEditorTabBuilder {
 
     private static final Logger LOG = Logger.getLogger(ClientWorldEditorTabBuilder.class.getName());
 
@@ -29,6 +29,7 @@ class ClientWorldEditorTabBuilder {
     static Node createWorldEditor(SwarmForgeClient client) {
         client.worldEditorPane = new WorldEditorPane();
         client.worldEditorPane.setSimulationMode(false);
+        client.worldEditorPane.setRenderMode(WorldEditorPane.RenderMode.SCIENTIFIC);
         client.worldEditorPane.setOnGenerate(config -> {
             try {
                 double sizeMeters = (double) config.getOrDefault("surfaceSizeMeters", 2.0);

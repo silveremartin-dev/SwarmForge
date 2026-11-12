@@ -68,7 +68,7 @@ public class ServerBatchCampaignRunner {
 
         try {
             server.getDatabaseManager().connect();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ServerBatchCampaignRunner").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         LOG.info("Executing batch simulation ticks...");
         for (long t = 0; t < targetTicks; t++) {
@@ -92,7 +92,7 @@ public class ServerBatchCampaignRunner {
                 if (server.getDatabaseManager().isConnected()) {
                     try {
                         server.saveWorld("Batch Save (Tick " + currentTick + ")");
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ServerBatchCampaignRunner").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 }
 
                 long now = System.nanoTime();

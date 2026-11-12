@@ -21,11 +21,11 @@ import org.swarmforge.client.util.I18nManager;
 /**
  * Builds and manages the time picker spinners and colony selection components for {@link InterventionPanel}.
  */
-class InterventionTimeConfigHelper {
+public final class InterventionTimeConfigCoordinator {
 
     private final InterventionPanel panel;
 
-    InterventionTimeConfigHelper(InterventionPanel panel) {
+    public InterventionTimeConfigCoordinator(InterventionPanel panel) {
         this.panel = panel;
     }
 

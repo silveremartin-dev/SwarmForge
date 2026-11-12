@@ -14,13 +14,13 @@ import java.util.concurrent.CompletableFuture;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class OpenWeatherMapProvider {
+public final class AsyncOpenWeatherMapClient {
 
     private static final String API_URL = "https://api.openweathermap.org/data/2.5/weather";
     private final ResilientHttpClient resilientHttpClient;
     private final String apiKey;
 
-    public OpenWeatherMapProvider(String apiKey) {
+    public AsyncOpenWeatherMapClient(String apiKey) {
         this.resilientHttpClient = new ResilientHttpClient();
         this.apiKey = apiKey;
     }

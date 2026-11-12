@@ -29,7 +29,7 @@ import java.util.Random;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class VegetationRealisticScatterHelper {
+public final class VegetationRealisticScatterHelper {
 
     private VegetationRealisticScatterHelper() {
     }

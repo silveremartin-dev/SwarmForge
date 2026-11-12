@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class SimulationScenarioWeatherSync {
+public final class SimulationScenarioWeatherSync {
 
     private SimulationScenarioWeatherSync() {}
 
@@ -37,13 +37,13 @@ final class SimulationScenarioWeatherSync {
                     name = String.valueOf(cfg.get("cityName"));
                 }
                 if (cfg.containsKey("latitude") && cfg.get("latitude") != null) {
-                    try { lat = Double.parseDouble(String.valueOf(cfg.get("latitude"))); } catch (NumberFormatException ignored) {}
+                    try { lat = Double.parseDouble(String.valueOf(cfg.get("latitude"))); } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationScenarioWeatherSync").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 }
                 if (cfg.containsKey("longitude") && cfg.get("longitude") != null) {
-                    try { lon = Double.parseDouble(String.valueOf(cfg.get("longitude"))); } catch (NumberFormatException ignored) {}
+                    try { lon = Double.parseDouble(String.valueOf(cfg.get("longitude"))); } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationScenarioWeatherSync").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 }
                 if (cfg.containsKey("elevation") && cfg.get("elevation") != null) {
-                    try { alt = Double.parseDouble(String.valueOf(cfg.get("elevation"))); } catch (NumberFormatException ignored) {}
+                    try { alt = Double.parseDouble(String.valueOf(cfg.get("elevation"))); } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationScenarioWeatherSync").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 }
             }
         } else {
@@ -55,13 +55,13 @@ final class SimulationScenarioWeatherSync {
                 if (pCfg != null) {
                     if (pCfg.containsKey("cityName") && pCfg.get("cityName") != null) name = String.valueOf(pCfg.get("cityName"));
                     if (pCfg.containsKey("latitude") && pCfg.get("latitude") != null) {
-                        try { lat = Double.parseDouble(String.valueOf(pCfg.get("latitude"))); } catch (NumberFormatException ignored) {}
+                        try { lat = Double.parseDouble(String.valueOf(pCfg.get("latitude"))); } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationScenarioWeatherSync").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
                     if (pCfg.containsKey("longitude") && pCfg.get("longitude") != null) {
-                        try { lon = Double.parseDouble(String.valueOf(pCfg.get("longitude"))); } catch (NumberFormatException ignored) {}
+                        try { lon = Double.parseDouble(String.valueOf(pCfg.get("longitude"))); } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationScenarioWeatherSync").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
                     if (pCfg.containsKey("elevation") && pCfg.get("elevation") != null) {
-                        try { alt = Double.parseDouble(String.valueOf(pCfg.get("elevation"))); } catch (NumberFormatException ignored) {}
+                        try { alt = Double.parseDouble(String.valueOf(pCfg.get("elevation"))); } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationScenarioWeatherSync").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
                 }
             }
@@ -90,7 +90,7 @@ final class SimulationScenarioWeatherSync {
                 double alt = (m.group(3) != null && !m.group(3).isEmpty()) ? Double.parseDouble(m.group(3)) : 50.0;
                 fetchRealWeatherByCoordinates(panel, lat, lon, alt, "GPS " + String.format(Locale.US, "%.2f, %.2f", lat, lon));
                 return;
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationScenarioWeatherSync").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
 
         panel.lblRealWeatherStatus.setText("⏳ Recherche Open-Meteo pour \"" + query + "\"...");

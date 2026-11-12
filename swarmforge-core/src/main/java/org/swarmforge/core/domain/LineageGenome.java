@@ -15,7 +15,7 @@ import java.util.UUID;
  *
  * @author Gemini AI Assistant
  */
-public record Genome(
+public record LineageGenome(
         UUID id,
         UUID parent1Id, // null for initial generation
         UUID parent2Id, // null if asexual
@@ -37,8 +37,8 @@ public record Genome(
     /**
      * Create initial generation genome.
      */
-    public static Genome initial(Random rng) {
-        return new Genome(
+    public static LineageGenome initial(Random rng) {
+        return new LineageGenome(
                 UUID.randomUUID(),
                 null, null, 0,
                 randomTrait(rng), randomTrait(rng), randomTrait(rng), randomTrait(rng),
@@ -49,9 +49,9 @@ public record Genome(
     /**
      * Create offspring genome from two parents.
      */
-    public static Genome reproduce(Genome p1, Genome p2, Random rng) {
+    public static LineageGenome reproduce(LineageGenome p1, LineageGenome p2, Random rng) {
         float mutationChance = 0.1f;
-        return new Genome(
+        return new LineageGenome(
                 UUID.randomUUID(),
                 p1.id, p2.id,
                 Math.max(p1.generation, p2.generation) + 1,
@@ -67,9 +67,9 @@ public record Genome(
     /**
      * Asexual reproduction (clone with mutation).
      */
-    public Genome clone(Random rng) {
+    public LineageGenome clone(Random rng) {
         float mutationChance = 0.05f;
-        return new Genome(
+        return new LineageGenome(
                 UUID.randomUUID(),
                 this.id, null,
                 this.generation + 1,

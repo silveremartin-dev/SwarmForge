@@ -30,7 +30,7 @@ import java.util.Random;
  * cognitive action execution, combat damage resolution, environmental sensory
  * sampling, and active behavior summaries for {@link Individual}.
  */
-class IndividualActionAndPhysiologyHelper {
+public final class IndividualActionAndPhysiologyHelper {
 
     private IndividualActionAndPhysiologyHelper() {
     }

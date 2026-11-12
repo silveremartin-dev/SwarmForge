@@ -22,7 +22,9 @@ import java.util.List;
  * Helper component building accessory species checkboxes, initial counts, and replenishment strategy combos
  * for {@link SpeciesConfigCard}.
  */
-class SpeciesConfigCardAccessoryHelper {
+public final class SpeciesConfigCardAccessoryHelper {
+
+    private SpeciesConfigCardAccessoryHelper() {}
 
     static class AccessoryRowControls {
         final CheckBox chk;

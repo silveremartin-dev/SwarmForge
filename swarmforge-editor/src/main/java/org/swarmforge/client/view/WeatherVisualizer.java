@@ -391,7 +391,7 @@ public class WeatherVisualizer {
             try {
                 Thread.sleep(160);
                 rootNode.removeLight(flash);
-            } catch (InterruptedException ignored) {}
+            } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
         });
     }
 

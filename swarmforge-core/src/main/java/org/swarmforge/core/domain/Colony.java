@@ -257,15 +257,15 @@ public class Colony implements Serializable {
     void addTotalDied(int count) { this.totalDied += count; }
 
     public void addIndividual(Individual individual) {
-        ColonyPopulationManager.addIndividual(this, individuals, individual, getListeners());
+        ColonyPopulationHelper.addIndividual(this, individuals, individual, getListeners());
     }
 
     public void addIndividualsBulk(java.util.Collection<Individual> batch) {
-        ColonyPopulationManager.addIndividualsBulk(this, individuals, batch);
+        ColonyPopulationHelper.addIndividualsBulk(this, individuals, batch);
     }
 
     public int removeDeadIndividuals() {
-        return ColonyPopulationManager.removeDeadIndividuals(this, individuals, getListeners());
+        return ColonyPopulationHelper.removeDeadIndividuals(this, individuals, getListeners());
     }
 
     /**

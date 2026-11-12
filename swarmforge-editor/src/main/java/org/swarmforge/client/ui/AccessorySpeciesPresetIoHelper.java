@@ -22,7 +22,9 @@ import java.util.Optional;
  * Helper class managing preset serialization, loading, deletion, and confirmation dialogs
  * for {@link AccessorySpeciesEditorPane}.
  */
-class AccessorySpeciesPresetIoHelper {
+public final class AccessorySpeciesPresetIoHelper {
+
+    private AccessorySpeciesPresetIoHelper() {}
 
     static boolean promptUnsavedChanges(
             AccessorySpeciesEditorPane pane,
@@ -115,16 +117,16 @@ class AccessorySpeciesPresetIoHelper {
             if (pane.categoryCombo != null && pane.categoryCombo.getValue() != null) {
                 preset.setCategory(AccessoryPreset.Category.valueOf(pane.categoryCombo.getValue()));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         if (pane.biomeCombo != null) preset.setBiome(pane.biomeCombo.getValue());
-        if (pane.latitudeField != null) { try { preset.setLatitude(Double.parseDouble(pane.latitudeField.getText())); } catch (Exception ignored) {} }
-        if (pane.minTempField != null) { try { preset.setMinTempCelsius(Float.parseFloat(pane.minTempField.getText())); } catch (Exception ignored) {} }
-        if (pane.optTempField != null) { try { preset.setOptimalTempCelsius(Float.parseFloat(pane.optTempField.getText())); } catch (Exception ignored) {} }
-        if (pane.maxTempField != null) { try { preset.setMaxTempCelsius(Float.parseFloat(pane.maxTempField.getText())); } catch (Exception ignored) {} }
-        if (pane.growthRateField != null) { try { preset.setGrowthRate(Float.parseFloat(pane.growthRateField.getText())); } catch (Exception ignored) {} }
-        if (pane.initialBiomassDensityField != null) { try { preset.setInitialBiomassDensity(Float.parseFloat(pane.initialBiomassDensityField.getText())); } catch (Exception ignored) {} }
-        if (pane.initialPopulationDensityField != null) { try { preset.setInitialPopulationDensity(Float.parseFloat(pane.initialPopulationDensityField.getText())); } catch (Exception ignored) {} }
+        if (pane.latitudeField != null) { try { preset.setLatitude(Double.parseDouble(pane.latitudeField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.minTempField != null) { try { preset.setMinTempCelsius(Float.parseFloat(pane.minTempField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.optTempField != null) { try { preset.setOptimalTempCelsius(Float.parseFloat(pane.optTempField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.maxTempField != null) { try { preset.setMaxTempCelsius(Float.parseFloat(pane.maxTempField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.growthRateField != null) { try { preset.setGrowthRate(Float.parseFloat(pane.growthRateField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.initialBiomassDensityField != null) { try { preset.setInitialBiomassDensity(Float.parseFloat(pane.initialBiomassDensityField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.initialPopulationDensityField != null) { try { preset.setInitialPopulationDensity(Float.parseFloat(pane.initialPopulationDensityField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
         if (pane.diapauseCheck != null) preset.setDiapause(pane.diapauseCheck.isSelected());
 
         if (pane.hemisphereCombo != null) {
@@ -136,10 +138,10 @@ class AccessorySpeciesPresetIoHelper {
         if (pane.seasonSlider3 != null) preset.setSeasonMultiplierAutumn((float) pane.seasonSlider3.getValue());
         if (pane.seasonSlider4 != null) preset.setSeasonMultiplierWinter((float) pane.seasonSlider4.getValue());
 
-        if (pane.killRateField != null) { try { preset.setKillRate(Float.parseFloat(pane.killRateField.getText())); } catch (Exception ignored) {} }
-        if (pane.transmissionR0Field != null) { try { preset.setTransmissionR0(Float.parseFloat(pane.transmissionR0Field.getText())); } catch (Exception ignored) {} }
-        if (pane.incubationDaysField != null) { try { preset.setIncubationDays(Float.parseFloat(pane.incubationDaysField.getText())); } catch (Exception ignored) {} }
-        if (pane.mortalityRateField != null) { try { preset.setMortalityRate(Float.parseFloat(pane.mortalityRateField.getText())); } catch (Exception ignored) {} }
+        if (pane.killRateField != null) { try { preset.setKillRate(Float.parseFloat(pane.killRateField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.transmissionR0Field != null) { try { preset.setTransmissionR0(Float.parseFloat(pane.transmissionR0Field.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.incubationDaysField != null) { try { preset.setIncubationDays(Float.parseFloat(pane.incubationDaysField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
+        if (pane.mortalityRateField != null) { try { preset.setMortalityRate(Float.parseFloat(pane.mortalityRateField.getText())); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AccessorySpeciesPresetIoHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); } }
 
         presetManager.savePreset(name, preset);
 

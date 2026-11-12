@@ -41,7 +41,9 @@ import java.util.List;
 /**
  * Utility for taking HD Screenshots and exporting 3D Video Clips (MP4 & Animated GIF) with scenario name and timestamp.
  */
-public class MediaCaptureUtil {
+public final class MediaCaptureUtil {
+
+    private MediaCaptureUtil() {}
 
     private static final DateTimeFormatter TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 

@@ -124,7 +124,7 @@ public class InsectVisionVisualizer {
                             mat.setColor("Color", origC);
                         }
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("InsectVisionVisualizer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
         } else if (spatial instanceof Node node) {
             for (Spatial child : node.getChildren()) {

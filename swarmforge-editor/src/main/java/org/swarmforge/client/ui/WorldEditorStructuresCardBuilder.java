@@ -22,7 +22,7 @@ import java.util.Random;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorStructuresCardBuilder {
+public final class WorldEditorStructuresCardBuilder {
 
     private WorldEditorStructuresCardBuilder() {
     }

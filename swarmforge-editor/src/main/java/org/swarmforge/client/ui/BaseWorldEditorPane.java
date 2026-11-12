@@ -138,7 +138,7 @@ public abstract class BaseWorldEditorPane extends BorderPane {
     CheckBox fernObstacleCheck;
     List<WorldEditorPane.SurfaceFloraItem> surfaceFloraItems = new ArrayList<>();
 
-    WorldEditorPane.RenderMode currentRenderMode = WorldEditorPane.RenderMode.REALISTIC;
+    WorldEditorPane.RenderMode currentRenderMode = WorldEditorPane.RenderMode.SCIENTIFIC;
     boolean isSimulationMode = false;
     VBox nestLegendBox, pheroLegendBox, castesLegendBox;
     boolean isTerrainVisible = true;

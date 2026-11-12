@@ -19,12 +19,12 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 /**
- * Helper encapsulating nest preset resolution and 3D nest generation for {@link ClientScenarioExecutionHelper}.
+ * Helper encapsulating nest preset resolution and 3D nest generation for {@link ClientScenarioExecutionCoordinator}.
  *
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class ClientNestGenerationHelper {
+public final class ClientNestGenerationHelper {
 
     private static final Logger LOG = Logger.getLogger(ClientNestGenerationHelper.class.getName());
 

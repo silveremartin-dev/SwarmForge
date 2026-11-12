@@ -18,7 +18,7 @@ import org.swarmforge.client.ui.WorldEditorPane;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class SubterraneanArchetypePreviewRenderer {
+public final class SubterraneanArchetypePreviewRenderer {
 
     private SubterraneanArchetypePreviewRenderer() {
     }

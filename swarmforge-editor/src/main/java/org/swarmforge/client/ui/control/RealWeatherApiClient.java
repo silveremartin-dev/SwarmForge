@@ -99,7 +99,7 @@ public class RealWeatherApiClient {
             if (elevRoot.has("elevation") && elevRoot.get("elevation").isArray() && !elevRoot.get("elevation").isEmpty()) {
                 return elevRoot.get("elevation").get(0).asDouble();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("RealWeatherApiClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         return 100.0;
     }
 

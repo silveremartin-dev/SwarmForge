@@ -34,7 +34,7 @@ public class UnifiedEcsBenchmark {
     private static void runBenchmark(int popSize, int warmupTicks, int benchmarkTicks, float dt) {
         System.out.printf("%n--> Benchmarking Population: %,d ECS Ants...%n", popSize);
         System.gc();
-        try { Thread.sleep(100); } catch (InterruptedException ignored) {}
+        try { Thread.sleep(100); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
 
         long memBefore = usedHeapMB();
 

@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.simulation;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
@@ -21,7 +23,7 @@ import org.swarmforge.core.world.WeatherSystem;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class SoilStructureSystem {
+public class SoilStructureSystem implements SimulationSubsystem {
 
     private final Simulation simulation;
     private long lastErosionCheck = 0;

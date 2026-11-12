@@ -24,7 +24,7 @@ import org.swarmforge.client.util.I18nManager;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-class AccessorySpeciesCardsBuilder {
+public class AccessorySpeciesCardsBuilder {
 
     private final AccessorySpeciesEditorPane pane;
     private final I18nManager i18n = I18nManager.getInstance();

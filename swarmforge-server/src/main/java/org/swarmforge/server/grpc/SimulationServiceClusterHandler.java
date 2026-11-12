@@ -16,7 +16,7 @@ import org.swarmforge.server.SwarmForgeServer;
 /**
  * Handles compute node clustering registration and heartbeat telemetry for {@link SimulationServiceImpl}.
  */
-final class SimulationServiceClusterHandler {
+public final class SimulationServiceClusterHandler {
 
     private SimulationServiceClusterHandler() {}
 

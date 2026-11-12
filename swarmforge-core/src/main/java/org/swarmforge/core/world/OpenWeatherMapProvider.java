@@ -101,8 +101,7 @@ public class OpenWeatherMapProvider implements WeatherProvider {
             float rainfall = 0f;
             try {
                 rainfall = extractFloat(json, "\"1h\":([-\\d.]+)");
-            } catch (Exception ignored) { // Rainfall field optional when no rain
-            }
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("OpenWeatherMapProvider").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
             String condition = extractString(json, "\"description\":\"([^\"]+)\"");
             long timestamp = System.currentTimeMillis() / 1000;

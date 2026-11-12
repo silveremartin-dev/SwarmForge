@@ -18,7 +18,7 @@ import java.util.List;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class InsectGeometryBuilder {
+public final class InsectGeometryBuilder {
 
     private InsectGeometryBuilder() {
     }

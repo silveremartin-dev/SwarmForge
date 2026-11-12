@@ -22,7 +22,9 @@ import java.util.logging.Logger;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class PluginSecurityValidator {
+public final class PluginSecurityValidator {
+
+    private PluginSecurityValidator() {}
 
     private static final Logger LOG = Logger.getLogger(PluginSecurityValidator.class.getName());
 

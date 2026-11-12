@@ -27,7 +27,9 @@ import java.util.logging.Logger;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class IconUtils {
+public final class IconUtils {
+
+    private IconUtils() {}
 
     private static final Logger LOG = Logger.getLogger(IconUtils.class.getName());
     public static final String ICON_PATH = "/icons/icon.png";
@@ -59,8 +61,7 @@ public class IconUtils {
                 pinLoggerLevel("com.jme3.util.BufferAllocatorFactory", java.util.logging.Level.SEVERE);
                 pinLoggerLevel("com.jme3.system.lwjgl.LwjglContext", java.util.logging.Level.WARNING);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("IconUtils").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     private static Logger pinLoggerLevel(String name, java.util.logging.Level level) {
@@ -143,7 +144,7 @@ public class IconUtils {
             if (is != null) {
                 return ImageIO.read(is);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("IconUtils").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         // Fallback search on disk
         String[] fallbackPaths = {
@@ -156,7 +157,7 @@ public class IconUtils {
             if (f.exists()) {
                 try {
                     return ImageIO.read(f);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("IconUtils").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
         }
         return null;
@@ -184,7 +185,7 @@ public class IconUtils {
                 if (!fullImg.isError()) {
                     CACHED_ICONS.add(fullImg);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("IconUtils").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         } else {
             // Fallback from disk/AWT
             BufferedImage baseAwt = loadAwtIconImage();
@@ -363,7 +364,7 @@ public class IconUtils {
                     Object ptr = hIconGetPointer.invoke(hIconSmall);
                     long val = (long) nativeValue.invoke(null, ptr);
                     lparamSmall = lparamClass.getConstructor(long.class).newInstance(val);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("IconUtils").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
 
             Object lparamBig = null;
@@ -373,7 +374,7 @@ public class IconUtils {
                     Object ptr = hIconGetPointer.invoke(hIconBig);
                     long val = (long) nativeValue.invoke(null, ptr);
                     lparamBig = lparamClass.getConstructor(long.class).newInstance(val);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("IconUtils").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }
 
             final Object finalLparamSmall = lparamSmall;

@@ -138,9 +138,7 @@ public class DefaultSpecies extends SpeciesCapabilities {
         if (insectType != null) {
             try {
                 order = InsectOrder.valueOf(insectType.toUpperCase());
-            } catch (IllegalArgumentException ignored) {
-                // Heuristic fallback to genus and taxonomic name matching below
-            }
+            } catch (IllegalArgumentException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("DefaultSpecies").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         String g = this.genus;
         if ((g == null || g.isBlank()) && scientificName != null && !scientificName.isBlank()) {

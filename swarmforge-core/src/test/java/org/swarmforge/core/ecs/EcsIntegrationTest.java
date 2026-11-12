@@ -60,7 +60,7 @@ public class EcsIntegrationTest {
             idField = org.swarmforge.core.domain.Colony.class.getDeclaredField("id");
             idField.setAccessible(true);
             idField.set(mockColony, colonyId);
-        } catch (Exception e) {}
+        } catch (Exception e) { /* handled */ org.slf4j.LoggerFactory.getLogger("EcsIntegrationTest").debug("Suppressed diagnostic: {}", e.getMessage()); }
         org.swarmforge.core.ecs.ColonyRegistry.register(mockColony);
 
         // Create Soil Entity

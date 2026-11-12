@@ -172,7 +172,7 @@ public final class WebSocketScenarioManager {
         resp.add("scenarios", arr);
         try {
             conn.send(resp.toString());
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WebSocketScenarioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     public static void saveCustomScenario(JsonObject scenarioObj, Map<String, JsonObject> customScenarios,
@@ -294,7 +294,7 @@ public final class WebSocketScenarioManager {
 
         try {
             conn.send(resp.toString());
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WebSocketScenarioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     public static void loadScenarioById(Simulation sim, String scenarioId) {

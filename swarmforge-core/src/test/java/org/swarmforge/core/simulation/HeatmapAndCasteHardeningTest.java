@@ -53,7 +53,7 @@ public class HeatmapAndCasteHardeningTest {
 
     @Test
     public void testHeatmapEnginePheromoneGeneration() {
-        float[][] map = HeatmapEngine.generateHeatmap(terrarium, List.of(), 0, HeatmapEngine.HeatmapType.PHEROMONE_FOOD);
+        float[][] map = HeatmapCalculator.generateHeatmap(terrarium, List.of(), 0, HeatmapCalculator.HeatmapType.PHEROMONE_FOOD);
         assertNotNull(map);
         assertEquals(50, map.length);
         assertEquals(50, map[0].length);
@@ -62,7 +62,7 @@ public class HeatmapAndCasteHardeningTest {
     @Test
     public void testHeatmapEngineChamberSpecialization() {
         Colony colony = new Colony(species, 25.0f, 25.0f, 0.0f);
-        float[][] map = HeatmapEngine.generateHeatmap(terrarium, List.of(colony), 0, HeatmapEngine.HeatmapType.CHAMBER_SPECIALIZATION);
+        float[][] map = HeatmapCalculator.generateHeatmap(terrarium, List.of(colony), 0, HeatmapCalculator.HeatmapType.CHAMBER_SPECIALIZATION);
         assertNotNull(map);
         assertEquals(50, map.length);
         assertEquals(50, map[0].length);
@@ -71,7 +71,7 @@ public class HeatmapAndCasteHardeningTest {
 
     @Test
     public void testHeatmapEngineSoilStability() {
-        float[][] map = HeatmapEngine.generateHeatmap(terrarium, List.of(), 0, HeatmapEngine.HeatmapType.SOIL_STABILITY);
+        float[][] map = HeatmapCalculator.generateHeatmap(terrarium, List.of(), 0, HeatmapCalculator.HeatmapType.SOIL_STABILITY);
         assertNotNull(map);
         assertEquals(50, map.length);
         assertEquals(50, map[0].length);

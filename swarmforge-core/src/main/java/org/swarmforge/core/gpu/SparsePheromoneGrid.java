@@ -355,7 +355,7 @@ public class SparsePheromoneGrid {
      * - In subterranean galleries (z < surfaceZ), isotropic molecular diffusion occurs through passable cavities.
      */
     public void diffuse() {
-        SparsePheromoneDiffusionEngine.diffuse(this);
+        SparsePheromoneDiffusionKernel.diffuse(this);
     }
 
     private boolean inBounds(int x, int y, int z) {

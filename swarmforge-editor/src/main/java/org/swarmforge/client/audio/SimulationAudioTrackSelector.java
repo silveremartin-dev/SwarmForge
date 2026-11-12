@@ -13,7 +13,7 @@ import java.util.Map;
  * Evaluates environmental, meteorological, and ecological simulation parameters to select
  * and cross-fade audio tracks across multi-channel audio players.
  */
-final class SimulationAudioTrackSelector {
+public final class SimulationAudioTrackSelector {
 
     private SimulationAudioTrackSelector() {}
 

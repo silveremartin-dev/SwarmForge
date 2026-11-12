@@ -148,7 +148,7 @@ public class AudioChannelPlayer {
             clip.loop(Clip.LOOP_CONTINUOUSLY);
             clip.start();
             javaClip = clip;
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     private void applyVolume(double vol) {
@@ -178,14 +178,14 @@ public class AudioChannelPlayer {
                 try {
                     p.stop();
                     p.dispose();
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             });
         }
         if (javaClip != null) {
             try {
                 javaClip.stop();
                 javaClip.close();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             javaClip = null;
         }
         currentFile = null;
@@ -200,7 +200,7 @@ public class AudioChannelPlayer {
                 float dB = (float) (Math.log(Math.max(0.0001, vol)) / Math.log(10.0) * 20.0);
                 gainControl.setValue(Math.max(gainControl.getMinimum(), Math.min(gainControl.getMaximum(), dB)));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 
     public static void runOnFx(Runnable r) {
@@ -210,6 +210,6 @@ public class AudioChannelPlayer {
             } else {
                 Platform.runLater(r);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }
 }

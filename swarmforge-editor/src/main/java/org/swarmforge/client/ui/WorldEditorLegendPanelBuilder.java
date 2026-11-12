@@ -26,7 +26,7 @@ import java.util.List;
  * Builds interactive substrates, nest interior, pheromone fields, and caste legends
  * for the world editor and simulation overlay HUD.
  */
-class WorldEditorLegendPanelBuilder {
+public class WorldEditorLegendPanelBuilder {
 
     static VBox createStandaloneLegendPanel() {
         VBox panel = new VBox(8);

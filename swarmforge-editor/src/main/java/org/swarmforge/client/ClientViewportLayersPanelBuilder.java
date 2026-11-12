@@ -30,7 +30,7 @@ import java.util.Locale;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-class ClientViewportLayersPanelBuilder {
+public class ClientViewportLayersPanelBuilder {
 
     private final SwarmForgeClient client;
     private final I18nManager i18n = I18nManager.getInstance();

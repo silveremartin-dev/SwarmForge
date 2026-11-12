@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.simulation;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
@@ -19,7 +21,7 @@ import org.swarmforge.core.event.SimulationEvent;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class NestMicroclimateSystem {
+public class NestMicroclimateSystem implements SimulationSubsystem {
 
     private final Simulation simulation;
     private long lastMicroclimateTick = 0;

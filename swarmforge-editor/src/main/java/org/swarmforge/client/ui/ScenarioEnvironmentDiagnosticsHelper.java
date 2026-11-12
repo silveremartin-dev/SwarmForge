@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  * Diagnostic helper estimating ambient microclimate, water table depth,
  * and recommending compatible biomes for species tolerance envelopes.
  */
-final class ScenarioEnvironmentDiagnosticsHelper {
+public final class ScenarioEnvironmentDiagnosticsHelper {
 
     private ScenarioEnvironmentDiagnosticsHelper() {}
 
@@ -42,7 +42,7 @@ final class ScenarioEnvironmentDiagnosticsHelper {
         if (matcher.find()) {
             try {
                 return Float.parseFloat(matcher.group(1));
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ScenarioEnvironmentDiagnosticsHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
 
         if (s.contains("arctic") || s.contains("polar") || s.contains("toundra") || s.contains("alpin") || s.contains("taïga") || s.contains("taiga")) {
@@ -66,7 +66,7 @@ final class ScenarioEnvironmentDiagnosticsHelper {
         if (matcher.find()) {
             try {
                 return Float.parseFloat(matcher.group(1));
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ScenarioEnvironmentDiagnosticsHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
 
         if (s.contains("arid") || s.contains("desert") || s.contains("désert") || s.contains("chebbi")) {

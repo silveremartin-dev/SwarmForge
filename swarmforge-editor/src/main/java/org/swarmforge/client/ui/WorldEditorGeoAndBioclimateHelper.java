@@ -24,7 +24,7 @@ import org.swarmforge.client.util.I18nManager;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class WorldEditorGeoAndBioclimateHelper {
+public final class WorldEditorGeoAndBioclimateHelper {
 
     private WorldEditorGeoAndBioclimateHelper() {
     }
@@ -138,7 +138,7 @@ final class WorldEditorGeoAndBioclimateHelper {
                                 }
                             }
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditorGeoAndBioclimateHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
                     final double finalLat = lat;
                     final double finalLon = lon;
@@ -456,7 +456,7 @@ final class WorldEditorGeoAndBioclimateHelper {
 
         double lat = 48.8;
         if (pane.latField != null) {
-            try { lat = Double.parseDouble(pane.latField.getText().trim()); } catch (Exception ignored) {}
+            try { lat = Double.parseDouble(pane.latField.getText().trim()); } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditorGeoAndBioclimateHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         double baseHum = pane.baseHumiditySlider != null ? pane.baseHumiditySlider.getValue() : 0.35;
         org.swarmforge.core.domain.BioclimaticZone zone = org.swarmforge.core.domain.BioclimaticZone.classify(lat, 20.0 * (1.0 - Math.abs(lat) / 90.0), baseHum * 2000.0);

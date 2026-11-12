@@ -119,7 +119,7 @@ public class SimulationControlPanel extends VBox {
     final List<SpeciesConfigCard> speciesCardList = new ArrayList<>();
     volatile ScenarioSetupSnapshot lastSetupSnapshot;
 
-    private final SimulationScenarioIoHelper ioHelper = new SimulationScenarioIoHelper(this);
+    private final SimulationScenarioIoCoordinator ioHelper = new SimulationScenarioIoCoordinator(this);
     final SimulationPlaybackSubPanel playbackSubPanel = new SimulationPlaybackSubPanel(this);
     private final SimulationConfigGridBuilder gridBuilder = new SimulationConfigGridBuilder(this);
 

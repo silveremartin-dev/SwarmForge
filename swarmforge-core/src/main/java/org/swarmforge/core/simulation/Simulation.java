@@ -115,7 +115,7 @@ public class Simulation {
     private final java.util.List<org.swarmforge.core.simulation.disasters.DisasterEvent> activeDisasters = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final FlowFieldCacheManager flowFieldCache = new FlowFieldCacheManager();
     private final org.swarmforge.core.ecs.EcsWorldManager ecsWorldManager;
-    private final org.swarmforge.core.event.EventBus eventBus = new org.swarmforge.core.event.EventBus("simulation");
+    private final org.swarmforge.core.event.EventBus eventBus = org.swarmforge.core.event.EventBus.getInstance();
 
     public org.swarmforge.core.event.EventBus getEventBus() {
         return eventBus;
@@ -241,8 +241,8 @@ public class Simulation {
 
     public Colony addColony(String speciesType, int queens, int workers, int soldiers) {
         int nextColonyIndex = colonies.size();
-        org.swarmforge.core.spatial.OptimalColonyPlacementEngine.PlacementResult pos = 
-            org.swarmforge.core.spatial.OptimalColonyPlacementEngine.calculateOptimalPosition(terrarium, speciesType, nextColonyIndex, nextColonyIndex + 1, "Optimal Multi-Territory Cluster");
+        org.swarmforge.core.spatial.OptimalColonyPlacementCalculator.PlacementResult pos = 
+            org.swarmforge.core.spatial.OptimalColonyPlacementCalculator.calculateOptimalPosition(terrarium, speciesType, nextColonyIndex, nextColonyIndex + 1, "Optimal Multi-Territory Cluster");
         return addColony(speciesType, queens, workers, soldiers, pos.x(), pos.y());
     }
 

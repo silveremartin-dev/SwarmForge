@@ -25,7 +25,7 @@ import org.swarmforge.core.event.EventBus;
 import org.swarmforge.core.event.SimulationEvent;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.simulation.SimulationCheckpoint;
-import org.swarmforge.core.spatial.OptimalColonyPlacementEngine;
+import org.swarmforge.core.spatial.OptimalColonyPlacementCalculator;
 import org.swarmforge.core.world.NestGenerator;
 import org.swarmforge.core.world.TerrainGenerator;
 
@@ -42,13 +42,13 @@ import java.util.stream.Collectors;
  * checkpoint callbacks, server network discovery/connection, and the background
  * simulation tick loop for {@link SwarmForgeClient}.
  */
-class ClientScenarioExecutionHelper {
+public final class ClientScenarioExecutionCoordinator {
 
-    private static final Logger LOG = LoggerFactory.getLogger(ClientScenarioExecutionHelper.class);
+    private static final Logger LOG = LoggerFactory.getLogger(ClientScenarioExecutionCoordinator.class);
     private final SwarmForgeClient client;
     private final I18nManager i18n = I18nManager.getInstance();
 
-    ClientScenarioExecutionHelper(SwarmForgeClient client) {
+    public ClientScenarioExecutionCoordinator(SwarmForgeClient client) {
         this.client = client;
     }
 
@@ -296,16 +296,16 @@ class ClientScenarioExecutionHelper {
                 double customX = (card != null) ? card.customX() : 0.0;
                 double customZ = (card != null) ? card.customZ() : 0.0;
 
-                OptimalColonyPlacementEngine.PlacementResult pos;
+                OptimalColonyPlacementCalculator.PlacementResult pos;
                 if (placementStrategy.contains("Manual") || placementStrategy.contains("Manuel")) {
                     int w = client.lastGeneratedTerrarium != null ? client.lastGeneratedTerrarium.getWidth() : 64;
                     int h = client.lastGeneratedTerrarium != null ? client.lastGeneratedTerrarium.getHeight() : 64;
                     float targetX = (float) Math.max(2, Math.min(w - 2, (w / 2.0) + customX));
                     float targetY = (float) Math.max(2, Math.min(h - 2, (h / 2.0) + customZ));
                     float surfZ = client.lastGeneratedTerrarium != null ? client.lastGeneratedTerrarium.getSurfaceElevation(targetX, targetY) : 0f;
-                    pos = new OptimalColonyPlacementEngine.PlacementResult(targetX, targetY, surfZ, "Manual Placement");
+                    pos = new OptimalColonyPlacementCalculator.PlacementResult(targetX, targetY, surfZ, "Manual Placement");
                 } else {
-                    pos = OptimalColonyPlacementEngine.calculateOptimalPosition(
+                    pos = OptimalColonyPlacementCalculator.calculateOptimalPosition(
                             client.lastGeneratedTerrarium, speciesKey, colIdx, totalCols, placementStrategy
                     );
                 }

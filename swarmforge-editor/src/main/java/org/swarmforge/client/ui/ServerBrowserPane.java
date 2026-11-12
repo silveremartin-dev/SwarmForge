@@ -195,7 +195,7 @@ public class ServerBrowserPane extends BorderPane {
         int port = 50051;
         try {
             port = Integer.parseInt(portField.getText().trim());
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ServerBrowserPane").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
 
         long t0 = System.currentTimeMillis();
         boolean reachable = org.swarmforge.client.network.LocalServerManager.isPortOpen(host, port);

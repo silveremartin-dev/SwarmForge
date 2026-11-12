@@ -175,6 +175,13 @@ public class VegetationAssetPack {
                 if (mat.getMaterialDef().getMaterialParam("Diffuse") != null && mat.getParam("Diffuse") == null) {
                     mat.setColor("Diffuse", ColorRGBA.White);
                 }
+                if (mat.getMaterialDef().getMaterialParam("DiffuseMap") != null && mat.getParam("DiffuseMap") == null) {
+                    try {
+                        com.jme3.texture.Texture atlas = assetManager.loadTexture("models/texture_gradient.png");
+                        atlas.setWrap(com.jme3.texture.Texture.WrapMode.Repeat);
+                        mat.setTexture("DiffuseMap", atlas);
+                    } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("VegetationAssetPack").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+                }
                 String name = geom.getName() != null ? geom.getName().toLowerCase() : "";
                 if (name.contains("leaf") || name.contains("leaves") || name.contains("plane") || name.contains("branch") || name.contains("bush")) {
                     mat.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Off);

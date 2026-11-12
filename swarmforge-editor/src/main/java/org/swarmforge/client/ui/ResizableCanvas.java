@@ -50,12 +50,12 @@ public class ResizableCanvas extends Canvas {
 
     @Override
     public double maxWidth(double height) {
-        return 10000.0;
+        return 4096.0;
     }
 
     @Override
     public double maxHeight(double width) {
-        return 10000.0;
+        return 4096.0;
     }
 
     @Override

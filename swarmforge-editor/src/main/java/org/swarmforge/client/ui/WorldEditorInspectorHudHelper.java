@@ -22,52 +22,45 @@ public final class WorldEditorInspectorHudHelper {
     public static VBox createFloatingMouseInspectorCard(WorldEditorPane pane) {
         VBox card = new VBox(4);
         card.setMouseTransparent(true);
+        card.setPickOnBounds(false);
         card.setManaged(false);
         card.setVisible(false);
-        card.setMinWidth(380);
-        card.setPrefWidth(430);
-        card.setMaxWidth(540);
+        card.setMinWidth(360);
+        card.setPrefWidth(410);
+        card.setMaxWidth(480);
         card.getStyleClass().addAll("card-pane", "inspector-hud-card");
 
         pane.lblFInspTitle = new Label();
         pane.lblFInspTitle.getStyleClass().add("inspector-title");
         pane.lblFInspTitle.setWrapText(true);
-        pane.lblFInspTitle.setMinWidth(Region.USE_PREF_SIZE);
 
         pane.lblFInspAlt = new Label();
         pane.lblFInspAlt.getStyleClass().add("inspector-line");
         pane.lblFInspAlt.setWrapText(true);
-        pane.lblFInspAlt.setMinWidth(Region.USE_PREF_SIZE);
 
         pane.lblFInspSubstrat = new Label();
         pane.lblFInspSubstrat.getStyleClass().add("inspector-line");
         pane.lblFInspSubstrat.setWrapText(true);
-        pane.lblFInspSubstrat.setMinWidth(Region.USE_PREF_SIZE);
 
         pane.lblFInspClimate = new Label();
         pane.lblFInspClimate.getStyleClass().add("inspector-line");
         pane.lblFInspClimate.setWrapText(true);
-        pane.lblFInspClimate.setMinWidth(Region.USE_PREF_SIZE);
 
         pane.lblFInspChem = new Label();
         pane.lblFInspChem.getStyleClass().add("inspector-chem");
         pane.lblFInspChem.setWrapText(true);
-        pane.lblFInspChem.setMinWidth(Region.USE_PREF_SIZE);
 
         pane.lblFInspGas = new Label();
         pane.lblFInspGas.getStyleClass().add("inspector-gas-optimal");
         pane.lblFInspGas.setWrapText(true);
-        pane.lblFInspGas.setMinWidth(Region.USE_PREF_SIZE);
 
         pane.lblFInspPhero = new Label();
         pane.lblFInspPhero.getStyleClass().add("inspector-phero");
         pane.lblFInspPhero.setWrapText(true);
-        pane.lblFInspPhero.setMinWidth(Region.USE_PREF_SIZE);
 
         pane.lblFInspBio = new Label();
         pane.lblFInspBio.getStyleClass().add("inspector-line");
         pane.lblFInspBio.setWrapText(true);
-        pane.lblFInspBio.setMinWidth(Region.USE_PREF_SIZE);
 
         card.getChildren().addAll(pane.lblFInspTitle, pane.lblFInspAlt, pane.lblFInspSubstrat, pane.lblFInspClimate, pane.lblFInspChem, pane.lblFInspGas, pane.lblFInspPhero, pane.lblFInspBio);
         return card;
@@ -223,10 +216,22 @@ public final class WorldEditorInspectorHudHelper {
         pane.floatingMouseInspectorCard.autosize();
         double parentW = pane.h3d != null && pane.h3d.getWidth() > 0 ? pane.h3d.getWidth() : 800;
         double parentH = pane.h3d != null && pane.h3d.getHeight() > 0 ? pane.h3d.getHeight() : 600;
-        double cardW = Math.max(400.0, pane.floatingMouseInspectorCard.getWidth());
-        double cardH = Math.max(180.0, pane.floatingMouseInspectorCard.getHeight());
-        double hx = Math.max(10, Math.min(parentW - cardW - 10, screenX + 15));
-        double hy = Math.max(10, Math.min(parentH - cardH - 10, screenY - 20));
+        double cardW = Math.max(360.0, pane.floatingMouseInspectorCard.getWidth());
+        double cardH = Math.max(160.0, pane.floatingMouseInspectorCard.getHeight());
+
+        double hx;
+        if (screenX + cardW + 20 > parentW) {
+            hx = Math.max(10, screenX - cardW - 15);
+        } else {
+            hx = Math.max(10, screenX + 15);
+        }
+
+        double hy;
+        if (screenY + cardH + 20 > parentH) {
+            hy = Math.max(10, screenY - cardH - 15);
+        } else {
+            hy = Math.max(10, screenY + 15);
+        }
 
         pane.floatingMouseInspectorCard.relocate(hx, hy);
         pane.floatingMouseInspectorCard.setVisible(true);
@@ -241,7 +246,7 @@ public final class WorldEditorInspectorHudHelper {
         int gx, gy;
         int inspectedY;
 
-        if (!pane.isVoxelInfoVisible) {
+        if (!pane.isActive || !pane.isVoxelInfoVisible) {
             if (pane.floatingMouseInspectorCard != null) pane.floatingMouseInspectorCard.setVisible(false);
             if (pane.lblHoverInfo != null) pane.lblHoverInfo.setText("");
             pane.hover3DCell = null;
@@ -256,18 +261,23 @@ public final class WorldEditorInspectorHudHelper {
             double scale = pane.zoom * 12.0;
 
             int[] picked = WorldEditorInteractionAndInspectorHelper.pick3DGridCell(pane, mx, my, cx, cy, scale, radAz, radEl);
+            boolean cellChanged;
             if (picked != null) {
+                cellChanged = (pane.hover3DCell == null || pane.hover3DCell[0] != picked[0] || pane.hover3DCell[1] != picked[1] || pane.hover3DCell[2] != picked[2]);
                 pane.hover3DCell = picked;
                 pane.hoverMX = mx; pane.hoverMY = my;
                 gx = picked[0]; gy = picked[1];
                 inspectedY = picked[2];
             } else {
+                cellChanged = (pane.hover3DCell != null);
                 pane.hover3DCell = null;
                 gx = (int) Math.max(0, Math.min(GRID_SIZE - 1, (mx / cw) * GRID_SIZE));
                 gy = (int) Math.max(0, Math.min(GRID_SIZE - 1, (my / ch) * GRID_SIZE));
                 inspectedY = 0;
             }
-            pane.repaintAllViews();
+            if (cellChanged && pane.isActive) {
+                pane.repaintAllViews();
+            }
         } else if ("SIDE".equals(viewType)) {
             double blockW = (cw - 20.0) / GRID_SIZE;
             double blockH = (ch - 90.0) / SOIL_DEPTH;

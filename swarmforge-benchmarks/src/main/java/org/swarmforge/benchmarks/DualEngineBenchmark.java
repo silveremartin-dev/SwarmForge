@@ -51,7 +51,7 @@ public class DualEngineBenchmark {
                     for (String p : parts) {
                         try {
                             list.add(Integer.parseInt(p.trim()));
-                        } catch (NumberFormatException ignored) {}
+                        } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("DualEngineBenchmark").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                     }
                     if (!list.isEmpty()) {
                         populationTiers = list.stream().mapToInt(Integer::intValue).toArray();
@@ -59,11 +59,11 @@ public class DualEngineBenchmark {
                 } else if (arg.startsWith("--ticks=")) {
                     try {
                         benchmarkTicks = Integer.parseInt(arg.substring("--ticks=".length()));
-                    } catch (NumberFormatException ignored) {}
+                    } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("DualEngineBenchmark").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 } else if (arg.startsWith("--warmup=")) {
                     try {
                         warmupTicks = Integer.parseInt(arg.substring("--warmup=".length()));
-                    } catch (NumberFormatException ignored) {}
+                    } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("DualEngineBenchmark").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
                 }
             }
         }
@@ -124,7 +124,7 @@ public class DualEngineBenchmark {
     private static BenchmarkResult runEngineBenchmark(SimulationEngineType type, int population,
                                                       int warmupTicks, int benchmarkTicks, float dt) {
         System.gc();
-        try { Thread.sleep(60); } catch (InterruptedException ignored) {}
+        try { Thread.sleep(60); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
 
         long memBefore = getUsedMemoryMB();
 

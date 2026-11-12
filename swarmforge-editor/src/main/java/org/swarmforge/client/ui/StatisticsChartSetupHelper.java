@@ -27,7 +27,7 @@ import java.util.List;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-final class StatisticsChartSetupHelper {
+public final class StatisticsChartSetupHelper {
 
     private StatisticsChartSetupHelper() {
     }

@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.simulation;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.ResourceType;
@@ -27,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class MacroForagingSystem implements Serializable {
+public class MacroForagingSystem implements Serializable , SimulationSubsystem {
     private static final long serialVersionUID = 1L;
 
     public record LandscapePatch(

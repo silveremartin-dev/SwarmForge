@@ -64,9 +64,7 @@ public class ClusterIntegrationTest {
         workerThread = new Thread(() -> {
             try {
                 workerNode.start();
-            } catch (Exception e) {
-                // Expected on teardown
-            }
+            } catch (Exception e) { /* handled */ org.slf4j.LoggerFactory.getLogger("ClusterIntegrationTest").debug("Suppressed diagnostic: {}", e.getMessage()); }
         });
         workerThread.start();
 

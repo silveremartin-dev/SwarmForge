@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.evolution;
 
+import org.swarmforge.core.engine.SimulationSubsystem;
+
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.species.Species;
 import java.util.Random;
@@ -17,7 +19,7 @@ import java.util.Random;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public class EvolutionEngine {
+public class EvolutionEngine implements SimulationSubsystem {
 
     private Random random = new Random(1337L);
     private static final float MUTATION_RATE = 0.05f;

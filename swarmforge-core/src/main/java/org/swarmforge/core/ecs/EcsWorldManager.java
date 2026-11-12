@@ -31,9 +31,9 @@ public class EcsWorldManager {
     private final ParasiteSystem parasiteSystem;
     private final RlBridgeSystem rlBridgeSystem;
     private final SubterraneanHydrologySystem subterraneanHydrologySystem;
-    private final org.swarmforge.core.world.HierarchicalSubstrateDecayEngine substrateDecayEngine;
+    private final org.swarmforge.core.world.HierarchicalSubstrateDecaySystem substrateDecayEngine;
     private final EthologyEcsSystem ethologyEcsSystem;
-    private final SwarmNeuralDecisionEngine swarmNeuralDecisionEngine;
+    private final SwarmNeuralDecisionSystem swarmNeuralDecisionEngine;
     private final org.swarmforge.core.spatial.SpatialChunkManager chunkManager;
 
     public EcsWorldManager() {
@@ -54,9 +54,9 @@ public class EcsWorldManager {
         this.parasiteSystem = new ParasiteSystem();
         this.rlBridgeSystem = new RlBridgeSystem();
         this.subterraneanHydrologySystem = new SubterraneanHydrologySystem();
-        this.substrateDecayEngine = new org.swarmforge.core.world.HierarchicalSubstrateDecayEngine();
+        this.substrateDecayEngine = new org.swarmforge.core.world.HierarchicalSubstrateDecaySystem();
         this.ethologyEcsSystem = new EthologyEcsSystem();
-        this.swarmNeuralDecisionEngine = new SwarmNeuralDecisionEngine();
+        this.swarmNeuralDecisionEngine = new SwarmNeuralDecisionSystem();
         this.chunkManager = new org.swarmforge.core.spatial.SpatialChunkManager();
 
         if (pheromoneGrid != null) {
@@ -125,7 +125,7 @@ public class EcsWorldManager {
         return spatialPartitioningSystem;
     }
 
-    public org.swarmforge.core.world.HierarchicalSubstrateDecayEngine getSubstrateDecayEngine() {
+    public org.swarmforge.core.world.HierarchicalSubstrateDecaySystem getSubstrateDecayEngine() {
         return substrateDecayEngine;
     }
 
