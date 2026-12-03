@@ -13,6 +13,10 @@
     <name>SwarmForge Server</name>
     <description>GPU-accelerated simulation server</description>
 
+    <properties>
+        <exec.mainClass>org.swarmforge.server.SwarmForgeServer</exec.mainClass>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.swarmforge</groupId>
@@ -139,7 +143,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>org.swarmforge.server.SwarmForgeServer</mainClass>
+                    <mainClass>${exec.mainClass}</mainClass>
                 </configuration>
             </plugin>
 

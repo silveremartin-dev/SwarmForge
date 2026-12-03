@@ -3,15 +3,14 @@
     SwarmForge Automated Architecture & Zero-Defect Compliance Audit Script.
 .DESCRIPTION
     Audits all Java source files across the SwarmForge multi-module repository against
-    the standards defined in docs/CODE_EXCELLENCE_AND_ZERO_DEFECT_DIRECTIVES.md:
-      1. Class Size Ceiling (<= 500 lines)
+    the standards defined in AGENTS.md and docs/CODE_EXCELLENCE_AND_ZERO_DEFECT_DIRECTIVES.md:
+      1. Class Size Ceiling (<= 500 lines across all Java files)
       2. Zero Silent Exception Swallowing (no empty catch blocks)
-      3. Zero Duplicate Class Names across packages
-      4. Canonical Archetype Distribution & Naming Taxonomy
-      5. Pure Stateless *Helper / *Util / *Validator Contract (public final, private ctor, zero instance fields)
-      6. Canonical Singleton Contract (public final, private ctor, private static final INSTANCE)
-      7. *Engine, *System & *Manager Structural Consistency
-      8. Package-Private Top-Level Classes & Encapsulation Drift
+      3. Zero Duplicate Class Names across production packages
+      4. Pure Stateless *Helper / *Util / *Validator / *Formatting Contract (public final, private ctor, zero instance fields)
+      5. Canonical Singleton Contract (public final, private ctor, private static final INSTANCE)
+      6. *Engine, *System & *Manager Structural Consistency
+      7. Explicit Public Visibility & Encapsulation Drift
 #>
 
 param(
@@ -19,7 +18,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$rootPath = (Get-Location).Path
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$rootPath = (Resolve-Path "$ScriptDir\..\..").Path
+Set-Location $rootPath
 
 $allJavaFiles = Get-ChildItem -Path $rootPath -Recurse -Filter "*.java" | Where-Object {
     $_.FullName -notmatch "\\(target|build|node_modules|\.git)\\"
@@ -37,9 +38,11 @@ $metaJavaFiles = $allJavaFiles | Where-Object {
 
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host " SWARMFORGE ARCHITECTURE & ZERO-DEFECT COMPLIANCE AUDIT" -ForegroundColor Cyan
-Write-Host " Reference: docs/CODE_EXCELLENCE_AND_ZERO_DEFECT_DIRECTIVES.md" -ForegroundColor Cyan
+Write-Host " Reference: AGENTS.md & docs/CODE_EXCELLENCE_AND_ZERO_DEFECT_DIRECTIVES.md" -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ("Total Java Files Scanned : {0} (Main: {1} | Test: {2} | Package/Module-Info: {3})" -f $allJavaFiles.Count, $mainJavaFiles.Count, $testJavaFiles.Count, $metaJavaFiles.Count)
+
+$totalViolations = 0
 
 # ------------------------------------------------------------------------------
 # 1. CLASS SIZE CEILING (<= 500 LINES)
@@ -61,13 +64,14 @@ Write-Host "`n[R1] CLASS SIZE CEILING (<= 500 lines)" -ForegroundColor Yellow
 if ($over500.Count -eq 0) {
     Write-Host "  STATUS: PASS (100% of $($allJavaFiles.Count) files are <= 500 lines)" -ForegroundColor Green
 } else {
-    Write-Host "  STATUS: WARN ($($over500.Count) file(s) exceed 500 lines; $($allJavaFiles.Count - $over500.Count)/$($allJavaFiles.Count) compliant)" -ForegroundColor Red
+    $totalViolations += $over500.Count
+    Write-Host "  STATUS: FAIL ($($over500.Count) file(s) exceed 500 lines; $($allJavaFiles.Count - $over500.Count)/$($allJavaFiles.Count) compliant)" -ForegroundColor Red
     $over500 | Sort-Object Lines -Descending | ForEach-Object {
         Write-Host ("    - {0,-38} : {1,4} lines ({2})" -f $_.Class, $_.Lines, $_.Path)
     }
 }
 if ($near500.Count -gt 0) {
-    Write-Host "  INFO: $($near500.Count) file(s) are in the warning zone (475-500 lines):" -ForegroundColor DarkYellow
+    Write-Host "  INFO: $($near500.Count) file(s) are in the watch zone (475-500 lines):" -ForegroundColor DarkYellow
     $near500 | Sort-Object Lines -Descending | Select-Object -First 10 | ForEach-Object {
         Write-Host ("    ~ {0,-38} : {1,4} lines ({2})" -f $_.Class, $_.Lines, $_.Path)
     }
@@ -95,12 +99,10 @@ Write-Host "`n[R2] ZERO SILENT EXCEPTION SWALLOWING (Empty catch blocks)" -Foreg
 if ($totalEmptyCatches -eq 0) {
     Write-Host "  STATUS: PASS (0 empty catch blocks found)" -ForegroundColor Green
 } else {
+    $totalViolations += $totalEmptyCatches
     Write-Host "  STATUS: FAIL ($totalEmptyCatches empty catch block(s) across $($emptyCatchFiles.Count) files)" -ForegroundColor Red
     $emptyCatchFiles | Sort-Object Count -Descending | Select-Object -First 15 | ForEach-Object {
         Write-Host ("    - {0,-38} : {1,2} empty catch(es) ({2})" -f $_.Class, $_.Count, $_.Path)
-    }
-    if ($emptyCatchFiles.Count -gt 15) {
-        Write-Host "    ... and $($emptyCatchFiles.Count - 15) more files."
     }
 }
 
@@ -112,6 +114,7 @@ Write-Host "`n[R3] ZERO DUPLICATE CLASS NAMES ACROSS PACKAGES" -ForegroundColor 
 if ($duplicates.Count -eq 0) {
     Write-Host "  STATUS: PASS (0 duplicate class names across main sources)" -ForegroundColor Green
 } else {
+    $totalViolations += $duplicates.Count
     Write-Host "  STATUS: FAIL ($($duplicates.Count) duplicate class name(s) found)" -ForegroundColor Red
     foreach ($d in $duplicates) {
         Write-Host "    - $($d.Name) ($($d.Count) occurrences):"
@@ -122,17 +125,15 @@ if ($duplicates.Count -eq 0) {
 }
 
 # ------------------------------------------------------------------------------
-# 4. PURE STATELESS *Helper / *Util / *Validator CONTRACT
+# 4. PURE STATELESS *Helper / *Util / *Validator / *Formatting CONTRACT
 # ------------------------------------------------------------------------------
-$helperFiles = $mainJavaFiles | Where-Object { $_.BaseName -match "(Helper|Util|Utils|Validator|Formatting)$" }
+$helperFiles = $mainJavaFiles | Where-Object { $_.BaseName -match "(Helper|Util|Utils|Validator|Formatting|Formatter)$" }
 $helperViolations = @()
 foreach ($f in $helperFiles) {
     $raw = [System.IO.File]::ReadAllText($f.FullName)
     $isPublicFinal = $raw -match "(?m)^public\s+final\s+class\s+$($f.BaseName)\b"
     $hasPrivCtor = $raw -match "private\s+$($f.BaseName)\s*\("
-    # Check for non-static class-level fields (explicit visibility modifier required)
     $instFields = [regex]::Matches($raw, "(?m)^[ \t]{2,8}(?:private|protected|public)\s+(?!static\b)(?:final\s+)?[A-Za-z0-9_<>\[\]\.]+\s+[a-z][A-Za-z0-9_]*\s*[;=]")
-    $nonStaticMethods = [regex]::Matches($raw, "(?m)^[ \t]{2,8}(?:public|protected|private)?\s*(?!static\b|class\b|interface\b|enum\b|record\b|final\b)[A-Za-z0-9_<>\[\]]+\s+[a-z][A-Za-z0-9_]*\s*\(")
     $reasons = @()
     if (-not $isPublicFinal) { $reasons += "not 'public final class'" }
     if (-not $hasPrivCtor)   { $reasons += "missing private constructor" }
@@ -146,10 +147,11 @@ foreach ($f in $helperFiles) {
     }
 }
 
-Write-Host "`n[R4] PURE STATELESS *Helper / *Util / *Validator CONTRACT ($($helperFiles.Count) classes)" -ForegroundColor Yellow
+Write-Host "`n[R4] PURE STATELESS *Helper / *Util / *Validator / *Formatter CONTRACT ($($helperFiles.Count) classes)" -ForegroundColor Yellow
 if ($helperViolations.Count -eq 0) {
-    Write-Host "  STATUS: PASS (All $($helperFiles.Count) helper/util classes are pure static with private constructor)" -ForegroundColor Green
+    Write-Host "  STATUS: PASS (All $($helperFiles.Count) helper/util/formatter classes are pure static with private constructor)" -ForegroundColor Green
 } else {
+    $totalViolations += $helperViolations.Count
     Write-Host "  STATUS: FAIL ($($helperViolations.Count)/$($helperFiles.Count) helper/util classes violate pure utility contract)" -ForegroundColor Red
     $helperViolations | ForEach-Object {
         Write-Host ("    - {0,-42} : {1}" -f $_.Class, $_.Issues)
@@ -186,6 +188,7 @@ Write-Host "`n[R5] CANONICAL SINGLETON CONTRACT ($singletonCount Singletons)" -F
 if ($singletonViolations.Count -eq 0) {
     Write-Host "  STATUS: PASS (All $singletonCount Singletons are canonical)" -ForegroundColor Green
 } else {
+    $totalViolations += $singletonViolations.Count
     Write-Host "  STATUS: FAIL ($($singletonViolations.Count)/$singletonCount Singletons deviate from canonical contract)" -ForegroundColor Red
     $singletonViolations | ForEach-Object {
         Write-Host ("    - {0,-38} : {1}" -f $_.Class, $_.Issues)
@@ -235,6 +238,7 @@ Write-Host "`n[R6] *Engine, *System & *Manager STRUCTURAL CONSISTENCY" -Foregrou
 if ($engineSystemManagerIssues.Count -eq 0) {
     Write-Host "  STATUS: PASS (All *Engine, *System and *Manager classes follow unified contracts)" -ForegroundColor Green
 } else {
+    $totalViolations += $engineSystemManagerIssues.Count
     Write-Host "  STATUS: FAIL ($($engineSystemManagerIssues.Count) structural pattern drifts detected)" -ForegroundColor Red
     $engineSystemManagerIssues | ForEach-Object {
         Write-Host ("    - [{0,-8}] {1,-36} : {2}" -f $_.Category, $_.Class, $_.Issue)
@@ -259,12 +263,10 @@ Write-Host "`n[R7] EXPLICIT PUBLIC VISIBILITY & ENCAPSULATION" -ForegroundColor 
 if ($pkgPrivateClasses.Count -eq 0) {
     Write-Host "  STATUS: PASS (0 package-private top-level classes)" -ForegroundColor Green
 } else {
-    Write-Host "  STATUS: WARN ($($pkgPrivateClasses.Count) package-private top-level classes lacking explicit 'public' contract)" -ForegroundColor Red
+    $totalViolations += $pkgPrivateClasses.Count
+    Write-Host "  STATUS: FAIL ($($pkgPrivateClasses.Count) package-private top-level classes lacking explicit 'public' contract)" -ForegroundColor Red
     $pkgPrivateClasses | Select-Object -First 15 | ForEach-Object {
         Write-Host ("    - {0,-42} ({1})" -f $_.Class, $_.Path)
-    }
-    if ($pkgPrivateClasses.Count -gt 15) {
-        Write-Host "    ... and $($pkgPrivateClasses.Count - 15) more package-private classes."
     }
 }
 
@@ -280,7 +282,11 @@ Write-Host ("  R6. *Engine/*System/*Manager drifts   : {0}" -f $engineSystemMana
 Write-Host ("  R7. Package-private top-level classes : {0}" -f $pkgPrivateClasses.Count)
 Write-Host "================================================================================" -ForegroundColor Cyan
 
-if ($StrictExitCode -and ($over500.Count -gt 0 -or $totalEmptyCatches -gt 0 -or $duplicates.Count -gt 0 -or $helperViolations.Count -gt 0 -or $singletonViolations.Count -gt 0)) {
-    exit 1
+if ($totalViolations -eq 0) {
+    Write-Host "   AUDIT SUCCESS: 100% CODEBASE ARCHITECTURAL COMPLIANCE!" -ForegroundColor Green
+    exit 0
+} else {
+    Write-Host "   AUDIT COMPLETED: $totalViolations issue(s) flagged for remediation." -ForegroundColor Red
+    if ($StrictExitCode) { exit 1 }
+    exit 0
 }
-exit 0

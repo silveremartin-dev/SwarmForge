@@ -197,7 +197,10 @@ public class IndividualSpecializedLotsTrait implements Serializable {
         targetEnemy.takeDamage(40.0f, "Apitoxin Envenomation (Barbed Sting)");
         targetEnemy.setChemotacticBlindnessTicks(150);
         self.consumeEnergy(8.0f);
-        if (Math.random() < 0.12) {
+        double stingRoll = self.getRandom() != null
+                ? self.getRandom().nextDouble()
+                : ((self.getId() != null ? (self.getId().getLeastSignificantBits() & 0xFFL) : 0L) / 255.0);
+        if (stingRoll < 0.12) {
             self.setHealth(0.0f);
             self.die("Autotomie post-piqûre (Dard coincé dans la cuticule)");
         }
@@ -217,7 +220,10 @@ public class IndividualSpecializedLotsTrait implements Serializable {
         }
         targetPredator.takeDamage(40.0f);
         self.consumeEnergy(8.0f);
-        if (Math.random() < 0.12) {
+        double predatorStingRoll = self.getRandom() != null
+                ? self.getRandom().nextDouble()
+                : ((self.getId() != null ? (self.getId().getLeastSignificantBits() & 0xFFL) : 0L) / 255.0);
+        if (predatorStingRoll < 0.12) {
             self.setHealth(0.0f);
             self.die("Autotomie post-piqûre contre prédateur");
         }

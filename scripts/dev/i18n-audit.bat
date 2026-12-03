@@ -3,34 +3,19 @@ REM ============================================================================
 REM SwarmForge Universal 5-Language I18n, Tooltip & Hardcoded String Audit Launcher
 REM ==============================================================================
 
-echo ==============================================================================
-echo       SwarmForge - Universal 5-Language I18n ^& Tooltip Audit Suite
-echo ==============================================================================
-echo.
-
 cd /d "%~dp0..\.."
 
-REM Check if Python is available
-where py >nul 2>&1
+REM Always run native PowerShell 5-Language & UI Audit first (zero external dependencies)
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\i18n\audit-i18n-and-hardcoded-strings.ps1" %*
+set AUDIT_EXIT=%ERRORLEVEL%
+
+REM If --sync or --fix-encoding is requested and Python is available, also run Python synchronizer
+echo %* | findstr /I "sync fix-encoding all" >nul
 if %ERRORLEVEL% EQU 0 (
-    py scripts\i18n\i18n_validator_and_translator.py %*
-    goto end
+    where python >nul 2>&1
+    if %ERRORLEVEL% EQU 0 (
+        python scripts\i18n\i18n_validator_and_translator.py %*
+    )
 )
 
-where python >nul 2>&1
-if %ERRORLEVEL% EQU 0 (
-    python scripts\i18n\i18n_validator_and_translator.py %*
-    goto end
-)
-
-where python3 >nul 2>&1
-if %ERRORLEVEL% EQU 0 (
-    python3 scripts\i18n\i18n_validator_and_translator.py %*
-    goto end
-)
-
-echo [ERREUR] Python 3 est introuvable dans le PATH système.
-pause
-exit /b 1
-
-:end
+exit /b %AUDIT_EXIT%

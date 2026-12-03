@@ -81,7 +81,7 @@ public class GlossaryPaneView extends VBox {
         this.categoryTabPane = new TabPane();
         this.categoryTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
-        // Section 1: Architectures de Nids
+        // Section 1: Nest Architectures
         VBox vNest = new VBox(10);
         vNest.setPadding(new Insets(15));
         addGlossaryRowKey(vNest, "glossary.entry.nest.wax_comb.title", "glossary.entry.nest.wax_comb.desc", "https://fr.wikipedia.org/wiki/Rayon_de_cire");
@@ -101,7 +101,7 @@ public class GlossaryPaneView extends VBox {
         addGlossaryRowKey(vNest, "glossary.nest.materials.title", "glossary.nest.materials.desc");
         addGlossaryRowKey(vNest, "glossary.nest.stages.title", "glossary.nest.stages.desc");
 
-        // Section 2: Structure Sociale & Reines
+        // Section 2: Social Structure & Queens
         VBox vSocial = new VBox(10);
         vSocial.setPadding(new Insets(15));
         addGlossaryRowKey(vSocial, "glossary.entry.social.gynic.title", "glossary.entry.social.gynic.desc", "https://fr.wikipedia.org/wiki/Eusocialit%C3%A9");
@@ -114,7 +114,7 @@ public class GlossaryPaneView extends VBox {
         addGlossaryRowKey(vSocial, "glossary.social.polyethism.title", "glossary.social.polyethism.desc");
         addGlossaryRowKey(vSocial, "glossary.social.stigmergy.title", "glossary.social.stigmergy.desc");
 
-        // Section 3: Sol & Géologie SIG
+        // Section 3: Soil & GIS Geology
         VBox vEnv = new VBox(10);
         vEnv.setPadding(new Insets(15));
         addGlossaryRowKey(vEnv, "glossary.entry.env.dim.title", "glossary.entry.env.dim.desc", "https://fr.wikipedia.org/wiki/Mod%C3%A8le_num%C3%A9rique_de_terrain");
@@ -132,7 +132,7 @@ public class GlossaryPaneView extends VBox {
         addGlossaryRowKey(vEnv, "glossary.env.pressure.title", "glossary.env.pressure.desc");
         addGlossaryRowKey(vEnv, "glossary.env.trail_pheromones.title", "glossary.env.trail_pheromones.desc");
 
-        // Section 4: Moteurs de Raisonnement & Cognition
+        // Section 4: Reasoning Engines & Cognition
         VBox vReasoning = new VBox(10);
         vReasoning.setPadding(new Insets(15));
         addGlossaryRowKey(vReasoning, "glossary.entry.reasoning.bt.title", "glossary.entry.reasoning.bt.desc", "https://fr.wikipedia.org/wiki/Arbre_de_comportement");
@@ -146,7 +146,7 @@ public class GlossaryPaneView extends VBox {
         addGlossaryRowKey(vReasoning, "glossary.reasoning.bulk.title", "glossary.reasoning.bulk.desc");
         addGlossaryRowKey(vReasoning, "glossary.reasoning.quorum.title", "glossary.reasoning.quorum.desc");
 
-        // Section 5: Capteurs & Biomécanique
+        // Section 5: Sensors & Biomechanics
         VBox vSensors = new VBox(10);
         vSensors.setPadding(new Insets(15));
         addGlossaryRowKey(vSensors, "glossary.entry.sensors.subgenual.title", "glossary.entry.sensors.subgenual.desc", "https://fr.wikipedia.org/wiki/Organe_subg%C3%A9nual");
@@ -161,7 +161,7 @@ public class GlossaryPaneView extends VBox {
         addGlossaryRowKey(vSensors, "glossary.species.polymorphism.title", "glossary.species.polymorphism.desc");
         addGlossaryRowKey(vSensors, "glossary.species.desiccation.title", "glossary.species.desiccation.desc");
 
-        // Section 6: Espèces Associées, Proies & Pathogènes
+        // Section 6: Associated Species, Prey & Pathogens
         VBox vAccessory = new VBox(10);
         vAccessory.setPadding(new Insets(15));
         addGlossaryRowKey(vAccessory, "glossary.entry.accessory.flora.title", "glossary.entry.accessory.flora.desc", "https://fr.wikipedia.org/wiki/Nectaire");
@@ -177,7 +177,7 @@ public class GlossaryPaneView extends VBox {
         addGlossaryRowKey(vAccessory, "glossary.entry.accessory.r0.title", "glossary.entry.accessory.r0.desc", "https://fr.wikipedia.org/wiki/Nombre_reproductif_de_base");
         addGlossaryRowKey(vAccessory, "glossary.entry.accessory.lat.title", "glossary.entry.accessory.lat.desc", "https://fr.wikipedia.org/wiki/Dur%C3%A9e_du_jour");
 
-        // Section 7: Moteur & Contrôles Temps Réel
+        // Section 7: Real-Time Engine & Controls
         VBox vEngine = new VBox(10);
         vEngine.setPadding(new Insets(15));
         addGlossaryRowKey(vEngine, "glossary.engine.god_mode.title", "glossary.engine.god_mode.desc");

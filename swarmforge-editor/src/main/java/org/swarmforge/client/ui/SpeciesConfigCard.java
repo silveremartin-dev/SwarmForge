@@ -1,6 +1,6 @@
 /*
  * SwarmForge - Eusocial Insect Simulation
- * Copyright (c) 2022-2026 SilvÃ¨re Martin-Michiellot
+ * Copyright (c) 2022-2026 Silvère Martin-Michiellot
  * AI Assistant: Gemini (Google DeepMind)
  * MIT License
  */
@@ -83,7 +83,7 @@ public class SpeciesConfigCard {
             header.setAlignment(Pos.CENTER_LEFT);
 
             Label lblTitle = new Label();
-            lblTitle.textProperty().bind(javafx.beans.binding.Bindings.concat("ðŸœ ", I18nManager.getInstance().createStringBinding("sim.species.title"), ": ", speciesName));
+            lblTitle.textProperty().bind(javafx.beans.binding.Bindings.concat("🐜 ", I18nManager.getInstance().createStringBinding("sim.species.title"), ": ", speciesName));
             lblTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 12px;");
             lblTitle.getStyleClass().add("accent-title");
 
@@ -93,11 +93,11 @@ public class SpeciesConfigCard {
             Button btnRemove = new Button();
             btnRemove.textProperty().bind(I18nManager.getInstance().createStringBinding("sim.btn.remove_species"));
             btnRemove.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 10px; -fx-cursor: hand;");
-            btnRemove.tooltipProperty().bind(I18nManager.getInstance().createTooltipBinding("sim.btn.remove_species.tt", "Supprime cette colonie et cette espÃ¨ce de la configuration du scÃ©nario."));
+            btnRemove.tooltipProperty().bind(I18nManager.getInstance().createTooltipBinding("sim.btn.remove_species.tt", "Supprime cette colonie et cette espèce de la configuration du scénario."));
             btnRemove.setOnAction(e -> {
                 Alert confirm = org.swarmforge.client.util.ThemeManager.createAlert(
                     Alert.AlertType.CONFIRMATION,
-                    "Voulez-vous vraiment retirer l'espÃ¨ce '" + speciesName + "' de ce scÃ©nario ?"
+                    "Voulez-vous vraiment retirer l'espèce '" + speciesName + "' de ce scénario ?"
                 );
                 confirm.showAndWait().ifPresent(btn -> {
                     if (btn == ButtonType.OK) onRemove.run();
@@ -299,7 +299,7 @@ public class SpeciesConfigCard {
             demoBox.getChildren().addAll(lblDemoTitle, lblSpatialInfo, demoGrid);
 
             Label lblAccessoryTitle = new Label();
-            lblAccessoryTitle.textProperty().bind(javafx.beans.binding.Bindings.concat("ðŸŒ¿ ", I18nManager.getInstance().createStringBinding("sim.accessory.title"), " (", SpeciesConfigCardAccessoryHelper.getShortSpeciesName(speciesName), ") :"));
+            lblAccessoryTitle.textProperty().bind(javafx.beans.binding.Bindings.concat("🌿 ", I18nManager.getInstance().createStringBinding("sim.accessory.title"), " (", SpeciesConfigCardAccessoryHelper.getShortSpeciesName(speciesName), ") :"));
             lblAccessoryTitle.setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold; -fx-font-size: 10px;");
             lblAccessoryTitle.getStyleClass().add("accent-title");
 

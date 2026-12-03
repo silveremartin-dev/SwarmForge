@@ -109,7 +109,9 @@ public class SimulationEntityUpdater {
                 case PUPA -> {
                     ind.setLifeStage(Individual.LifeStage.ADULT);
                     if (ind.getCaste() == Individual.Caste.WORKER) {
-                        float r = ind.getRandom() != null ? ind.getRandom().nextFloat() : (float) Math.random();
+                        float r = ind.getRandom() != null
+                                ? ind.getRandom().nextFloat()
+                                : (simulation.getRandom() != null ? simulation.getRandom().nextFloat() : 0.5f);
                         if (r < 0.2f) {
                             ind.setJob(Individual.Job.NURSE);
                         } else if (r < 0.5f) {

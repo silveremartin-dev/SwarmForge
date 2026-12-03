@@ -21,11 +21,11 @@ param(
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$RepoRoot = (Resolve-Path "$ScriptDir\..").Path
+$RepoRoot = (Resolve-Path "$ScriptDir\..\..").Path
 Set-Location $RepoRoot
 
 Write-Host "==============================================================================" -ForegroundColor Cyan
-Write-Host "   🚀 SwarmForge v$Version - Release Packager (Platform: $Platform)" -ForegroundColor Cyan
+Write-Host "   SwarmForge v$Version - Release Packager (Platform: $Platform)" -ForegroundColor Cyan
 Write-Host "==============================================================================" -ForegroundColor Cyan
 
 if (-not $SkipBuild) {
@@ -112,7 +112,7 @@ $Checksum = (Get-FileHash -Path $ZipPath -Algorithm SHA256).Hash.ToLower()
 "$Checksum  $ZipName" | Out-File -FilePath "$ReleaseDir\SHA256SUMS.txt" -Encoding utf8 -Append
 
 Write-Host "`n==============================================================================" -ForegroundColor Green
-Write-Host "   ✅ Release Package Generated Successfully!" -ForegroundColor Green
-Write-Host "   • Archive (zip) : $ZipPath" -ForegroundColor Green
-Write-Host "   • SHA-256       : $Checksum" -ForegroundColor Green
+Write-Host "   Release Package Generated Successfully!" -ForegroundColor Green
+Write-Host "   - Archive (zip) : $ZipPath" -ForegroundColor Green
+Write-Host "   - SHA-256       : $Checksum" -ForegroundColor Green
 Write-Host "==============================================================================" -ForegroundColor Green

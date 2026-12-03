@@ -1,6 +1,6 @@
 /*
  * SwarmForge - Eusocial Insect Simulation
- * Copyright (c) 2022-2026 SilvÃ¨re Martin-Michiellot
+ * Copyright (c) 2022-2026 Silvère Martin-Michiellot
  * AI Assistant: Gemini (Google DeepMind)
  * MIT License
  */
@@ -19,7 +19,7 @@ import java.util.List;
  * A comprehensive, customizable species definition supporting realistic eusocial insects
  * (ants, bees, wasps, termites, etc.).
  *
- * @author SilvÃ¨re Martin-Michiellot
+ * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
@@ -97,8 +97,8 @@ public class DefaultSpecies extends SpeciesCapabilities {
 
     // --- Sensory Systems (Thermic, Gas, Visual, Magnetoreception, Vibration, Hygro, Electro, Polarized Light) ---
     private boolean hasMagnetoreception = false;
-    private float magnetoreceptionSensitivity = 5.0f; // ÂµT
-    private float thermoreceptionSensitivity = 0.5f; // Â°C gradient
+    private float magnetoreceptionSensitivity = 5.0f; // µT
+    private float thermoreceptionSensitivity = 0.5f; // °C gradient
     private float gasSensitivityCo2Ppm = 400.0f; // ppm
     private float visualAcuity = 1.0f;
     private float minLightLevelThreshold = 0.05f;

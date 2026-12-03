@@ -118,13 +118,18 @@ public final class ServerLifecycleHelper {
 
         // Periodic Database Checkpointer
         Thread.ofVirtual().name("db-checkpointer").start(() -> {
+            long lastSavedTick = 0;
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     Thread.sleep(10000);
                     if (database.isConnected()) {
                         Simulation sim = simulationManager.getSimulation("main").orElse(null);
-                        if (sim != null && sim.getState() == Simulation.State.RUNNING) {
-                            worldManager.saveWorld("Autosave (Tick " + sim.getTickCount() + ")");
+                        if (sim != null && sim.getState() == Simulation.State.RUNNING && !sim.getColonies().isEmpty()) {
+                            long currentTick = sim.getTickCount();
+                            if (currentTick > 0 && currentTick != lastSavedTick) {
+                                lastSavedTick = currentTick;
+                                worldManager.saveWorld("Autosave (Tick " + currentTick + ")");
+                            }
                         }
                     }
                 } catch (InterruptedException e) {

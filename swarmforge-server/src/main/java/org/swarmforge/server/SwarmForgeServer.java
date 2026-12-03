@@ -88,11 +88,6 @@ public class SwarmForgeServer {
 
         Simulation mainSim = simulationManager.getSimulation("main").orElseThrow();
         this.terrarium = mainSim.getTerrarium();
-        try {
-            loadAcademicScenario(AcademicScenarios.createLevyVsBrownianScenario(42L));
-        } catch (Exception e) {
-            LOG.warn("Could not load initial academic scenario: {}", e.getMessage());
-        }
 
         // Initialize persistence
         this.database = new DatabaseManager(

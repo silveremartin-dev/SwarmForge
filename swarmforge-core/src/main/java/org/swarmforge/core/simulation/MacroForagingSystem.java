@@ -200,9 +200,13 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
             }
         }
 
+        Random rng = bee.getRandom() != null
+                ? bee.getRandom()
+                : new Random(bee.getId() != null ? bee.getId().getLeastSignificantBits() : 42L);
+
         if (patch == null) {
             if (defaultPatches.isEmpty()) return false;
-            patch = defaultPatches.get(new Random().nextInt(defaultPatches.size()));
+            patch = defaultPatches.get(rng.nextInt(defaultPatches.size()));
         }
 
         // Airspeed ~ 6.5 m/s (~23.4 km/h)
@@ -218,7 +222,7 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
         float flightTimeBack = distanceMeters / Math.max(1.0f, groundSpeedBack);
         float flightTimeSeconds = flightTimeOut + flightTimeBack;
 
-        float foragingTimeSeconds = 120.0f + (new Random().nextFloat() * 60.0f); // 2-3 mins on flowers
+        float foragingTimeSeconds = 120.0f + (rng.nextFloat() * 60.0f); // 2-3 mins on flowers
         float totalTimeSeconds = flightTimeSeconds + foragingTimeSeconds;
 
         // Energetic cost (~8.5 Joules / km flight, increased in headwind)
@@ -226,8 +230,8 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
         bee.setEnergy(Math.max(0.0f, bee.getEnergy() - energyCost));
 
         // Nectar crop capacity ~ 40 mg, Pollen load ~ 15 mg
-        float nectarMg = 35.0f * patch.nectarDensity() * (0.8f + new Random().nextFloat() * 0.4f);
-        float pollenMg = 12.0f * patch.pollenAbundance() * (0.8f + new Random().nextFloat() * 0.4f);
+        float nectarMg = 35.0f * patch.nectarDensity() * (0.8f + rng.nextFloat() * 0.4f);
+        float pollenMg = 12.0f * patch.pollenAbundance() * (0.8f + rng.nextFloat() * 0.4f);
 
         MacroTrip trip = new MacroTrip(
                 bee.getId(),

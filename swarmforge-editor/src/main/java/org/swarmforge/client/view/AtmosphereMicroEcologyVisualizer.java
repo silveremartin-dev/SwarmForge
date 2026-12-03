@@ -166,7 +166,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 2. Fireflies (Lucioles): Spawned for warm Spring/Summer nights in vegetative biomes
+        // 2. Fireflies: Spawned for warm Spring/Summer nights in vegetative biomes
         if ((effectiveSeason == Season.SPRING || effectiveSeason == Season.SUMMER) && biome != Biome.DESERT && biome != Biome.ALPINE_SNOW) {
             int fireflyCount = 20;
             for (int i = 0; i < fireflyCount; i++) {
@@ -192,7 +192,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 4. Distant Soaring Birds (Oiseaux d'ambiance - rapaces thermiques)
+        // 4. Distant Soaring Birds (Thermal raptors)
         if (biome != Biome.ALPINE_SNOW && effectiveSeason != Season.WINTER) {
             int birdCount = 3 + rand.nextInt(2);
             Vector3f center = new Vector3f(gridWidth * 0.5f, 0, gridHeight * 0.5f);
@@ -203,7 +203,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 5. Spring Aerobiological Pollen Drift (Dérive de pollen printanier)
+        // 5. Spring Aerobiological Pollen Drift
         if ((effectiveSeason == Season.SPRING || effectiveSeason == Season.SUMMER) && (biome == Biome.FOREST || biome == Biome.GRASSLAND || biome == Biome.WETLAND)) {
             int pollenCount = 30;
             for (int i = 0; i < pollenCount; i++) {
@@ -216,7 +216,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 6. Desert Dust Drift (Poussière éolienne du désert)
+        // 6. Aeolian Desert Dust Drift
         if (biome == Biome.DESERT) {
             int dustCount = 25;
             for (int i = 0; i < dustCount; i++) {
@@ -229,7 +229,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 7. Water Striders (Gerridae / Patineurs d'eau sur les surfaces aquatiques)
+        // 7. Water Striders (Gerridae on water surfaces)
         List<Vector3f> waterSpots = new ArrayList<>();
         int step = Math.max(2, gridWidth / 20);
         for (int x = 1; x < gridWidth - 1; x += step) {
@@ -254,7 +254,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 8. Dew-covered Orb Webs (Toiles d'araignées perlées de rosée dans les branchages)
+        // 8. Dew-covered Orb Webs in foliage branches
         if (biome == Biome.FOREST || biome == Biome.GRASSLAND || biome == Biome.WETLAND) {
             int webCount = 4 + rand.nextInt(3);
             for (int i = 0; i < webCount; i++) {
@@ -267,7 +267,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 9. Post-Rain Soil Steaming (Particules de vapeur d'eau tellurique)
+        // 9. Post-Rain Soil Steaming (Telluric water vapor particles)
         int steamCount = 20;
         for (int i = 0; i < steamCount; i++) {
             float sx = 2.0f + rand.nextFloat() * (gridWidth - 4.0f);
@@ -278,7 +278,7 @@ public class AtmosphereMicroEcologyVisualizer {
             ambientAtmosphereNode.attachChild(sp.geom);
         }
 
-        // 10. Dandelion Pappus Drift (Aigrettes de pissenlit et graines anémochores)
+        // 10. Dandelion Pappus Drift (Anemochorous seeds)
         if ((effectiveSeason == Season.SPRING || effectiveSeason == Season.SUMMER) && (biome == Biome.GRASSLAND || biome == Biome.FOREST || biome == Biome.WETLAND)) {
             int pappusCount = 18;
             for (int i = 0; i < pappusCount; i++) {
@@ -291,7 +291,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 11. Canopy Drip Particles (Interception foliaire et égouttement sous la canopée)
+        // 11. Canopy Drip Particles (Foliar interception drainage)
         if (!activeCanopyLocations.isEmpty()) {
             int dripCount = Math.min(24, activeCanopyLocations.size() * 3);
             for (int i = 0; i < dripCount; i++) {
@@ -303,7 +303,7 @@ public class AtmosphereMicroEcologyVisualizer {
             }
         }
 
-        // 12. Crepuscular Gnat Swarms (Nuées de moucherons crépusculaires)
+        // 12. Crepuscular Gnat Swarms
         int gnatCount = 4;
         for (int i = 0; i < gnatCount; i++) {
             float gx = 4.0f + rand.nextFloat() * (gridWidth - 8.0f);
@@ -314,7 +314,7 @@ public class AtmosphereMicroEcologyVisualizer {
             ambientAtmosphereNode.attachChild(gnatSwarm.swarmNode);
         }
 
-        // 13. Trophobiotic Aphid Herds (Grappes de pucerons avec perles de miellat)
+        // 13. Trophobiotic Aphid Herds with honeydew droplets
         int aphidClusterCount = 5;
         for (int i = 0; i < aphidClusterCount; i++) {
             float ax = 3.0f + rand.nextFloat() * (gridWidth - 6.0f);
@@ -325,7 +325,7 @@ public class AtmosphereMicroEcologyVisualizer {
             ambientAtmosphereNode.attachChild(aphidCluster.node);
         }
 
-        // 14. Extrafloral Nectary Beads (Nectaires extra-floraux perlés sur les tiges de buissons)
+        // 14. Extrafloral Nectary Beads on shrub stems
         int nectaryCount = 8;
         for (int i = 0; i < nectaryCount; i++) {
             float nx = 3.0f + rand.nextFloat() * (gridWidth - 6.0f);
@@ -336,7 +336,7 @@ public class AtmosphereMicroEcologyVisualizer {
             ambientAtmosphereNode.attachChild(nectary.geom);
         }
 
-        // 15. Parasitic Ophiocordyceps Zombie Cadavers (Cadavres de fourmis zombies)
+        // 15. Parasitic Ophiocordyceps Zombie Ant Cadavers
         int cordycepsCount = 3;
         for (int i = 0; i < cordycepsCount; i++) {
             float cx = 4.0f + rand.nextFloat() * (gridWidth - 8.0f);
@@ -347,7 +347,7 @@ public class AtmosphereMicroEcologyVisualizer {
             ambientAtmosphereNode.attachChild(cordyceps.node);
         }
 
-        // 16. Desiccation Mudcracks Grid (Craquelures de sol en sécheresse)
+        // 16. Desiccation Mudcracks Grid in drought conditions
         int crackPatches = 6;
         for (int i = 0; i < crackPatches; i++) {
             float mx = 3.0f + rand.nextFloat() * (gridWidth - 6.0f);

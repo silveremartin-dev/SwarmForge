@@ -1,207 +1,224 @@
-# SwarmForge — Directives d'Excellence Architecturale, Patrons de Conception Canoniques & Politique Zéro Défaut
+# SwarmForge — Architectural Excellence Directives, Canonical Design Patterns & Zero Defect Policy
 
-> **Référentiel d'Ingénierie Logicielle & d'Architecture — SwarmForge (Java 21 LTS)**
-> Standard inspiré des règles **NASA JPL "Power of 10"**, du **Data-Oriented Design (DOD / ECS)**, d'**Effective Java (3e éd., Joshua Bloch)** et du **Domain-Driven Design (DDD)**.
-> Toutes les règles de ce document sont **vérifiables mécaniquement** via le script d'audit automatisé `scripts/audit-architecture-compliance.ps1`.
-
----
-
-## 🎯 1. Objectif & Philosophie Architecturale
-
-Un moteur de simulation distribué modélisant des sociétés d'insectes eusociaux à haute fréquence (100 000+ agents, champs de phéromones 3D, thermodynamique souterraine, neuro-éthologie) ne peut tolérer aucune ambiguïté structurelle.
-
-L'objectif de ce référentiel est d'éliminer **toute dérive de style (« un bout codé d'une manière, un autre bout d'une autre manière »)** en imposant :
-1. **Une taxonomie stricte en 8 Archétypes Architecturaux** : Chaque classe du projet appartient à un et un seul archétype identifiable dès son nom (suffixe) et régi par un contrat d'implémentation Java 21 canonique (constructeurs, modificateurs `public`/`final`, gestion d'état, concurrence).
-2. **Une lisibilité immédiate et prévisible** : Un développeur ou auditeur qui ouvre n'importe quel fichier `*Engine`, `*System`, `*Manager`, `*Builder`, `*Factory`, `*Registry`, `*Executor` ou `*Helper` sait exactement comment il est construit, s'il possède un état mutable, comment il s'instancie et quel est son cycle de vie.
-3. **Une conformité mesurable à 100 %** : Aucune règle purement déclarative ; chaque directive est contrôlée par `scripts/audit-architecture-compliance.ps1`.
+> **Software Engineering & Architectural Baseline — SwarmForge (Java 21 LTS)**
+> Standard inspired by **NASA JPL "Power of 10"** rules, **Data-Oriented Design (DOD / ECS)**, **Effective Java (3rd ed., Joshua Bloch)**, and **Domain-Driven Design (DDD)**.
+> All rules within this document are **mechanically verifiable** via the three automated audit suites:
+> - `scripts/test/audit-architecture-compliance.ps1` (`.sh`)
+> - `scripts/test/audit-full-quality-and-naming.ps1` (`.sh`)
+> - `scripts/i18n/audit-i18n-and-hardcoded-strings.ps1` (`.sh`)
 
 ---
 
-## 🏛️ 2. Les 8 Archétypes Canoniques de SwarmForge
+## 🎯 1. Architectural Objective & Philosophy
 
-Chaque classe Java du projet (hors tests et `package-info.java`) doit se conformer strictement à l'un des **8 archétypes** suivants :
+A distributed simulation engine modeling eusocial insect societies at high frequency (100,000+ agents, 3D pheromone fields, subterranean thermodynamics, neuro-ethology) cannot tolerate any structural ambiguity.
+
+The objective of this specification is to eliminate **any style drift ("one part coded one way, another part coded another way")** by enforcing:
+1. **A strict taxonomy of 8 Canonical Architectural Archetypes**: Every class in the project belongs to one and only one archetype, identifiable by its name (suffix) and governed by a canonical Java 21 implementation contract (constructors, `public`/`final` modifiers, state management, concurrency).
+2. **Immediate and predictable readability**: Any developer or reviewer inspecting an `*Engine`, `*System`, `*Manager`, `*Builder`, `*Factory`, `*Registry`, `*Executor`, or `*Helper` file knows exactly how it is structured, whether it holds mutable state, how it is instantiated, and what its lifecycle is.
+3. **100% measurable compliance**: No purely declarative rules; every directive is checked by `scripts/audit-architecture-compliance.ps1`.
+
+---
+
+## 🏛️ 2. SwarmForge's 8 Canonical Archetypes
+
+Every Java class in the project (excluding tests and `package-info.java`) must strictly adhere to one of the following **8 archetypes**:
 
 ```
-Total des fichiers Java du projet : 676 fichiers (559 classes principales, 93 classes de test, 24 package/module-info)
-├── 1. Stratégie de Calcul & Simulation (*Engine, *System, *Kernel, *Architecture, *Behavior, *Strategy)
-├── 2. Orchestration, Cycle de Vie & Médiation (*Coordinator, *Manager, *Runner, *Controller, *Scheduler)
-├── 3. Construction, Assemblage & Génération (*Factory, *Builder, *Generator, *Populator)
-├── 4. Registres, Persistance, Pools & Index Spatiaux (*Registry, *Repository, *Pool, *Cache, *Grid, *Buffer)
-├── 5. Exécution Discrète, Dispatch & Sérialisation I/O (*Executor, *Dispatcher, *Handler, *Serializer, *Provider)
-├── 6. Utilitaires Purs, Validation & Formatage (*Helper, *Util, *Validator, *Calculator, *Formatting)
-├── 7. Présentation JavaFX & Rendu 3D jMonkeyEngine (*Pane, *Panel, *Renderer, *Visualizer, *Overlay, *Dialog, *Card)
-└── 8. Modèles de Domaine, Composants ECS & Événements (Entities, Records, *Component, *Trait, *Event, *Snapshot, Enums)
+Total project Java files: 676 files (559 main classes, 93 test classes, 24 package/module-info)
+├── 1. Simulation Computation & Strategy (*Engine, *System, *Kernel, *Architecture, *Behavior, *Strategy)
+├── 2. Orchestration, Lifecycle & Mediation (*Coordinator, *Manager, *Runner, *Controller, *Scheduler)
+├── 3. Construction, Assembly & Generation (*Factory, *Builder, *Generator, *Populator)
+├── 4. Registries, Persistence, Pools & Spatial Indices (*Registry, *Repository, *Pool, *Cache, *Grid, *Buffer)
+├── 5. Discrete Execution, Dispatch & I/O Serialization (*Executor, *Dispatcher, *Handler, *Serializer, *Provider)
+├── 6. Pure Utilities, Validation & Formatting (*Helper, *Util, *Validator, *Calculator, *Formatting)
+├── 7. JavaFX Presentation & jMonkeyEngine 3D Rendering (*Pane, *Panel, *Renderer, *Visualizer, *Overlay, *Dialog, *Card)
+└── 8. Domain Models, ECS Components & Events (Entities, Records, *Component, *Trait, *Event, *Snapshot, Enums)
 ```
 
 ---
 
-### Archétype 1 : `*Engine`, `*System`, `*Kernel` & `*Strategy` (Calcul de Simulation & Patrons Stratégie)
+### Archetype 1: `*Engine`, `*System`, `*Kernel` & `*Strategy` (Simulation Compute & Strategy Patterns)
 
-#### Rôle & Responsabilité (SRP)
-Exécute une loi biophysique, un noyau de diffusion, un système ECS ou une politique cognitive sur un pas de temps (`tick(dt)` / `processSystem()`).
-- **Interdiction absolue** de confondre un moteur de simulation avec une classe utilitaire statique.
-- **Zéro allocation mémoire superflue** dans la boucle chaude (`tick`, `process`, `diffuse`).
-- **Zéro I/O disque ou réseau** et **zéro dépendance UI (JavaFX)**.
+#### Role & Responsibility (SRP)
+Executes a biophysical law, diffusion kernel, ECS system, or cognitive policy over a discrete time step (`tick(dt)` / `processSystem()`).
+- **Absolute prohibition** against confusing a simulation engine with a static utility class.
+- **Zero unnecessary heap allocations** in the hot loop (`tick`, `process`, `diffuse`).
+- **Zero disk or network I/O** and **zero UI (JavaFX) dependencies**.
 
-#### Sous-familles & Contrats Java 21 obligatoires
-| Suffixe | Patron GoF / DOD | Contrat Java obligatoire | Exemple canonique |
+#### Subfamilies & Mandatory Java 21 Contracts
+| Suffix | GoF / DOD Pattern | Mandatory Java Contract | Canonical Example |
 | :--- | :--- | :--- | :--- |
-| `*Engine` (Runtime) | **Strategy / Bridge** | `public final class` implémentant `SimulationEngine` (`AutoCloseable`), cycle `step(dt)`, `reset()`, `close()`. | `JavaEcsEngine`, `RustNativeEngine` |
-| `*System` (ECS) | **ECS Data Processor** | `public class` dérivant de `IteratingSystem`, `BaseSystem` ou `DeterministicParallelIteratingSystem` (ou implémentant un contrat commun `SimulationSubsystem`). | `EthologyEcsSystem`, `SpatialPartitioningSystem`, `SubterraneanHydrologySystem` |
-| `*Kernel` (GPU / SIMD) | **Data-Parallel Kernel** | `public final class` dérivant de TornadoVM `Kernel` ou exposant des méthodes vectorielles pures sans état d'instance mutable. | `PheromoneKernel`, `MandibularBiomechanicsKernel`, `VectorSimdKernel` |
-| `*Architecture`, `*Behavior`, `*Strategy` | **Strategy / State** | Implémente explicitement l'interface scellée ou polymorphe (`ReasoningArchitecture`, `Behavior`, `HuntingStrategy`). | `FSMArchitecture`, `BDIArchitecture`, `ForagingBehavior`, `AmbushStrategy` |
+| `*Engine` (Runtime) | **Strategy / Bridge** | `public final class` implementing `SimulationEngine` (`AutoCloseable`), lifecycle `step(dt)`, `reset()`, `close()`. | `JavaEcsEngine`, `RustNativeEngine` |
+| `*System` (ECS) | **ECS Data Processor** | `public class` extending `IteratingSystem`, `BaseSystem`, or `DeterministicParallelIteratingSystem` (or implementing a common `SimulationSubsystem` contract). | `EthologyEcsSystem`, `SpatialPartitioningSystem`, `SubterraneanHydrologySystem` |
+| `*Kernel` (GPU / SIMD) | **Data-Parallel Kernel** | `public final class` extending TornadoVM `Kernel` or exposing pure vector methods with no mutable instance state. | `PheromoneKernel`, `MandibularBiomechanicsKernel`, `VectorSimdKernel` |
+| `*Architecture`, `*Behavior`, `*Strategy` | **Strategy / State** | Explicitly implements sealed or polymorphic interface (`ReasoningArchitecture`, `Behavior`, `HuntingStrategy`). | `FSMArchitecture`, `BDIArchitecture`, `ForagingBehavior`, `AmbushStrategy` |
 
-#### Anti-patterns interdits sur l'Archétype 1
-- ❌ Appeler `*Engine` une classe qui ne contient que des méthodes `static` sans état (ex. `HeatmapEngine`, `SoilMechanicsEngine`, `OptimalColonyPlacementEngine`, `SparsePheromoneDiffusionEngine`). Si c'est un calcul statique pur, c'est un `*Calculator` ou `*Kernel` ; si c'est un sous-système de simulation, il doit implémenter le contrat de cycle de vie.
-- ❌ Appeler `*System` une classe qui n'hérite pas d'un système ECS (`BaseSystem` / `IteratingSystem`) sans implémenter une interface commune de sous-système (dérive actuelle entre les 17 `IteratingSystem` ECS et les 10 classes autonomes `WeatherSystem`, `VegetationSystem`, `DiapauseSystem`, etc.).
-- ❌ Faire hériter un `*Engine` de `IteratingSystem` (`SwarmNeuralDecisionEngine`) ou de `BaseSystem` (`HierarchicalSubstrateDecayEngine`) : s'il dérive de `BaseSystem`/`IteratingSystem`, son nom doit se terminer par `*System`.
+#### Prohibited Anti-patterns for Archetype 1
+- ❌ Naming a class `*Engine` when it only contains stateless `static` methods (e.g. `HeatmapEngine`, `SoilMechanicsEngine`, `OptimalColonyPlacementEngine`, `SparsePheromoneDiffusionEngine`). If it is pure static computation, it is a `*Calculator` or `*Kernel`; if it is a simulation subsystem, it must implement the lifecycle contract.
+- ❌ Naming a class `*System` when it does not inherit from an ECS system (`BaseSystem` / `IteratingSystem`) without implementing a shared subsystem interface (the legacy drift between the 17 ECS `IteratingSystem` and standalone classes like `WeatherSystem`, `VegetationSystem`, `DiapauseSystem`, etc.).
+- ❌ Making an `*Engine` extend `IteratingSystem` (`SwarmNeuralDecisionEngine`) or `BaseSystem` (`HierarchicalSubstrateDecayEngine`): if it extends `BaseSystem`/`IteratingSystem`, its name must end with `*System`.
 
 ---
 
-### Archétype 2 : `*Coordinator`, `*Manager`, `*Runner` & `*Controller` (Orchestration & Cycle de Vie)
+### Archetype 2: `*Coordinator`, `*Manager`, `*Runner` & `*Controller` (Orchestration & Lifecycle)
 
-#### Rôle & Responsabilité (SRP)
-Orchestre le flux de vie (`init`, `start`, `step`, `pause`, `reset`, `shutdown`), coordonne plusieurs sous-systèmes ou gère un état transverse de haut niveau, **sans effectuer directement de sérialisation bas niveau ni de mathématique granulaire**.
+#### Role & Responsibility (SRP)
+Orchestrates lifecycle flow (`init`, `start`, `step`, `pause`, `reset`, `shutdown`), coordinates multiple subsystems, or manages high-level state, **without directly performing low-level serialization or fine-grained numerical math**.
 
-#### Règles de Découpage & de Nommage
-| Suffixe | Rôle exact | Règle d'instanciation |
+#### Decomposition & Naming Rules
+| Suffix | Exact Role | Instantiation Rule |
 | :--- | :--- | :--- |
-| `*Coordinator` / `*Updater` | **Mediator** : Synchronise les étapes d'un pipeline (ex. mise à jour entités/environnement lors d'un tick). | Instancié par injection de dépendances dans le constructeur (`public final class`). |
-| `*Manager` (Domaine/Serveur) | **Lifecycle / State Facade** : Gère un sous-domaine à état (`DiplomacyManager`, `DiseaseManager`, `PredatorManager`, `CheckpointRetentionManager`). | Instance attachée à `Simulation`, `Colony` ou `SwarmForgeServer` (jamais de variables globales statiques cachées). |
-| `*Manager` (Service Transverse UI) | **Singleton de Service Client** (`I18nManager`, `ThemeManager`, `SoundEffectManager`, `SimulationAudioManager`). | Si Singleton : `public final class`, constructeur `private`, champ `private static final T INSTANCE = new T()`, accesseur `public static T getInstance()`. |
-| `*Runner` | **Execution Harness** : Pilote l'exécution d'une campagne batch, d'un benchmark ou d'une boucle temps réel. | `public final class` avec cycle d'exécution explicite. |
-| `*Controller` | **MVC / Viewport Controller** : Gère les entrées utilisateur et la caméra/scène (`JmeCameraNavigationController`). | `public final class` prenant sa vue ou scène par constructeur. |
+| `*Coordinator` / `*Updater` | **Mediator**: Synchronizes pipeline stages (e.g., updating entities/environment during a tick). | Instantiated via constructor dependency injection (`public final class`). |
+| `*Manager` (Domain/Server) | **Lifecycle / State Facade**: Manages a stateful subdomain (`DiplomacyManager`, `DiseaseManager`, `PredatorManager`, `CheckpointRetentionManager`). | Instance attached to `Simulation`, `Colony`, or `SwarmForgeServer` (no hidden static globals). |
+| `*Manager` (UI Cross-cutting Service) | **Client Service Singleton** (`I18nManager`, `ThemeManager`, `SoundEffectManager`, `SimulationAudioManager`). | If Singleton: `public final class`, `private` constructor, `private static final T INSTANCE = new T()`, accessor `public static T getInstance()`. |
+| `*Runner` | **Execution Harness**: Drives execution of a batch campaign, benchmark, or real-time loop. | `public final class` with an explicit execution lifecycle. |
+| `*Controller` | **MVC / Viewport Controller**: Handles user inputs and camera/scene manipulation (`JmeCameraNavigationController`). | `public final class` taking its view or scene through constructor injection. |
 
-#### Anti-patterns interdits sur l'Archétype 2
-- ❌ **Faux `*Manager` purement statiques** : `ColonyPopulationManager` et `WebSocketScenarioManager` n'ont aucun état d'instance et n'exposent que des méthodes `static` avec constructeur `private`. Un `*Manager` ne doit **jamais** être un sac de fonctions statiques (utiliser `*Helper`, `*Coordinator` instancié ou `*Executor`).
-- ❌ **Classes package-private accidentelles** : Tous les `*Controller` et `*Updater` extraits lors de refactorings doivent déclarer explicitement leur visibilité (`public final class` s'ils font partie du contrat de package ou s'ils sont appelés entre sous-packages).
-
----
-
-### Archétype 3 : `*Factory`, `*Builder` & `*Generator` (Création, Assemblage & Génération Procédurale)
-
-#### Rôle & Responsabilité (SRP)
-Encapsule la construction d'objets complexes, l'assemblage d'arbres de composants UI/3D ou la génération procédurale déterministe (terrains, nids, flores).
-
-#### Distinction Stricte entre `*Factory`, `*Builder` et `*Generator`
-1. **`*Factory` (Fabrique GoF)** :
-   - Crée et retourne une instance polymorphe ou un graphe d'entités prêt à l'emploi (`SimulationEngineFactory`, `EcsColonyFactory`, `AtmosphereEntityFactory`).
-   - Doit être soit une fabrique statique pure (`public final class` + constructeur `private` + méthodes `create*(...)`), soit une fabrique injectable immuable (`public final class` avec dépendances `private final`).
-2. **`*Builder` (Constructeur Fluide GoF vs Assembleur de Vue)** :
-   - **Builder GoF de Domaine** : Accumule des paramètres via des méthodes fluides et termine par `.build()` retournant un objet immuable.
-   - **Assembleur de Composants UI / Mesh 3D** : S'il s'agit d'une classe statique sans état qui assemble un panneau JavaFX ou un maillage (`VoxelTerrainMeshBuilder`, `SpeciesCasteTableBuilder`, `WorldEditorViewLayoutBuilder`), il doit respecter **un patron unique** : `public final class`, constructeur `private` (ou injection explicite `private final` sans jamais muter directement les champs package-private du parent).
-   - **Interdiction absolue** pour un `*Builder` de modifier par effet de bord des champs package-private d'une classe parente (`pane.headerBox = ...`, `pane.presetsCombo = ...`). Il doit **construire et retourner** le composant ou un `record` typé regroupant les nœuds construits !
-3. **`*Generator` (Générateur Procédural Déterministe)** :
-   - Produit une structure spatiale (terrain voxel, galeries de nid, maillage 3D) à partir d'une graine (`seed`) et de paramètres (`BiomeTerrainGenerator`, `NestGenerator`, `SpecializedNestVoxelGenerator`).
-   - Zéro dépendance à `Math.random()` ou à un `new Random()` non semé : la graine (`long seed` ou `Random rng`) est toujours passée explicitement.
+#### Prohibited Anti-patterns for Archetype 2
+- ❌ **Purely static fake `*Manager` classes**: `ColonyPopulationManager` and `WebSocketScenarioManager` have no instance state and only expose `static` methods with a `private` constructor. A `*Manager` must **never** be a bag of static functions (use `*Helper`, an instantiated `*Coordinator`, or an `*Executor`).
+- ❌ **Accidental package-private classes**: All `*Controller` and `*Updater` classes extracted during refactoring must declare explicit visibility (`public final class` if part of the package contract or invoked across sub-packages).
 
 ---
 
-### Archétype 4 : `*Registry`, `*Repository`, `*Pool` & `*Cache` (Catalogue, Persistance & Mémoire)
+### Archetype 3: `*Factory`, `*Builder` & `*Generator` (Creation, Assembly & Procedural Generation)
 
-#### Rôle & Responsabilité (SRP)
-Centralise l'enregistrement, la recherche indexée, la persistance transactionnelle et le recyclage mémoire sans fuite.
+#### Role & Responsibility (SRP)
+Encapsulates complex object creation, UI/3D component tree assembly, or deterministic procedural generation (terrains, nests, vegetation).
 
-#### Contrats Canoniques par Suffixe
-| Suffixe | Contrat d'implémentation | Thread-Safety & Cycle de vie |
+#### Strict Distinction between `*Factory`, `*Builder`, and `*Generator`
+1. **`*Factory` (GoF Factory)**:
+   - Creates and returns a polymorphic instance or ready-to-use entity graph (`SimulationEngineFactory`, `EcsColonyFactory`, `AtmosphereEntityFactory`).
+   - Must be either a pure static factory (`public final class` + `private` constructor + `create*(...)` methods) or an immutable injectable factory (`public final class` with `private final` dependencies).
+2. **`*Builder` (GoF Fluent Builder vs. View Assembler)**:
+   - **GoF Domain Builder**: Accumulates parameters via fluent methods and concludes with `.build()` returning an immutable object.
+   - **UI Component Assembler / 3D Mesh Assembler**: If it is a stateless static class that builds a JavaFX pane or mesh (`VoxelTerrainMeshBuilder`, `SpeciesCasteTableBuilder`, `WorldEditorViewLayoutBuilder`), it must respect a **single pattern**: `public final class`, `private` constructor (or explicit `private final` injection without mutating package-private parent fields directly).
+   - **Absolute prohibition** for a `*Builder` to mutate package-private fields of a parent class via side-effects (`pane.headerBox = ...`, `pane.presetsCombo = ...`). It must **build and return** the component or a typed `record` aggregating the constructed nodes!
+3. **`*Generator` (Deterministic Procedural Generator)**:
+   - Generates a spatial structure (voxel terrain, nest tunnels, 3D mesh) from a `seed` and configuration parameters (`BiomeTerrainGenerator`, `NestGenerator`, `SpecializedNestVoxelGenerator`).
+   - Zero dependence on `Math.random()` or an unseeded `new Random()`: the seed (`long seed` or `Random rng`) is always supplied explicitly.
+
+---
+
+### Archetype 4: `*Registry`, `*Repository`, `*Pool` & `*Cache` (Catalog, Persistence & Memory)
+
+#### Role & Responsibility (SRP)
+Centralizes registration, indexed lookup, transactional persistence, and leak-free memory recycling.
+
+#### Canonical Contracts by Suffix
+| Suffix | Implementation Contract | Thread-Safety & Lifecycle |
 | :--- | :--- | :--- |
-| `*Registry` | Catalogue en mémoire (`SpeciesRegistry`, `BrainPluginRegistry`, `SpeciesCompatibilityRegistry`, `ColonyRegistry`). | `public final class`, structure interne `ConcurrentHashMap`, méthodes normalisées `register(...)`, `get(id)` retournant `Optional<T>`, `getAll()` retournant une vue non modifiable (`Collections.unmodifiableCollection`). |
-| `*Repository` | Accès base de données SQL / stockage persistant (`WorldRepository`, `ColonyRepository`, `CheckpointRepository`). | `public final class`, injection de `DatabaseManager`, requêtes préparées (`PreparedStatement` dans `try-with-resources`), zéro logique métier. |
-| `*Pool` | Recyclage d'objets Zéro-GC (`ObjectPool<T>`, `NodePool`, `ChaseLevWorkStealingPool`). | `public final class`, méthodes `obtain()` / `free(T)` avec réinitialisation obligatoire de l'objet avant remise dans le pool. |
-| `*Grid` / `*Octree` / `*Partition` / `*Buffer` | Structures de données spatiales et DoD (`SparsePheromoneGrid`, `Octree`, `SpatialPartition`, `OffHeapDodEntityBuffer`). | Zéro allocation d'objets temporaires lors des requêtes spatiales (`queryRadius`, `encode`, `decode`). |
+| `*Registry` | In-memory catalog (`SpeciesRegistry`, `BrainPluginRegistry`, `SpeciesCompatibilityRegistry`, `ColonyRegistry`). | `public final class`, internal structure `ConcurrentHashMap`, standardized methods `register(...)`, `get(id)` returning `Optional<T>`, `getAll()` returning an unmodifiable view (`Collections.unmodifiableCollection`). |
+| `*Repository` | SQL database access / persistent storage (`WorldRepository`, `ColonyRepository`, `CheckpointRepository`). | `public final class`, `DatabaseManager` dependency injection, prepared statements (`PreparedStatement` in `try-with-resources`), zero business logic. |
+| `*Pool` | Zero-GC object recycling (`ObjectPool<T>`, `NodePool`, `ChaseLevWorkStealingPool`). | `public final class`, methods `obtain()` / `free(T)` with mandatory reset of the object before returning to the pool. |
+| `*Grid` / `*Octree` / `*Partition` / `*Buffer` | Spatial and DoD data structures (`SparsePheromoneGrid`, `Octree`, `SpatialPartition`, `OffHeapDodEntityBuffer`). | Zero temporary object allocations during spatial queries (`queryRadius`, `encode`, `decode`). |
 
-#### Anti-patterns interdits sur l'Archétype 4
-- ❌ Mélanger des `*Registry` Singletons (`SpeciesRegistry.getInstance()`, `BrainPluginRegistry.getInstance()`) et des `*Registry` purement statiques à constructeur public implicite (`ColonyRegistry`, `SpeciesCompatibilityRegistry`). Tous les `*Registry` doivent être `public final class` avec constructeur `private`.
-
----
-
-### Archétype 5 : `*Executor`, `*Dispatcher`, `*Handler`, `*Serializer` & `*Provider` (Commandes & I/O)
-
-#### Rôle & Responsabilité (SRP)
-Exécute une action atomique découplée, achemine un événement/tâche vers sa cible ou assure une entrée/sortie externe (disque, réseau, API météo/topographie).
-
-#### Contrats Canoniques par Suffixe
-1. **`*Executor` & `*Dispatcher` (Exécution de Commandes / Tâches)** :
-   - Exécute une action discrète bornée (`IndividualActionExecutor`, `SimulationTickExecutor`, `EthologyInteractionDispatcher`, `GpuComputeDispatcher`).
-   - Doit être `public final class` avec constructeur `private` (si sans état) ou injection de dépendances `final`, sans conserver d'état résiduel entre deux appels.
-2. **`*Serializer` & `*Loader` (Sérialisation & Chargement Disque)** :
-   - Convertit des modèles de domaine vers/depuis des flux binaires, FlatBuffers, ONNX ou JSON (`FlatBuffersCheckpointSerializer`, `OnnxModelSerializer`, `NestConfigSerializer`, `EthologySpeciesLoader`).
-   - **Sécurité obligatoire** : Validation systématique anti-Path Traversal (`Path.normalize()`, rejet des octets nuls `\0`), plafonnement de la taille des payloads (`MAX_PAYLOAD_BYTES`), et filtre strict `ObjectInputFilter` sur tout flux `ObjectInputStream`.
-   - **Unicité de nommage** : Interdiction d'avoir deux classes portant le même nom `SimulationSerializer` dans deux modules différents (`org.swarmforge.core.simulation.SimulationSerializer` vs `org.swarmforge.server.persistence.SimulationSerializer`).
-3. **`*Provider` (Adaptateur de Données Externes)** :
-   - Implémente une interface de fournisseur (`WeatherProvider`, `ElevationProvider`) avec gestion explicite des timeouts réseau et résilience.
-   - Interdiction de dupliquer une classe de provider dans deux sous-packages (`org.swarmforge.core.world.OpenWeatherMapProvider` vs `org.swarmforge.core.world.providers.OpenWeatherMapProvider`).
+#### Prohibited Anti-patterns for Archetype 4
+- ❌ Mixing Singleton `*Registry` classes (`SpeciesRegistry.getInstance()`, `BrainPluginRegistry.getInstance()`) with purely static `*Registry` classes having implicit public constructors (`ColonyRegistry`, `SpeciesCompatibilityRegistry`). All `*Registry` implementations must be `public final class` with private constructors (or explicit singleton semantics where designated).
 
 ---
 
-### Archétype 6 : `*Helper`, `*Util`, `*Validator` & `*Formatter` (Fonctions Pures & Utilitaires Sans État)
+### Archetype 5: `*Executor`, `*Dispatcher`, `*Handler`, `*Serializer` & `*Provider` (Commands & I/O)
 
-#### Rôle & Responsabilité (SRP)
-Fournit des fonctions pures, déterministes, idempotentes et 100 % sans état mutable (calculs géométriques, formatage d'unités SI, validation de contraintes, aide à la construction de composants).
+#### Role & Responsibility (SRP)
+Executes a decoupled atomic action, routes an event/task to its destination, or performs external input/output (disk, network, weather/topography APIs).
 
-#### Les 4 Lois d'Airain de l'Archétype 6
-Toute classe se terminant par `*Helper`, `*Util`, `*Utils`, `*Validator`, `*Calculator` ou `*Formatting` DOIT impérativement respecter :
-1. **Déclaration `public final class`** : Empêche l'héritage et documente l'absence de sous-typage.
-2. **Constructeur privé explicite (`private NomDeLaClasse() {}`)** : Empêche toute instanciation accidentelle.
-3. **100 % de méthodes `static` et 0 champ d'instance** : Si une classe a besoin de stocker `private final SwarmForgeClient client;` ou `private final WorldEditorPane pane;` en champ d'instance (comme `ClientScenarioExecutionHelper`, `ClientViewportInputHelper`, `WorldEditorInteractionAndInspectorHelper`, `SimulationScenarioIoHelper`), **ce n'est PAS un `*Helper`** — c'est un **`*Coordinator`** ou un **`*Controller`** !
-4. **Zéro variable `static` mutable** : Seules des constantes `private static final` ou `public static final` réellement immuables (`Logger`, `Pattern`, primitives, `List.of(...)`) sont autorisées.
-
----
-
-### Archétype 7 : `*Pane`, `*Panel`, `*Renderer`, `*Visualizer`, `*Dialog` & `*Card` (Présentation UI & 3D)
-
-#### Rôle & Responsabilité (SRP)
-Affiche l'état de la simulation, les éditeurs scientifiques (Espèces, Nids, Météo, Monde) et le viewport 3D jMonkeyEngine, en respectant scrupuleusement les directives d'ergonomie scientifique de `AGENTS.md`.
-
-#### Règles Architecturales UI & Rendu 3D
-1. **Séparation Modèle-Vue** : Un `*Pane`, `*Renderer` ou `*Visualizer` ne modifie jamais les structures internes de la simulation en dehors des commandes/événements prévus et ne contient aucune équation biophysique primaire.
-2. **Visibilité et Encapsulation** :
-   - Les sous-panneaux et moteurs de rendu extraits (`*Renderer`, `*SubPanel`, `*Card`) doivent être `public` (ou `public final`) et communiquer via des accesseurs propres ou des modèles de vue (`record`), jamais en exposant 30 champs package-private mutables dans `WorldEditorPane` ou `SwarmForgeClient`.
-3. **Conformité I18n, Tooltips, Unités SI et Thèmes CSS** :
-   - Zéro texte en dur : liaison dynamique via `I18nManager.getInstance().createStringBinding(...)`.
-   - Zéro unité `ticks` affichée à l'utilisateur : conversion systématique en unités métriques (`s`, `min`, `h`, `jours`, `ans`, `°C`, `mm`, `g`, `%`, etc.).
-   - Zéro couleur de fond ou de texte codée en dur en Java (`setStyle("-fx-background-color: #18181b")` interdit) : utilisation exclusive des classes CSS de `dark-theme.css` et `light-theme.css`.
-   - Confirmation explicite (`Alert.AlertType.CONFIRMATION`) sur toute action de suppression.
+#### Canonical Contracts by Suffix
+1. **`*Executor` & `*Dispatcher` (Command Execution / Tasks)**:
+   - Executes a bounded discrete action (`IndividualActionExecutor`, `SimulationTickExecutor`, `EthologyInteractionDispatcher`, `GpuComputeDispatcher`).
+   - Must be `public final class` with a `private` constructor (if stateless) or `final` dependency injection, keeping no residual state across calls.
+2. **`*Serializer` & `*Loader` (Serialization & Disk I/O)**:
+   - Serializes domain models to/from binary streams, FlatBuffers, ONNX, or JSON (`FlatBuffersCheckpointSerializer`, `OnnxModelSerializer`, `NestConfigSerializer`, `EthologySpeciesLoader`).
+   - **Mandatory Security**: Systematic anti-Path Traversal validation (`Path.normalize()`, rejection of null bytes `\0`), payload size ceiling (`MAX_PAYLOAD_BYTES`), and strict `ObjectInputFilter` on any `ObjectInputStream`.
+   - **Naming Uniqueness**: Absolute prohibition against two classes bearing the same name `SimulationSerializer` across different modules (`org.swarmforge.core.simulation.SimulationSerializer` vs `org.swarmforge.server.persistence.SimulationSerializer`).
+3. **`*Provider` (External Data Adapter)**:
+   - Implements a provider interface (`WeatherProvider`, `ElevationProvider`) with explicit network timeouts and fault tolerance.
+   - Prohibition against duplicate provider classes across two sub-packages (`org.swarmforge.core.world.OpenWeatherMapProvider` vs `org.swarmforge.core.world.providers.OpenWeatherMapProvider`).
 
 ---
 
-### Archétype 8 : Modèles de Domaine, `*Component`, `*Trait`, `*Event` & `record` (Données & Entités)
+### Archetype 6: `*Helper`, `*Util`, `*Validator` & `*Formatter` (Pure Functions & Stateless Utilities)
 
-#### Rôle & Responsabilité (SRP)
-Représente l'état du domaine biologique (`Individual`, `Colony`, `Species`, `Nest`, `Terrarium`), les composants de données ECS (`*Component`), les instantanés (`*Snapshot`) et les événements (`*Event`).
+#### Role & Responsibility (SRP)
+Provides pure, deterministic, idempotent, and 100% stateless functions (geometric calculations, SI unit formatting, constraint validation, UI assembly helpers).
 
-#### Standards Java 21 Obligatoires
-1. **Usage systématique des `record` Java 21** pour tous les objets de transfert (DTO), événements immuables, clés spatiales, configurations de presets et résultats d'évaluation (`SpeciesConfigSnapshot`, `SimulationEngineInfo`, `TerrariumCell`, `Genome`).
-2. **Unicité du Modèle de Domaine (Zero Legacy Policy)** :
-   - Interdiction absolue de conserver deux classes portant le même nom pour le même concept (ex. `org.swarmforge.core.domain.Genome` vs `org.swarmforge.core.genetics.Genome`).
-3. **Composants ECS purs (`*Component`)** :
-   - Un `*Component` Artemis/DOD contient exclusivement des champs de données (primitifs ou bitpacks comme `EndocrineBitpackComponent`, `CompactPathogenBitmaskComponent`) et leurs accesseurs/mutateurs directs, sans logique d'orchestration.
+#### The 4 Iron Laws of Archetype 6
+Every class ending in `*Helper`, `*Util`, `*Utils`, `*Validator`, `*Calculator`, or `*Formatting` MUST strictly enforce:
+1. **`public final class` Declaration**: Prevents inheritance and documents the absence of subtyping.
+2. **Explicit Private Constructor (`private ClassName() {}`)**: Prevents accidental instantiation.
+3. **100% `static` Methods and 0 Instance Fields**: If a class needs to store `private final SwarmForgeClient client;` or `private final WorldEditorPane pane;` as an instance field (such as `ClientScenarioExecutionHelper`, `ClientViewportInputHelper`, `WorldEditorInteractionAndInspectorHelper`, `SimulationScenarioIoHelper`), **it is NOT a `*Helper`** — it is a **`*Coordinator`** or a **`*Controller`**!
+4. **Zero Mutable `static` Variables**: Only truly immutable `private static final` or `public static final` constants (`Logger`, `Pattern`, primitives, `List.of(...)`) are permitted.
 
 ---
 
-## 🛡️ 3. Les 10 Règles Zéro Défaut (Inspirées NASA JPL "Power of 10")
+### Archetype 7: `*Pane`, `*Panel`, `*Renderer`, `*Visualizer`, `*Dialog` & `*Card` (UI & 3D Presentation)
 
-| # | Règle d'Excellence | Seuil / Invariant | Vérification Automatisée |
+#### Role & Responsibility (SRP)
+Displays simulation state, scientific domain editors (Species, Nests, Weather, World), and the jMonkeyEngine 3D viewport, scrupulously respecting the scientific ergonomics directives from `AGENTS.md`.
+
+#### UI & 3D Rendering Architectural Rules
+1. **Model-View Separation**: A `*Pane`, `*Renderer`, or `*Visualizer` never alters internal simulation state outside dedicated commands/events and contains no primary biophysical equations.
+2. **Visibility and Encapsulation**:
+   - Extracted sub-panels and renderers (`*Renderer`, `*SubPanel`, `*Card`) must be `public` (or `public final`) and communicate through clean accessors or view models (`record`), never by exposing dozens of mutable package-private fields in `WorldEditorPane` or `SwarmForgeClient`.
+3. **I18n, Tooltip, SI Unit, and CSS Theme Compliance**:
+   - Zero hardcoded text: dynamic binding via `I18nManager.getInstance().createStringBinding(...)`.
+   - Zero raw `ticks` displayed to the user: systematic conversion to real-world metric units (`s`, `min`, `h`, `days`, `years`, `°C`, `mm`, `g`, `%`, etc.).
+   - Zero hardcoded background or text colors in Java (`setStyle("-fx-background-color: #18181b")` strictly prohibited): exclusive reliance on CSS classes in `dark-theme.css` and `light-theme.css`.
+   - Explicit confirmation (`Alert.AlertType.CONFIRMATION`) on any deletion action.
+
+---
+
+### Archetype 8: Domain Models, `*Component`, `*Trait`, `*Event` & `record` (Data & Entities)
+
+#### Role & Responsibility (SRP)
+Represents biological domain state (`Individual`, `Colony`, `Species`, `Nest`, `Terrarium`), ECS data components (`*Component`), snapshots (`*Snapshot`), and events (`*Event`).
+
+#### Mandatory Java 21 Standards
+1. **Systematic Use of Java 21 `record`** for all Data Transfer Objects (DTOs), immutable events, spatial keys, preset configurations, and evaluation results (`SpeciesConfigSnapshot`, `SimulationEngineInfo`, `TerrariumCell`, `Genome`).
+2. **Domain Model Uniqueness (Zero Legacy Policy)**:
+   - Absolute prohibition against retaining two classes sharing the exact same name for the same concept (e.g. `org.swarmforge.core.domain.Genome` vs `org.swarmforge.core.genetics.Genome`).
+3. **Pure ECS Components (`*Component`)**:
+   - An Artemis/DOD `*Component` exclusively contains data fields (primitives or bitpacks like `EndocrineBitpackComponent`, `CompactPathogenBitmaskComponent`) and direct accessors/mutators, with zero orchestration logic.
+
+---
+
+## 🛡️ 3. The 10 Zero Defect Rules (Inspired by NASA JPL "Power of 10")
+
+| # | Excellence Rule | Threshold / Invariant | Automated Check |
 | :--- | :--- | :--- | :--- |
-| **R1** | **Plafond strict de taille des classes** | **$\le 500$ lignes** par fichier `.java` (comptage strict `\n`). Aucune classe « Dieu » monolithique. | `audit-architecture-compliance.ps1` (Section 1) |
-| **R2** | **Zéro masquage silencieux d'exception** | **0 bloc `catch (...) {}` vide** (même avec un simple commentaire `// ignore`). Toute exception interceptée doit soit être journalisée (`log.debug`/`log.warn`), soit restaurer l'interruption (`Thread.currentThread().interrupt()`), soit être relancée. | `audit-architecture-compliance.ps1` (Section 2) |
-| **R3** | **Zéro collision de noms de classes** | **0 doublon de `ClassName`** à travers les packages du projet (`Genome`, `SimulationSerializer`, `OpenWeatherMapProvider` doivent avoir des noms distincts et non ambigus). | `audit-architecture-compliance.ps1` (Section 3) |
-| **R4** | **Pureté des `*Helper` & `*Util`** | Tout `*Helper` / `*Util` / `*Validator` est `public final class`, possède un constructeur `private`, 0 champ d'instance, et 100 % de méthodes statiques. | `audit-architecture-compliance.ps1` (Section 4) |
-| **R5** | **Homogénéité des Singletons** | Tout Singleton exposant `getInstance()` est `public final class`, possède un constructeur `private` et un champ `private static final T INSTANCE`. | `audit-architecture-compliance.ps1` (Section 5) |
-| **R6** | **Cohérence des `*Engine` & `*System`** | Aucun `*Engine` ou `*Manager` purement statique ; aucun `*Engine` héritant de `BaseSystem`/`IteratingSystem` sans s'appeler `*System`. | `audit-architecture-compliance.ps1` (Section 6) |
-| **R7** | **Visibilité explicite & Encapsulation** | Pas de classes top-level package-private accidentelles issues de découpages rapides, ni de champs d'UI mutés directement hors de leur classe. | `audit-architecture-compliance.ps1` (Section 7) |
-| **R8** | **Zéro allocation dans la boucle chaude** | Pas d'allocations superflues dans les boucles par-agent à 60 Hz ; utilisation de `Morton3D`, `SpatialPartition`, `ObjectPool` et buffers pré-alloués. | Benchmarks JMH & Revue DOD |
-| **R9** | **Déterminisme reproductible** | Toute génération procédurale ou stochastique de simulation utilise une instance `Random` semée par la graine du scénario (`seed`), jamais `Math.random()` non contrôlé. | Tests de déterminisme |
-| **R10**| **Parité Thème Clair/Sombre & I18n** | Zéro couleur hexadécimale de fond/texte codée en dur dans `setStyle(...)` ; 100 % des chaînes UI externalisées dans `messages_*.properties`. | `audit-architecture-compliance.ps1` (Section 8) |
+| **R1** | **Strict Class Size Ceiling** | **$\le 500$ lines** per `.java` file (strict `\n` line count). No monolithic "God" classes. | `audit-architecture-compliance.ps1` (Section 1) |
+| **R2** | **Zero Silent Exception Masking** | **0 empty `catch (...) {}` blocks** (even with a simple `// ignore` comment). Any caught exception must be logged (`log.debug`/`log.warn`), restore interruption (`Thread.currentThread().interrupt()`), or be rethrown. | `audit-architecture-compliance.ps1` (Section 2) |
+| **R3** | **Zero Class Name Collisions** | **0 duplicate `ClassName`** across project packages (`Genome`, `SimulationSerializer`, `OpenWeatherMapProvider` must have unique, unambiguous names). | `audit-architecture-compliance.ps1` (Section 3) |
+| **R4** | **Purity of `*Helper` & `*Util`** | Every `*Helper` / `*Util` / `*Validator` is `public final class`, has a `private` constructor, 0 instance fields, and 100% static methods. | `audit-architecture-compliance.ps1` (Section 4) |
+| **R5** | **Singleton Homogeneity** | Every Singleton exposing `getInstance()` is `public final class`, has a `private` constructor and a `private static final T INSTANCE` field. | `audit-architecture-compliance.ps1` (Section 5) |
+| **R6** | **Consistency of `*Engine` & `*System`** | No purely static `*Engine` or `*Manager`; no `*Engine` extending `BaseSystem`/`IteratingSystem` without ending with `*System`. | `audit-architecture-compliance.ps1` (Section 6) |
+| **R7** | **Explicit Visibility & Encapsulation** | No accidental top-level package-private classes resulting from quick extractions, nor UI fields mutated directly from outside their class. | `audit-architecture-compliance.ps1` (Section 7) |
+| **R8** | **Zero Allocation in Hot Loop** | No unnecessary allocations in per-agent loops at 60 Hz; use `Morton3D`, `SpatialPartition`, `ObjectPool`, and pre-allocated buffers. | JMH Benchmarks & DOD Review |
+| **R9** | **Reproducible Determinism** | All procedural or stochastic simulation generation uses a `Random` instance seeded by the scenario seed (`seed`), never uncontrolled `Math.random()`. | Determinism Tests |
+| **R10**| **Light/Dark Theme Parity & I18n** | Zero hardcoded background/text hex colors in `setStyle(...)`; 100% of UI strings externalized in `messages_*.properties`. | `audit-architecture-compliance.ps1` (Section 8) |
 
 ---
 
-## 🔍 4. Outil d'Audit Automatisé
+## 🔍 4. Automated Three-Script Audit Tooling
 
-La conformité de l'intégralité du dépôt à ce document de référence se vérifie à tout moment via la commande PowerShell suivante à la racine du projet :
+Compliance of the entire repository with this specification can be verified at any time using the three cross-platform audit suites at the project root:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/audit-architecture-compliance.ps1
+# 1. Architecture & Zero-Defect Compliance Audit (R1-R7)
+powershell -ExecutionPolicy Bypass -File scripts/test/audit-architecture-compliance.ps1 -StrictExitCode
+
+# 2. Full Code Quality, Naming, Javadoc, Determinism & UTF-8 Encoding Audit (Q1-Q6)
+powershell -ExecutionPolicy Bypass -File scripts/test/audit-full-quality-and-naming.ps1 -StrictExitCode
+
+# 3. Universal 5-Language Localization, Hardcoded Strings & UI Tooltip Audit (I1-I5)
+powershell -ExecutionPolicy Bypass -File scripts/i18n/audit-i18n-and-hardcoded-strings.ps1
 ```
 
-Ce script inspecte mécaniquement l'ensemble des fichiers `.java` du projet et produit un rapport chiffré détaillant chaque écart par rapport aux règles **R1 à R10** et aux **8 Archétypes Canoniques**.
+On Linux / macOS:
+```bash
+./scripts/test/audit-architecture-compliance.sh --strict
+./scripts/test/audit-full-quality-and-naming.sh --strict
+./scripts/i18n/audit-i18n-and-hardcoded-strings.sh
+```
+
+These scripts mechanically inspect all `.java`, `.properties`, and Web `.js` files across the project and generate a quantitative report detailing compliance with rules **R1 to R10**, quality gates **Q1 to Q6**, localization gates **I1 to I5**, and the **8 Canonical Archetypes**.

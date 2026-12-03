@@ -194,16 +194,18 @@ public final class SwarmForgeServerCli {
 
             if (matchedScenario != null) {
                 server.loadAcademicScenario(matchedScenario);
-            } else if (createDemo || runSimulation == null) {
+            } else if (createDemo) {
                 server.createDemoWorld();
-            } else {
+            } else if (runSimulation != null) {
                 server.loadWorld(runSimulation);
+            } else {
+                LOG.info("Server started in IDLE state (no world loaded). Use 'scenario <1-16>' or 'create' in console.");
             }
 
             server.start();
 
             // Interactive Console Loop
-            System.out.println("SwarmForge Server ready. Type 'help' for commands.");
+            System.out.println("SwarmForge Server ready (IDLE - Type 'scenarios' to list presets, or 'scenario <1-16>' to launch). Type 'help' for commands.");
 
             try (Scanner scanner = new Scanner(System.in)) {
                 boolean running = true;
@@ -231,6 +233,38 @@ public final class SwarmForgeServerCli {
                         case "status" -> server.printStatusBanner();
                         case "list" -> server.listSimulations();
                         case "scenarios" -> server.listAcademicScenarios();
+                        case "scenario", "load-scenario" -> handleScenarioCommand(server, parts);
+                        case "create", "demo" -> {
+                            server.createDemoWorld();
+                            System.out.println("Demo world created and simulation started.");
+                        }
+                        case "start", "resume" -> {
+                            var sim = server.getSimulation();
+                            if (sim != null && !sim.getColonies().isEmpty()) {
+                                sim.start();
+                                System.out.println("Simulation started (running).");
+                            } else {
+                                System.out.println("No active scenario or colonies in world. Load a scenario first with 'scenario <1-16>'.");
+                            }
+                        }
+                        case "pause" -> {
+                            var sim = server.getSimulation();
+                            if (sim != null) {
+                                sim.pause();
+                                System.out.println("Simulation paused.");
+                            } else {
+                                System.out.println("No active simulation.");
+                            }
+                        }
+                        case "stop-sim" -> {
+                            var sim = server.getSimulation();
+                            if (sim != null) {
+                                sim.stop();
+                                System.out.println("Simulation stopped.");
+                            } else {
+                                System.out.println("No active simulation.");
+                            }
+                        }
                         case "save" -> server.saveWorld("console_save");
                         case "info" -> server.printSimulationInfo();
                         default -> System.out.println("Unknown command: " + cmd + " (type 'help' for usage)");
@@ -243,16 +277,51 @@ public final class SwarmForgeServerCli {
         }
     }
 
+    private static void handleScenarioCommand(SwarmForgeServer server, String[] parts) {
+        if (parts.length < 2) {
+            System.out.println("Usage: scenario <1-16|scenario_id> (type 'scenarios' to list all)");
+            return;
+        }
+        String target = parts[1];
+        var scenarios = AcademicScenarios.getAllAcademicScenarios(42L);
+        Scenario match = null;
+        try {
+            int idx = Integer.parseInt(target);
+            if (idx >= 1 && idx <= scenarios.size()) {
+                match = scenarios.get(idx - 1);
+            }
+        } catch (NumberFormatException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SwarmForgeServerCli").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+        if (match == null) {
+            for (var sc : scenarios) {
+                if (sc.getId().equalsIgnoreCase(target) || sc.getTitle().toLowerCase().contains(target.toLowerCase())) {
+                    match = sc;
+                    break;
+                }
+            }
+        }
+        if (match != null) {
+            server.loadAcademicScenario(match);
+            System.out.println("Scenario loaded and started: " + match.getTitle() + " (" + match.getId() + ")");
+        } else {
+            System.out.println("Unknown scenario: " + target + " (type 'scenarios' to list all 16 presets)");
+        }
+    }
+
     public static void printHelpCommands() {
         System.out.println("""
                 Available Commands:
-                  status      - Show server health and connection status
-                  info        - Show current simulation statistics
-                  list        - List available simulations in database
-                  scenarios   - List all 16 academic research scenario presets
-                  save        - Save current simulation state
-                  stop / exit - Stop the server and exit
-                  help        - Show this message
+                  scenarios             - List all 16 academic research scenario presets
+                  scenario <1-16|id>    - Load and launch an academic research scenario
+                  create / demo         - Create and launch a demo world
+                  start / resume        - Resume/start simulation ticks
+                  pause                 - Pause simulation ticks
+                  stop-sim              - Stop active simulation
+                  status                - Show server health and connection status
+                  info                  - Show current simulation statistics
+                  list                  - List available saved simulations in database
+                  save                  - Save current simulation state
+                  stop / exit           - Stop the server and exit
+                  help                  - Show this message
                 """);
     }
 
@@ -292,11 +361,11 @@ public final class SwarmForgeServerCli {
     }
 
     public static void listAcademicScenarios() {
-        System.out.println("\n=== ScÃ©narios AcadÃ©miques & Scientifiques Disponibles (SwarmForge) ===");
+        System.out.println("\n=== Scénarios Académiques & Scientifiques Disponibles (SwarmForge) ===");
         var list = org.swarmforge.core.scenario.AcademicScenarios.getAllAcademicScenarios(42L);
         for (int i = 0; i < list.size(); i++) {
             var s = list.get(i);
-            System.out.printf(" [%2d] %-34s | %s\n      CatÃ©gorie : %s (Colonies: %d, Biome: %s)\n",
+            System.out.printf(" [%2d] %-34s | %s\n      Catégorie : %s (Colonies: %d, Biome: %s)\n",
                     (i + 1), s.getId(), s.getTitle(), s.getAcademicCategory(), s.getColonies().size(), s.getBiomeName());
         }
         System.out.println("=======================================================================\n");

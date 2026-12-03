@@ -26,7 +26,7 @@ shift
 goto loop
 
 :run
-powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%..\package-release.ps1" -Platform all %PASSED_ARGS%
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%package-release.ps1" -Platform all %PASSED_ARGS%
 
 if errorlevel 1 (
     echo.

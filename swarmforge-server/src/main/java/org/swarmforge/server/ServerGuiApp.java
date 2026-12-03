@@ -291,7 +291,6 @@ public class ServerGuiApp extends Application {
         new Thread(() -> {
             try {
                 server = new SwarmForgeServer(ServerConfig.fromEnvironment());
-                server.createDemoWorld();
                 server.start();
 
                 Platform.runLater(() -> {

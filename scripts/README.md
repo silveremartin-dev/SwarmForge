@@ -1,140 +1,103 @@
-# 🐝 SwarmForge - Guide des Scripts & Lanceurs
+# 🐝 SwarmForge — Scripts, Audits & Deployment Guide
 
-Ce dossier regroupe tous les scripts d'automatisation, de compilation, d'exécution, de packaging de release et de test du projet SwarmForge, organisés par catégories sous forme de sous-dossiers dédiés.
+This directory contains all cross-platform operational, build, benchmarking, quality audit, localization, containerization, and cloud deployment scripts for the **SwarmForge Eusocial Insect Simulation Platform**.
 
----
-
-## 📁 Organisation du dossier `scripts/`
+All scripts maintain strict Windows (`.bat` / `.ps1`) and Linux/macOS (`.sh`) parity and are organized into functional subdirectories:
 
 ```
 scripts/
-├── build/       # Compilation Maven, génération Javadoc, packaging et releases multi-plateformes
-├── run/         # Lanceurs opérationnels (Client lourd, Client léger, Serveur, Studio, Docker)
-├── test/        # Banc d'essai tout-en-un multi-clients, tests unitaires et benchmarks
-├── dev/         # Outils de développement (audit i18n, vérification des tooltips, qualité)
-├── i18n/        # Moteur Python de traduction 5 langues et d'audit i18n
-├── gcp/         # Déploiement Cloud GCP, calcul distribué batch et synchronisation
-└── package-release.ps1 # Script PowerShell unifié de packaging de release multi-OS
+├── build/                 # Maven builds, Rust JNI native builds, Javadoc, and multi-OS release packagers
+├── run/                   # Operational launchers (3D Client, Web SPA, Server, Studio Editor, Compute Node, Docker)
+├── test/                  # Architecture & Code Quality audits, unit test runners, JMH benchmarks, multi-client harness
+├── i18n/                  # Native 5-language localization & UI audits (.ps1/.sh) + Python translation synchronizer
+├── dev/                   # Developer convenience wrappers (i18n-audit.bat/.sh)
+├── gcp/                   # Google Cloud Platform Compute Engine & Batch distributed orchestration
+└── clean_workspace.*      # Cross-platform workspace hygiene & temporary artifact cleaner (.bat, .ps1, .sh)
 ```
 
 ---
 
-## 🚀 1. Exécution & Lanceurs (`scripts/run/`)
+## 🛡️ 1. Automated Three-Script Audit Suite (`scripts/test/` & `scripts/i18n/`)
 
-Tous les scripts `.bat` sont 100% natifs en pur Batch Windows sans dépendance PowerShell.
+Every structural refactoring, feature addition, or localization change is verified by three zero-defect audit suites:
 
-| Script Windows (`.bat`) | Script Unix (`.sh`) | Description |
+| Subdirectory | Script Name | Target OS | Audited Invariants |
+| :--- | :--- | :---: | :--- |
+| **`test/`** | `audit-architecture-compliance.ps1` / `.sh` | Win / Linux / macOS | **Architecture & Zero-Defect Compliance (R1–R7)**: Enforces $\le 500$ lines ceiling across all `.java` files, `0` silent empty `catch` blocks, `0` duplicate class names across packages, pure stateless `*Helper`/`*Util`/`*Validator`/`*Formatter` contracts, canonical Singletons, `*Engine`/`*System`/`*Manager` consistency, and explicit `public` visibility. |
+| **`test/`** | `audit-full-quality-and-naming.ps1` / `.sh` | Win / Linux / macOS | **Code Quality, Naming, Javadoc & Determinism (Q1–Q6)**: Verifies canonical naming archetypes, `0` `@Deprecated` annotations, 100% class-level Javadoc coverage, 100% English-only source comments, `0` unseeded `new Random()` or `Math.random()` in `core`/`compute`, and `0` UTF-8 mojibake corruptions. |
+| **`i18n/`** | `audit-i18n-and-hardcoded-strings.ps1` / `.sh` | Win / Linux / macOS | **5-Language Localization & UI Audit (I1–I5)**: Verifies 100% key parity across `EN`, `FR`, `DE`, `ES`, `ZH` + base `messages.properties` in `editor`, `client`, and `core`, 100% `editor` $\leftrightarrow$ `client` mirror sync, 100% Web React locale parity (`locales/{lang}_part*.js`), hardcoded UI string detection, and mouse-over tooltip coverage. |
+| **`root`** | `clean_workspace.bat` / `.ps1` / `.sh` | Win / Linux / macOS | **Workspace Cleaner**: Purges temporary staging directories (`dist/staging`), old logs (`logs/*.log*`), and optional Maven `target` directories. |
+
+---
+
+## 🚀 2. Execution & Operational Launchers (`scripts/run/`)
+
+| Windows Script (`.bat`) | Unix Script (`.sh`) | Description |
 | :--- | :--- | :--- |
-| **`run-client.bat`** | **`run-client.sh`** | Démarre le **Client Lourd seul** (Viewer 3D, module `swarmforge-client`). |
-| **`run-client-and-server.bat`** | **`run-client-and-server.sh`** | Démarre le **Client Lourd AVEC le Serveur** (`swarmforge-server` + `swarmforge-client`). |
-| **`run-web.bat`** | **`run-web.sh`** | Démarre le **Client Léger seul** (serveur HTTP SPA sur `http://localhost:5173`). |
-| **`run-web-and-server.bat`** | **`run-web-and-server.sh`** | Démarre le **Client Léger AVEC le Serveur** (`swarmforge-server` + `swarmforge-web`). |
-| **`run-server.bat`** | **`run-server.sh`** | Démarre le **Serveur de Simulation** (GUI par défaut, options `--nogui`, `--scenario <ID>`, `--postgres`). |
-| **`run-editor.bat`** | **`run-editor.sh`** | Démarre l'**Éditeur Studio autonome** (JavaFX / jMonkeyEngine, module `swarmforge-editor`). |
-| **`run-computenode.bat`** | **`run-computenode.sh`** | Démarre un **Nœud de calcul headless** (`swarmforge-compute`). |
-| **`start-docker.bat`** | **`start-docker.sh`** | Démarre l'infrastructure PostgreSQL et Redis via Docker Compose. |
-| **`web_server.py`** | — | Serveur HTTP local Python servant `swarmforge-web/dist` sur le port `5173`. |
+| **`run-client.bat`** | **`run-client.sh`** | Launches the **Standalone 3D Client Viewer** (`swarmforge-client`). |
+| **`run-client-and-server.bat`** | **`run-client-and-server.sh`** | Launches the **3D Client WITH Dedicated Server** (`swarmforge-server` + `swarmforge-client`). |
+| **`run-web.bat`** | **`run-web.sh`** | Launches the **Web SPA Dashboard** on `http://localhost:5173`. |
+| **`run-web-and-server.bat`** | **`run-web-and-server.sh`** | Launches the **Web SPA Dashboard WITH Dedicated Server** (`swarmforge-server` + `swarmforge-web`). |
+| **`run-server.bat`** | **`run-server.sh`** | Launches the **Simulation Server** (GUI by default; supports `--nogui`, `--scenario <ID>`, `--postgres`). |
+| **`run-editor.bat`** | **`run-editor.sh`** | Launches the **Standalone SwarmForge Studio Editor** (JavaFX / jMonkeyEngine, `swarmforge-editor`). |
+| **`run-computenode.bat`** | **`run-computenode.sh`** | Launches a **Headless Compute Worker Node** (`swarmforge-compute`). |
+| **`start-docker.bat`** | **`start-docker.sh`** | Starts PostgreSQL and Redis infrastructure via Docker Compose. |
+| **`stop-docker.bat`** | **`stop-docker.sh`** | Stops and tears down Docker Compose containers. |
+| **`database-status.bat`** | **`database-status.sh`** | Checks health and port status of PostgreSQL and Redis containers. |
 
-### ⚙️ Options du Serveur (`run-server.bat` / `run-server.sh`)
+### 🔬 Academic Research Scenarios (IDs 1 to 16)
 
-Par défaut, le serveur se lance avec sa **console d'administration graphique (GUI)**, permettant de surveiller en direct les simulations actives, les connexions gRPC / WebSocket et les métriques de tick.
-
-```cmd
-:: 1. Démarrage standard avec GUI d'administration
-scripts\run\run-server.bat
-
-:: 2. Démarrage en mode console Headless (sans GUI, idéal pour serveurs distants/CI)
-scripts\run\run-server.bat --nogui
-
-:: 3. Démarrage direct avec un scénario de recherche spécifique pré-chargé (1 à 16)
-scripts\run\run-server.bat --scenario 4
-
-:: 4. Démarrage combiné (Headless + Scénario 6 + BD PostgreSQL Docker)
-scripts\run\run-server.bat --nogui --scenario 6 --postgres
-```
-
-### 🔬 Scénarios Académiques Disponibles (IDs 1 à 16)
-
-| ID | Code Scénario | Description Scientifique |
+| ID | Scenario Code | Scientific Focus |
 | :---: | :--- | :--- |
-| **1** | `ACAD_01_LEVY_BROWNIAN` | Marches aléatoires de Lévy vs Mouvement brownien (optimisation du foraging) |
-| **2** | `ACAD_02_POLYETHISM_BDI` | Polyéthisme d'âge et spécialisation des tâches par architecture BDI |
-| **3** | `ACAD_03_NEST_MORPHOGENESIS` | Morphogenèse 3D du nid et microclimat thermodynamique |
-| **4** | `ACAD_04_INTERSPECIFIC_COMPETITION` | Compétition territoriale inter-espèces (*Lasius niger* vs *Linepithema humile*) *(Défaut)* |
-| **5** | `ACAD_05_TROPHALLAXIS` | Dynamique des flux nutritifs stomodéaux et trophallaxie collective |
-| **6** | `ACAD_06_EPIDEMIOLOGY_QUARANTINE` | Dynamique SIR épidémiologique, auto-quarantaine et allotoilettage |
-| **7** | `ACAD_07_ATTINE_FUNGI` | Symbiose champignonnière des fourmis coupeuses de feuilles *Atta* |
-| **8** | `ACAD_08_STIGMERGIC_PHEROMONES` | Stigmergie chimique et résolution géométrique de labyrinthes |
-| **9** | `ACAD_09_DULOSIS_RAID` | Raids esclavagistes de *Polyergus rufescens* sur *Formica fusca* |
-| **10** | `ACAD_10_SAVANNA_COEVOLUTION` | Adaptation thermo-tolérante tropicale en savane (Serengeti) |
-| **11** | `ACAD_11_ALPINE_THERMOREGULATION` | Cryo-tolérance et thermorégulation de haute altitude |
-| **12** | `ACAD_12_BOREAL_SOLAR_DOMES` | Dômes d'aiguilles solaires et piégeage thermique en forêt boréale |
-| **13** | `ACAD_13_STEPPE_HARVESTING` | Granivorie, stockage de graines et xérotolérance steppique |
-| **14** | `ACAD_14_WETLAND_FLOOD_RAFTING` | Auto-assemblage en radeaux vivants insubmersibles (*Solenopsis invicta*) |
-| **15** | `ACAD_15_WASP_WILD_BEEHIVE` | Prédation et défense coloniale : Guêpier suspendu vs Ruche sauvage |
-| **16** | `ACAD_16_APICULTURAL_APIARY` | Rucher moderne Dadant, régulation du couvain et butinage |
+| **1** | `ACAD_01_LEVY_BROWNIAN` | Lévy flight random walks vs. Brownian motion foraging optimization |
+| **2** | `ACAD_02_POLYETHISM_BDI` | Age polyethism and task specialization under BDI cognitive architecture |
+| **3** | `ACAD_03_NEST_MORPHOGENESIS` | 3D subterranean nest morphogenesis and thermodynamic microclimate |
+| **4** | `ACAD_04_INTERSPECIFIC_COMPETITION` | Territorial inter-species competition (*Lasius niger* vs. *Linepithema humile*) *(Default)* |
+| **5** | `ACAD_05_TROPHALLAXIS` | Stomodeal nutritive flux dynamics and collective trophallaxis |
+| **6** | `ACAD_06_EPIDEMIOLOGY_QUARANTINE` | SIR epidemiological dynamics, self-quarantine, and allogrooming |
+| **7** | `ACAD_07_ATTINE_FUNGI` | Leafcutter ant (*Atta*) mutualistic fungus-garden symbiosis |
+| **8** | `ACAD_08_STIGMERGIC_PHEROMONES` | Chemical stigmergy and shortest-path maze solving |
+| **9** | `ACAD_09_DULOSIS_RAID` | Dulotic slave-making raids by *Polyergus rufescens* on *Formica fusca* |
+| **10** | `ACAD_10_SAVANNA_COEVOLUTION` | Thermotolerant tropical savanna adaptation (Serengeti) |
+| **11** | `ACAD_11_ALPINE_THERMOREGULATION` | High-altitude cryotolerance and glycerol supercooling |
+| **12** | `ACAD_12_BOREAL_SOLAR_DOMES` | Boreal forest pine-needle thatch domes and solar heat trapping |
+| **13** | `ACAD_13_STEPPE_HARVESTING` | Granivory, seed de-germination, and steppe xerotolerance |
+| **14** | `ACAD_14_WETLAND_FLOOD_RAFTING` | Self-assembling buoyant living rafts (*Solenopsis invicta*) |
+| **15** | `ACAD_15_WASP_WILD_BEEHIVE` | Predation and colony defense: aerial wasp nest vs. wild beehive |
+| **16** | `ACAD_16_APICULTURAL_APIARY` | Managed Dadant apiary, brood thermoregulation, and landscape foraging |
 
 ---
 
-## 📦 2. Déploiement & Packaging des Releases (`scripts/build/`)
+## 📦 3. Build & Multi-Platform Release Packaging (`scripts/build/`)
 
-Scripts permettant de générer immédiatement des bundles autonomes prêts à l'emploi pour les 3 plateformes (Linux, macOS, Windows) ainsi qu'un package universel multi-plateformes dans `dist/release/` avec sommes de contrôle `SHA256SUMS.txt`.
-
-| Script | Plateforme Cible | Artefacts Produits dans `dist/release/` |
+| Script | Target Platform | Artifacts Generated in `dist/release/` |
 | :--- | :--- | :--- |
 | **`deploy-release-linux.sh`** | Linux (x64) | `SwarmForge-v<version>-Linux-x64.tar.gz` & `.zip` |
 | **`deploy-release-macos.sh`** | macOS (Universal) | `SwarmForge-v<version>-macOS-Universal.tar.gz` & `.zip` |
-| **`deploy-release-windows.bat`** | Windows (x64) | `SwarmForge-v<version>-Windows-x64.zip` |
-| **`deploy-release-windows.sh`** | Windows (Cross-build Unix) | `SwarmForge-v<version>-Windows-x64.zip` |
-| **`deploy-release-all.bat`** | **Linux + Mac + Windows** | Tous les packages OS + `SwarmForge-v<version>-AllPlatforms.zip` |
-| **`deploy-release-all.sh`** | **Linux + Mac + Windows** | Tous les packages OS + `SwarmForge-v<version>-AllPlatforms.zip` |
-| **`package-release.ps1`** | **Toutes plateformes** (PowerShell) | Packages selon paramètre `-Platform [windows\|linux\|macos\|all]` |
-| **`build-all.bat` / `.sh`** | Tout OS | Compilation Maven complète (`mvn clean install -DskipTests`). |
-| **`build-rust-native.bat` / `.sh`** | Tout OS | Compilation des bibliothèques natives Rust JNI (`swarmforge-core`). |
-| **`generate-javadoc.bat` / `.sh`** | Tout OS | Génération de la Javadoc complète dans `/javadoc`. |
+| **`deploy-release-windows.bat` / `.sh`** | Windows (x64) | `SwarmForge-v<version>-Windows-x64.zip` |
+| **`deploy-release-all.bat` / `.sh`** | **Linux + macOS + Windows** | All OS bundles + `SwarmForge-v<version>-AllPlatforms.zip` + `SHA256SUMS.txt` |
+| **`package-release.ps1`** | **All Platforms** (PowerShell) | Packages according to `-Platform [windows\|linux\|macos\|all]` |
+| **`build-all.bat` / `.sh`** | All OS | Full Maven compilation (`mvn clean install -DskipTests`). |
+| **`build-rust-native.bat` / `.sh`** | All OS | Compiles native Rust JNI SIMD libraries (`swarmforge-core`). |
+| **`generate-javadoc.bat` / `.sh`** | All OS | Generates complete HTML Javadoc into `/javadoc`. |
 
 ---
 
-## 🧪 3. Tests & Bancs d'Essai (`scripts/test/`)
+## 🧪 4. Test Harnesses & Benchmarks (`scripts/test/`)
 
-| Script Windows (`.bat`) | Script Unix (`.sh`) | Description |
+| Windows Script | Unix Script | Description |
 | :--- | :--- | :--- |
-| **`test-all-in-one.bat`** | **`test-all-in-one.sh`** | **Banc d'essai tout-en-un unifié** : configure et lance le serveur (scénario 1-16), $N$ clients Web, le Studio JavaFX et un nœud de calcul. |
-| **`run-all-tests.bat`** | **`run-all-tests.sh`** | Exécute la suite complète de tests unitaires et d'intégration Maven (`mvn test`). |
-| **`run-benchmarks.bat`** | **`run-benchmarks.sh`** | Compile et lance la suite de benchmarks JMH haute performance (`swarmforge-benchmarks`). |
-| **`serve_web_static.py`** | — | Serveur HTTP statique léger pour les tests multi-clients. |
+| **`audit-architecture-compliance.ps1`** | **`audit-architecture-compliance.sh`** | Runs the 7-rule Architecture & Zero-Defect Compliance Audit. |
+| **`audit-full-quality-and-naming.ps1`** | **`audit-full-quality-and-naming.sh`** | Runs the 6-rule Code Quality, Naming, Javadoc, Determinism & UTF-8 Audit. |
+| **`test-all-in-one.bat`** | **`test-all-in-one.sh`** | Unified multi-client test bench (Server + Web clients + JavaFX Studio + Compute Node). |
+| **`run-all-tests.bat`** | **`run-all-tests.sh`** | Executes the full Maven unit and integration test suite (`mvn test`). |
+| **`run-benchmarks.bat`** | **`run-benchmarks.sh`** | Compiles and executes the JMH benchmark suite (`swarmforge-benchmarks`). |
 
 ---
 
-## 🌐 4. Outils Développeur & Internationalisation (`scripts/dev/` & `scripts/i18n/`)
+## ☁️ 5. Google Cloud Platform Deployment (`scripts/gcp/`)
 
-Le dossier `scripts/dev/` regroupe les scripts et outils destinés au contrôle qualité du code, à la détection de chaînes non-internationalisées, à la vérification de la couverture des infobulles (tooltips) et à la synchronisation linguistique sur les **5 langues officielles** (**FR, EN, DE, ES, ZH**).
-
-| Script Windows (`.bat`) | Script Unix (`.sh`) | Description |
-| :--- | :--- | :--- |
-| **`i18n-audit.bat`** | **`i18n-audit.sh`** | Lance l'audit et la synchronisation complète sur tous les modules (options `--all`, `--audit`, `--sync`, `--fix-encoding`). |
-
-### 🔬 Moteur Python d'internationalisation (`scripts/i18n/i18n_validator_and_translator.py`)
-
-| Commande | Action |
-| :--- | :--- |
-| `python scripts/i18n/i18n_validator_and_translator.py --audit` | Détecte les chaînes Java codées en dur, vérifie la complétude des bundles et la couverture des infobulles (tooltips). |
-| `python scripts/i18n/i18n_validator_and_translator.py --sync` | Synchronise et propage les clés manquantes avec le lexique entomologique & biologique vers toutes les langues. |
-| `python scripts/i18n/i18n_validator_and_translator.py --fix-encoding` | Corrige les corruptions d'encodage multi-octets UTF-8 / mojibake dans les sources Java. |
-| `python scripts/i18n/i18n_validator_and_translator.py --all` | Exécute la réparation d'encodage, la synchronisation universelle et l'audit. |
-
----
-
-## ☁️ 5. Déploiement Google Cloud Platform (`scripts/gcp/`)
-
-Scripts d'orchestration pour le calcul massivement distribué sur GCP (Batch API, VM Compute Engine, synchronisation de données).
-
-| Script | Description |
-| :--- | :--- |
-| **`deploy-gcp.sh`** | Déploiement automatisé du cluster SwarmForge complet (Master Server, 2 Nœuds Compute, PostgreSQL, Redis, Web) sur une VM GCP. |
-| **`create-infra.sh`** | Provisionne l'infrastructure VM Compute Engine sur GCP. |
-| **`start-vm.sh` / `stop-vm.sh` / `status-vm.sh`** | Contrôle du cycle de vie de la VM de calcul GCP. |
-| **`sync-code.sh` / `sync-and-rebuild.sh`** | Synchronisation du code source local vers la VM GCP et recompilation. |
-| **`logs-cloud.sh`** | Streaming des logs du cluster SwarmForge distant en temps réel. |
-| **`fetch-snapshots.sh`** | Rapatriement des captures et snapshots de simulation depuis le Cloud. |
-| **`batch/`** | Scripts de soumission et monitoring de jobs massifs sur GCP Batch API. |
+- **`deploy-gcp.sh`**: Automated deployment of the full SwarmForge cluster on GCP Compute Engine.
+- **`create-infra.sh` / `start-vm.sh` / `stop-vm.sh` / `status-vm.sh`**: Lifecycle management of GCP Compute Engine VMs.
+- **`sync-code.sh` / `sync-and-rebuild.sh`**: Remote source synchronization and rebuild.
+- **`batch/`**: GCP Batch API job submission, monitoring, and snapshot retrieval.

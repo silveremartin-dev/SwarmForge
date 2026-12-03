@@ -1,6 +1,6 @@
 /*
  * SwarmForge - Eusocial Insect Simulation
- * Copyright (c) 2022-2026 SilvÃ¨re Martin-Michiellot
+ * Copyright (c) 2022-2026 Silvère Martin-Michiellot
  * AI Assistant: Gemini (Google DeepMind)
  * MIT License
  */
@@ -15,7 +15,7 @@ import org.swarmforge.core.domain.Colony;
  * Acts as a unified facade delegating to {@link WorldSubterraneanGallery3DRenderer} and
  * {@link WorldEpigeicNestStructure3DRenderer}.
  *
- * @author SilvÃ¨re Martin-Michiellot
+ * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
 public class WorldNestArchitecture3DRenderer {

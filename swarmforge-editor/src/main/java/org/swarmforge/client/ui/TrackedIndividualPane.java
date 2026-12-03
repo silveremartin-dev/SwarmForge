@@ -1,6 +1,6 @@
 /*
  * SwarmForge - Eusocial Insect Simulation
- * Copyright (c) 2022-2026 SilvÃ¨re Martin-Michiellot
+ * Copyright (c) 2022-2026 Silvère Martin-Michiellot
  * AI Assistant: Gemini (Google DeepMind)
  * MIT License
  */
@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * Tracked Ant HUD & Interactive Inspection Pane for SwarmForge Viewport.
  * Combines compact real-time biological & spatial telemetry with interactive follow controls.
  *
- * @author SilvÃ¨re Martin-Michiellot
+ * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
 public class TrackedIndividualPane extends VBox {
@@ -83,7 +83,7 @@ public class TrackedIndividualPane extends VBox {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        btnPrevAnt = new Button("â—€");
+        btnPrevAnt = new Button("◀");
         btnPrevAnt.tooltipProperty().bind(I18nManager.getInstance().createTooltipBinding("tracked_ant.btn_prev.tt"));
         btnPrevAnt.setOnAction(e -> {
             if (onPreviousAntHandler != null) {
@@ -91,7 +91,7 @@ public class TrackedIndividualPane extends VBox {
             }
         });
 
-        btnNextAnt = new Button("â–¶");
+        btnNextAnt = new Button("▶");
         btnNextAnt.tooltipProperty().bind(I18nManager.getInstance().createTooltipBinding("tracked_ant.btn_next.tt"));
         btnNextAnt.setOnAction(e -> {
             if (onNextAntHandler != null) {
@@ -99,7 +99,7 @@ public class TrackedIndividualPane extends VBox {
             }
         });
 
-        btnClose = new Button("âœ•");
+        btnClose = new Button("✕");
         btnClose.setStyle("-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 0 4 0 4; -fx-cursor: hand;");
         btnClose.setOnMouseEntered(e -> btnClose.setStyle("-fx-background-color: rgba(239, 68, 68, 0.2); -fx-text-fill: #ef4444; -fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 0 4 0 4; -fx-background-radius: 4; -fx-cursor: hand;"));
         btnClose.setOnMouseExited(e -> btnClose.setStyle("-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 0 4 0 4; -fx-cursor: hand;"));
@@ -123,7 +123,7 @@ public class TrackedIndividualPane extends VBox {
         telemetryBox = new VBox(5);
 
         // 0. Species & Colony Row
-        lblSpeciesColony = new Label("ðŸ§¬ EspÃ¨ce: - | ðŸ›ï¸ Colonie: -");
+        lblSpeciesColony = new Label("🧬 Espèce: - | 🏛️ Colonie: -");
         lblSpeciesColony.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #38bdf8;");
 
         // 1. Health Row

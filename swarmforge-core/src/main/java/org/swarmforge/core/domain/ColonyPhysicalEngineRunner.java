@@ -48,11 +48,11 @@ public final class ColonyPhysicalEngineRunner {
         }
 
         if (stabilityAnalyzer != null && age % 60 == 0) {
-            stabilityAnalyzer.evaluateAndTriggerCaveIns(nestVoxelGrid, waterSaturation, rng != null ? rng : new Random());
+            stabilityAnalyzer.evaluateAndTriggerCaveIns(nestVoxelGrid, waterSaturation, rng != null ? rng : new Random(age * 31L + population));
         }
 
         if (socialImmunityManager != null && age % 30 == 0) {
-            socialImmunityManager.simulateEpidemiologyStep(infectionRegistry, livingIndividuals, nestVoxelGrid, rng != null ? rng : new Random(), deltaSeconds);
+            socialImmunityManager.simulateEpidemiologyStep(infectionRegistry, livingIndividuals, nestVoxelGrid, rng != null ? rng : new Random(age * 63L + population), deltaSeconds);
         }
     }
 }

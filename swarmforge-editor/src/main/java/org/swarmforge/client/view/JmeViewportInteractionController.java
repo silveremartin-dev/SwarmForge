@@ -1,6 +1,6 @@
 /*
  * SwarmForge - Eusocial Insect Simulation
- * Copyright (c) 2022-2026 SilvÃ¨re Martin-Michiellot
+ * Copyright (c) 2022-2026 Silvère Martin-Michiellot
  * AI Assistant: Gemini (Google DeepMind)
  * MIT License
  */
@@ -222,7 +222,7 @@ public class JmeViewportInteractionController {
         String fStage = stage != null ? stage : "ADULT";
         LOG.debug("Following Individual: {}", app.followedAntId);
         if (app.selectionListener != null) {
-            String roleName = "OuvriÃ¨re (Worker)";
+            String roleName = "Ouvrière (Worker)";
             String taskName = "Forager";
             float health = 95.0f, energy = 88.0f, hydration = 80.0f, distanceTravelled = 450.0f;
             if (app.simulation != null && !app.simulation.getColonies().isEmpty()) {
@@ -396,7 +396,7 @@ public class JmeViewportInteractionController {
                 final String fId = bestHoverId;
                 final String fStage = bestHoverStage;
                 if (app.selectionListener != null) {
-                    Platform.runLater(() -> app.selectionListener.onHoverInfo("ðŸœ Fourmi #" + fId + " [" + fStage + "]"));
+                    Platform.runLater(() -> app.selectionListener.onHoverInfo("🐜 Fourmi #" + fId + " [" + fStage + "]"));
                 }
                 return;
             }
@@ -418,7 +418,7 @@ public class JmeViewportInteractionController {
                     if (typeStr == null) typeStr = "CHAMBRE";
                     final String fType = typeStr;
                     if (app.selectionListener != null) {
-                        Platform.runLater(() -> app.selectionListener.onHoverInfo("ðŸ›ï¸ CavitÃ©: " + fType));
+                        Platform.runLater(() -> app.selectionListener.onHoverInfo("🏛️ Cavité: " + fType));
                     }
                     return;
                 }

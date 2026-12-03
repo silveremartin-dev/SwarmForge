@@ -10,11 +10,11 @@ import { zh } from './locales/zh.js'
 export const DEFAULT_LANGUAGE = 'fr'
 
 export const SUPPORTED_LANGUAGES = [
-    { code: 'fr', name: 'FranÃ§ais', flag: 'ðŸ‡«ðŸ‡·' },
-    { code: 'en', name: 'English', flag: 'ðŸ‡¬ðŸ‡§' },
-    { code: 'de', name: 'Deutsch', flag: 'ðŸ‡©ðŸ‡ª' },
-    { code: 'es', name: 'EspaÃ±ol', flag: 'ðŸ‡ªðŸ‡¸' },
-    { code: 'zh', name: 'ä¸­æ–‡ (Mandarin)', flag: 'ðŸ‡¨ðŸ‡³' }
+    { code: 'fr', name: 'Français', flag: '🇫🇷' },
+    { code: 'en', name: 'English', flag: '🇬🇧' },
+    { code: 'de', name: 'Deutsch', flag: '🇩🇪' },
+    { code: 'es', name: 'Español', flag: '🇪🇸' },
+    { code: 'zh', name: '中文 (Mandarin)', flag: '🇨🇳' }
 ]
 
 export const translations = {

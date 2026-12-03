@@ -334,7 +334,7 @@ public class ScenarioValidationPane {
             }
         }
 
-        // 3. Pas de calcul Δt vs Population scale
+        // 3. Integration time step dt vs Population scale
         int grandTotalAnts = 0;
         for (SpeciesConfigCard card : speciesCardList) {
             grandTotalAnts += card.getQueenCount() + card.getWorkerCount() + card.getSoldierCount() + card.getBroodCount();
