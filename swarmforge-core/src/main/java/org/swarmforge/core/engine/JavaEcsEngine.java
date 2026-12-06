@@ -199,7 +199,7 @@ public class JavaEcsEngine implements SimulationEngine {
     @Override
     public int spawnIndividual(Individual individual) {
         if (!initialized || individual == null) return -1;
-        return spawnAnt(
+        int id = spawnAnt(
                 individual.getColonyId(),
                 individual.getCaste(),
                 individual.getJob(),
@@ -208,11 +208,26 @@ public class JavaEcsEngine implements SimulationEngine {
                 individual.getZ(),
                 individual.getSpecies()
         );
+        if (useDodCompaction) {
+            int slot = dodBuffer.resolveSlot(id);
+            if (slot >= 0) {
+                dodBuffer.energy[slot] = individual.getEnergy();
+                dodBuffer.health[slot] = individual.getHealth();
+            }
+        }
+        return id;
     }
 
     @Override
     public boolean despawnEntity(int entityId) {
         if (!initialized || entityId < 0) return false;
+        if (useDodCompaction) {
+            boolean removed = dodBuffer.despawn(entityId);
+            if (removed) {
+                activeEntityCount.set(dodBuffer.getAliveCount());
+            }
+            return removed;
+        }
         World world = worldManager.getWorld();
         if (world.getEntityManager().isActive(entityId)) {
             world.delete(entityId);
@@ -224,7 +239,7 @@ public class JavaEcsEngine implements SimulationEngine {
 
     @Override
     public int getActiveEntityCount() {
-        return activeEntityCount.get();
+        return useDodCompaction ? dodBuffer.getAliveCount() : activeEntityCount.get();
     }
 
     @Override
@@ -237,12 +252,15 @@ public class JavaEcsEngine implements SimulationEngine {
             float[] px = dodBuffer.posX;
             float[] py = dodBuffer.posY;
             float[] pz = dodBuffer.posZ;
+            byte[] al = dodBuffer.alive;
+            int[] ids = dodBuffer.slotToEntityId;
             for (int i = 0; i < n; i++) {
+                if (al[i] == 0) continue;
                 float dx = px[i] - center.x();
                 float dy = py[i] - center.y();
                 float dz = pz[i] - center.z();
                 if ((dx * dx + dy * dy + dz * dz) <= r2) {
-                    list.add(i);
+                    list.add(ids[i]);
                 }
             }
             return list;
@@ -258,8 +276,9 @@ public class JavaEcsEngine implements SimulationEngine {
     public Vector3f getEntityPosition(int entityId) {
         if (!initialized || entityId < 0) return null;
         if (useDodCompaction) {
-            if (entityId < dodBuffer.getCount()) {
-                return new Vector3f(dodBuffer.posX[entityId], dodBuffer.posY[entityId], dodBuffer.posZ[entityId]);
+            int slot = dodBuffer.resolveSlot(entityId);
+            if (slot >= 0 && dodBuffer.alive[slot] != 0) {
+                return new Vector3f(dodBuffer.posX[slot], dodBuffer.posY[slot], dodBuffer.posZ[slot]);
             }
             return null;
         } else {

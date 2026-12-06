@@ -251,6 +251,9 @@ public class TerritoryManager {
                 attackerCasualties, defenderCasualties,
                 attackerWon, simulation.getTickCount());
         conflictHistory.add(event);
+        if (conflictHistory.size() > 500) {
+            conflictHistory.remove(0);
+        }
         totalConflicts++;
         totalCasualties += attackerCasualties + defenderCasualties;
 

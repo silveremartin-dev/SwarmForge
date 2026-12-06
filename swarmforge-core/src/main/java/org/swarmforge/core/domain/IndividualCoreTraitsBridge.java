@@ -153,16 +153,29 @@ public interface IndividualCoreTraitsBridge extends IndividualLotsBridge, Indivi
         Individual self = asIndividual();
         return (self.getLifeStage() == Individual.LifeStage.LARVA) ? (1.0f + self.getAgeInSeconds() / 86400.0f) : 1.0f;
     }
-    default float getAntennalHydrocarbonResolution() { return 0.995f; }
+    default float getAntennalHydrocarbonResolution() {
+        Individual self = asIndividual();
+        if (self.hasChemicalDefenseTrait() && self.getChemicalDefenseTrait().isChemotacticallyBlind()) return 0.10f;
+        float healthRatio = self.getMaxHealth() > 0.0f ? Math.max(0.0f, Math.min(1.0f, self.getHealth() / self.getMaxHealth())) : 1.0f;
+        return healthRatio >= 0.5f ? 0.995f : (0.995f * healthRatio * 2.0f);
+    }
     default boolean inspectQueenChcPurity(Individual queen) { return queen != null && queen.getCaste() == Individual.Caste.QUEEN; }
     default void regulateLarvalMetamorphosisJH(float jh) { asIndividual().setJuvenileHormone(jh); }
-    default float getForagingTrailEvaporationCoefficient() { return 0.0025f; }
+    default float getForagingTrailEvaporationCoefficient() {
+        Individual self = asIndividual();
+        float tempMod = 1.0f + 0.04f * (self.getAmbientTemperatureC() - 24.0f);
+        float humMod = 1.0f - 0.005f * (self.getAmbientHumidityPercent() - 80.0f);
+        return Math.max(0.0005f, Math.min(0.02f, 0.0025f * tempMod * humMod));
+    }
     default float calculateColonyNutritionalFatReserve() {
         Individual self = asIndividual();
-        return (self.getEnergy() / self.getMaxEnergy()) * 100.0f;
+        return self.getMaxEnergy() > 0.0f ? (self.getEnergy() / self.getMaxEnergy()) * 100.0f : 0.0f;
     }
     default float calculateMajorBiteCrushingForce() { return (asIndividual().getCaste() == Individual.Caste.SOLDIER) ? 45.0f : 8.5f; }
-    default float evaluateSubterraneanTunnelSafety() { return 1.85f; }
+    default float evaluateSubterraneanTunnelSafety() {
+        float excessMoisture = Math.max(0.0f, asIndividual().getAmbientHumidityPercent() - 80.0f);
+        return Math.max(0.2f, 1.85f - excessMoisture * 0.03f);
+    }
     default boolean neutralizeIngestedPreyToxins(float toxinMg) {
         Individual self = asIndividual();
         self.setEnergy(Math.max(0.0f, self.getEnergy() - toxinMg * 0.1f));
@@ -173,6 +186,14 @@ public interface IndividualCoreTraitsBridge extends IndividualLotsBridge, Indivi
     default float selectBroodThermalOptimumDepth(float targetTempC) { return Math.max(0.0f, (targetTempC - 20.0f) * 0.1f); }
     default void adjustTandemLeaderPace(boolean followerFeedback) { if (followerFeedback) asIndividual().getTandemTrait().setLastContactTick(0); }
     default float updateDivisionOfLaborThreshold(int taskType, float stimulus) { return Math.max(0.0f, stimulus * 0.85f); }
-    default float evaluateAphidHoneydewQuality() { return 0.95f; }
-    default boolean validateGlobalEthologyEngineConvergence() { return true; }
+    default float evaluateAphidHoneydewQuality() {
+        float thermalPenalty = Math.abs(asIndividual().getAmbientTemperatureC() - 24.0f) * 0.015f;
+        return Math.max(0.1f, Math.min(1.0f, 0.95f - thermalPenalty));
+    }
+    default boolean validateGlobalEthologyEngineConvergence() {
+        Individual self = asIndividual();
+        return self.isAlive()
+                && Float.isFinite(self.getX()) && Float.isFinite(self.getY()) && Float.isFinite(self.getZ())
+                && Float.isFinite(self.getEnergy());
+    }
 }

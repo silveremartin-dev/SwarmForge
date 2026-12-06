@@ -198,7 +198,7 @@ public class CrowdSimulator {
                                 cohesionX += positionsX[j];
                                 cohesionY += positionsY[j];
 
-                                if (dist < SEPARATION_RADIUS) {
+                                if (dist > 0.0001f && dist < SEPARATION_RADIUS) {
                                     float factor = (SEPARATION_RADIUS - dist) / SEPARATION_RADIUS;
                                     separationX -= (dx / dist) * factor;
                                     separationY -= (dy / dist) * factor;

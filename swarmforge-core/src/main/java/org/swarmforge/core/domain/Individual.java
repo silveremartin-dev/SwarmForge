@@ -341,7 +341,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
         return IndividualActionAndPhysiologyHelper.getMaxLifespan(this);
     }
 
-    public boolean isAlive() { return alive; }
+    public boolean isAlive() { return (dodStore != null && dodSlot >= 0) ? (dodStore.alive[dodSlot] != 0) : alive; }
     public CarriedItem getCarriedItem() { return carriedItem; }
     public float getHomeX() { return homeX; }
     public float getHomeY() { return homeY; }
@@ -349,9 +349,9 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     public void setHomePosition(float homeX, float homeY, float homeZ) { this.homeX = homeX; this.homeY = homeY; this.homeZ = homeZ; }
 
     @Override
-    public boolean isAtNest() { return (Math.abs(x - homeX) < 2.0 && Math.abs(y - homeY) < 2.0); }
+    public boolean isAtNest() { return (Math.abs(getX() - homeX) < 2.0 && Math.abs(getY() - homeY) < 2.0); }
     @Override
-    public float getEnergyLevel() { return energy / maxEnergy; }
+    public float getEnergyLevel() { return maxEnergy > 0.0f ? (getEnergy() / maxEnergy) : 0.0f; }
     @Override
     public boolean isSoldier() { return caste == Caste.SOLDIER; }
     @Override

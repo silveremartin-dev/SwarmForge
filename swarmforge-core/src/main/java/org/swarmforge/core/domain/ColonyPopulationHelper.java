@@ -78,7 +78,11 @@ public final class ColonyPopulationHelper {
         if (dead == null || dead.isEmpty()) return 0;
 
         colony.addTotalDied(dead.size());
+        var infections = colony.getInfectionRegistry();
         for (Individual ind : dead) {
+            if (infections != null) {
+                infections.remove(ind.getId());
+            }
             for (ColonyListener l : listeners) {
                 l.onDeath(colony, ind);
             }

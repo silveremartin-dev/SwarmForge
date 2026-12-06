@@ -48,9 +48,12 @@ public final class CompactDodEntityBuffer {
     public long[] colonyMsb;
     public long[] colonyLsb;
     public long[] mortonCodes;
+    public int[] slotToEntityId;
+    private int[] entityIdToSlot;
 
     private int count = 0;
     private int capacity = 0;
+    private final java.util.concurrent.atomic.AtomicInteger aliveCount = new java.util.concurrent.atomic.AtomicInteger(0);
 
     public CompactDodEntityBuffer() {
         this(INITIAL_CAPACITY);
@@ -86,6 +89,8 @@ public final class CompactDodEntityBuffer {
         colonyMsb = (colonyMsb == null) ? new long[newCap] : Arrays.copyOf(colonyMsb, newCap);
         colonyLsb = (colonyLsb == null) ? new long[newCap] : Arrays.copyOf(colonyLsb, newCap);
         mortonCodes = (mortonCodes == null) ? new long[newCap] : Arrays.copyOf(mortonCodes, newCap);
+        slotToEntityId = (slotToEntityId == null) ? new int[newCap] : Arrays.copyOf(slotToEntityId, newCap);
+        entityIdToSlot = (entityIdToSlot == null) ? new int[newCap] : Arrays.copyOf(entityIdToSlot, newCap);
 
         this.capacity = newCap;
     }
@@ -138,8 +143,40 @@ public final class CompactDodEntityBuffer {
         }
 
         mortonCodes[idx] = Morton3D.encode((int) Math.max(0, x), (int) Math.max(0, y), (int) Math.max(0, z));
+        slotToEntityId[idx] = idx;
+        entityIdToSlot[idx] = idx;
         count++;
+        aliveCount.incrementAndGet();
         return idx;
+    }
+
+    /**
+     * Resolves an external stable entity ID to its current compacted SoA array slot in O(1) time.
+     *
+     * @param entityId External entity handle returned by {@link #spawn}.
+     * @return Current array slot index, or {@code -1} if out of range.
+     */
+    public int resolveSlot(int entityId) {
+        if (entityId < 0 || entityId >= count) {
+            return -1;
+        }
+        return entityIdToSlot[entityId];
+    }
+
+    /**
+     * Marks an entity as dead/despawned in the DOD buffer in O(1) time.
+     *
+     * @param entityId Stable external entity ID.
+     * @return true if the entity was alive and successfully despawned, false otherwise.
+     */
+    public synchronized boolean despawn(int entityId) {
+        int slot = resolveSlot(entityId);
+        if (slot < 0 || alive[slot] == 0) {
+            return false;
+        }
+        alive[slot] = 0;
+        aliveCount.decrementAndGet();
+        return true;
     }
 
     /**
@@ -225,6 +262,7 @@ public final class CompactDodEntityBuffer {
         final float[] h = health;
         final byte[] al = alive;
         final float starveDamage = 5.0f * dt;
+        int deaths = 0;
         for (int i = start; i < end; i++) {
             if (al[i] == 0) continue;
             float x = px[i];
@@ -244,10 +282,14 @@ public final class CompactDodEntityBuffer {
                 h[i] = Math.max(0.0f, h[i] - starveDamage);
                 if (h[i] <= 0.0f) {
                     al[i] = 0;
+                    deaths++;
                 }
             }
 
             m[i] = Morton3D.encode((int) x, (int) y, (int) z);
+        }
+        if (deaths > 0) {
+            aliveCount.addAndGet(-deaths);
         }
     }
 
@@ -276,6 +318,7 @@ public final class CompactDodEntityBuffer {
         long[] newMsb = new long[capacity];
         long[] newLsb = new long[capacity];
         long[] newMorton = new long[capacity];
+        int[] newSlotToEntityId = new int[capacity];
 
         for (int dst = 0; dst < count; dst++) {
             int src = indices[dst];
@@ -294,6 +337,9 @@ public final class CompactDodEntityBuffer {
             newMsb[dst] = colonyMsb[src];
             newLsb[dst] = colonyLsb[src];
             newMorton[dst] = mortonCodes[src];
+            int eid = slotToEntityId[src];
+            newSlotToEntityId[dst] = eid;
+            entityIdToSlot[eid] = dst;
         }
 
         this.posX = newPx;
@@ -311,6 +357,7 @@ public final class CompactDodEntityBuffer {
         this.colonyMsb = newMsb;
         this.colonyLsb = newLsb;
         this.mortonCodes = newMorton;
+        this.slotToEntityId = newSlotToEntityId;
     }
 
     private static void quickSortIndicesByMorton(int[] idx, long[] morton, int low, int high) {
@@ -341,6 +388,7 @@ public final class CompactDodEntityBuffer {
         final float[] pz = posZ;
 
         for (int i = 0; i < n; i++) {
+            if (alive[i] == 0) continue;
             float dx = px[i] - cx;
             float dy = py[i] - cy;
             float dz = pz[i] - cz;
@@ -366,12 +414,17 @@ public final class CompactDodEntityBuffer {
         return count;
     }
 
+    public int getAliveCount() {
+        return aliveCount.get();
+    }
+
     public int getCapacity() {
         return capacity;
     }
 
     public void clear() {
         this.count = 0;
+        this.aliveCount.set(0);
     }
 
     /**

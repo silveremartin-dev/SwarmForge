@@ -154,7 +154,9 @@ public interface IndividualLotsBridge {
     default void triggerDrummingSubstrateAlarm() { getLotsTrait().drummingSubstrateAlarm = true; }
     default void stopDrummingSubstrateAlarm() { getLotsTrait().drummingSubstrateAlarm = false; }
     default float getDrumFrequencyHz() { return getLotsTrait().drumFrequencyHz; }
-    default float getSubstrateVibrationPropagationDistanceMeters() { return 8.5f; }
+    default float getSubstrateVibrationPropagationDistanceMeters() {
+        return Math.max(1.0f, 8.5f + (asIndividual().getAmbientHumidityPercent() - 80.0f) * 0.05f);
+    }
     default boolean isGuardShiftWhispering() { return getLotsTrait().guardShiftWhispering; }
     default void setGuardShiftWhispering(boolean w) { getLotsTrait().guardShiftWhispering = w; }
     default boolean performGuardShiftWhisper(Individual replacementGuard) { return getLotsTrait().performGuardShiftWhisper(asIndividual(), replacementGuard); }

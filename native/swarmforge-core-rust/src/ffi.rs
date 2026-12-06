@@ -73,9 +73,32 @@ impl NativeSimulationEngine {
             if self.alive[i] == 0 {
                 continue;
             }
-            let nx = (self.pos_x[i] + self.vel_x[i] * dt).clamp(0.0, w);
-            let ny = (self.pos_y[i] + self.vel_y[i] * dt).clamp(0.0, d);
-            let nz = (self.pos_z[i] + self.vel_z[i] * dt).clamp(0.0, h);
+            let mut nx = self.pos_x[i] + self.vel_x[i] * dt;
+            let mut ny = self.pos_y[i] + self.vel_y[i] * dt;
+            let mut nz = self.pos_z[i] + self.vel_z[i] * dt;
+
+            if nx < 0.0 {
+                nx = 0.0;
+                self.vel_x[i] = -self.vel_x[i];
+            } else if nx > w {
+                nx = w;
+                self.vel_x[i] = -self.vel_x[i];
+            }
+            if ny < 0.0 {
+                ny = 0.0;
+                self.vel_y[i] = -self.vel_y[i];
+            } else if ny > d {
+                ny = d;
+                self.vel_y[i] = -self.vel_y[i];
+            }
+            if nz < 0.0 {
+                nz = 0.0;
+                self.vel_z[i] = -self.vel_z[i];
+            } else if nz > h {
+                nz = h;
+                self.vel_z[i] = -self.vel_z[i];
+            }
+
             self.pos_x[i] = nx;
             self.pos_y[i] = ny;
             self.pos_z[i] = nz;
@@ -217,13 +240,27 @@ pub extern "C" fn swarmforge_engine_query_radius(
     }
     if let Some(engine) = unsafe { ptr.as_ref() } {
         let mut u32_buf = vec![0u32; max_count as usize];
-        let found = engine.spatial.query_radius(x, y, z, radius, &mut u32_buf);
-        for i in 0..found {
-            unsafe {
-                *out_buf.offset(i as isize) = u32_buf[i] as i32;
+        let raw_found = engine.spatial.query_radius(x, y, z, radius, &mut u32_buf);
+        let r2 = radius * radius;
+        let mut out_idx = 0usize;
+        for i in 0..raw_found {
+            let idx = u32_buf[i] as usize;
+            if idx < engine.alive.len() && engine.alive[idx] != 0 {
+                let dx = engine.pos_x[idx] - x;
+                let dy = engine.pos_y[idx] - y;
+                let dz = engine.pos_z[idx] - z;
+                if dx * dx + dy * dy + dz * dz <= r2 {
+                    unsafe {
+                        *out_buf.offset(out_idx as isize) = u32_buf[i] as i32;
+                    }
+                    out_idx += 1;
+                    if out_idx >= max_count as usize {
+                        break;
+                    }
+                }
             }
         }
-        found as i32
+        out_idx as i32
     } else {
         0
     }

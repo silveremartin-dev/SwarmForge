@@ -20,8 +20,12 @@ public class SwarmlangBehaviorCompiler {
 
     public SwarmlangBehaviorCompiler() {
         // Pre-compile core ethological expressions
-        compiledCache.put("ENERGY_SHARING_RATE", (energyDonor, energyRecipient) -> Math.min(15.0f, energyDonor - 40.0f));
+        compiledCache.put("ENERGY_SHARING_RATE", (energyDonor, energyRecipient) -> Math.max(0.0f, Math.min(15.0f, energyDonor - 40.0f)));
         compiledCache.put("AGGRESSION_INDEX", (distance, pheromone) -> Math.max(0.0f, (10.0f - distance) * pheromone));
+        compiledCache.put("FORAGING_URGENCY", (hunger, foodReserve) -> Math.max(0.0f, Math.min(1.0f, (hunger / 100.0f) * (1.0f / (1.0f + foodReserve * 0.01f)))));
+        compiledCache.put("BROOD_CARE_PRIORITY", (broodCount, nurseEnergy) -> Math.max(0.0f, broodCount * (nurseEnergy / 100.0f)));
+        compiledCache.put("THERMAL_STRESS_INDEX", (ambientTemp, optimalTemp) -> Math.abs(ambientTemp - optimalTemp) / 15.0f);
+        compiledCache.put("ALARM_RECRUITMENT_DRIVE", (alarmIntensity, octopamine) -> Math.min(1.0f, alarmIntensity * (0.5f + octopamine)));
     }
 
     public BiFunction<Float, Float, Float> compileOrGet(String expressionId) {
