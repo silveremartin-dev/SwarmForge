@@ -62,7 +62,7 @@ public class InterventionAbioticCategoryBuilder {
         parent.abioticDurationSlider = new Slider(5, 43200, 60);
         parent.abioticDurationSlider.setPrefWidth(200);
         parent.abioticDurationSlider.setTooltip(new Tooltip(i18n.get("god.abiotic.duration.tt")));
-        parent.abioticDurationValLabel = new Label("60 min (1h)");
+        parent.abioticDurationValLabel = new Label("1 h");
         parent.abioticDurationValLabel.setStyle("-fx-text-fill: #f59e0b; -fx-font-weight: bold;");
         parent.abioticDurationSlider.valueProperty().addListener((o, a, b) -> {
             int mins = b.intValue();
@@ -74,7 +74,7 @@ public class InterventionAbioticCategoryBuilder {
         parent.deltaTempSlider = new Slider(-20.0, 20.0, 5.0);
         parent.deltaTempSlider.setPrefWidth(200);
         parent.deltaTempSlider.setTooltip(new Tooltip(i18n.get("god.abiotic.temp.tt")));
-        parent.deltaTempValLabel = new Label("+5.0 °C (Warming)");
+        parent.deltaTempValLabel = new Label("+5.0 °C");
         parent.deltaTempValLabel.setStyle("-fx-text-fill: #ef4444; -fx-font-weight: bold;");
 
         Label lblHumidity = new Label(i18n.get("god.abiotic.humidity.label"));
@@ -82,7 +82,7 @@ public class InterventionAbioticCategoryBuilder {
         parent.deltaHumiditySlider = new Slider(-50.0, 50.0, 20.0);
         parent.deltaHumiditySlider.setPrefWidth(200);
         parent.deltaHumiditySlider.setTooltip(new Tooltip(i18n.get("god.abiotic.humidity.tt")));
-        parent.deltaHumidityValLabel = new Label("+20.0 % (Humidifying)");
+        parent.deltaHumidityValLabel = new Label("+20.0 %");
         parent.deltaHumidityValLabel.setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold;");
 
         Label lblWind = new Label(i18n.get("god.abiotic.wind.label"));
@@ -106,12 +106,12 @@ public class InterventionAbioticCategoryBuilder {
             if (isRel) {
                 lblTemp.setText(i18n.get("god.abiotic.temp.shift"));
                 parent.deltaTempSlider.setMin(-20.0); parent.deltaTempSlider.setMax(20.0); parent.deltaTempSlider.setValue(5.0);
-                parent.deltaTempValLabel.setText("+5.0 °C (Warming)");
+                parent.deltaTempValLabel.setText("+5.0 °C");
                 parent.deltaTempValLabel.setStyle("-fx-text-fill: #ef4444; -fx-font-weight: bold;");
 
                 lblHumidity.setText(i18n.get("god.abiotic.humidity.shift"));
                 parent.deltaHumiditySlider.setMin(-50.0); parent.deltaHumiditySlider.setMax(50.0); parent.deltaHumiditySlider.setValue(20.0);
-                parent.deltaHumidityValLabel.setText("+20.0 % (Humidifying)");
+                parent.deltaHumidityValLabel.setText("+20.0 %");
                 parent.deltaHumidityValLabel.setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold;");
 
                 lblWind.setText(i18n.get("god.abiotic.wind.shift"));
@@ -136,7 +136,7 @@ public class InterventionAbioticCategoryBuilder {
                 parent.deltaWindSlider.setMin(0.0); parent.deltaWindSlider.setMax(30.0); parent.deltaWindSlider.setValue(1.5);
                 parent.deltaWindValLabel.setText("1.5 m/s");
 
-                lblSolar.setText("Target Fixed Solar Radiation (W/m²):");
+                lblSolar.setText(i18n.get("god.abiotic.solar.label"));
                 parent.deltaSolarSlider.setMin(0.0); parent.deltaSolarSlider.setMax(1200.0); parent.deltaSolarSlider.setValue(450.0);
                 parent.deltaSolarValLabel.setText("450 W/m²");
             }

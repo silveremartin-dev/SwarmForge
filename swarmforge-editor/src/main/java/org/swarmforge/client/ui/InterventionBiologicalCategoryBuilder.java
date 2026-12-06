@@ -102,7 +102,7 @@ public class InterventionBiologicalCategoryBuilder {
         parent.invasionDurationSlider = new Slider(15, 43200, 120);
         parent.invasionDurationSlider.setPrefWidth(180);
         parent.invasionDurationSlider.tooltipProperty().bind(i18n.createTooltipBinding("god.invasion.duration.tt"));
-        parent.invasionDurationValLabel = new Label("2h (120 min)");
+        parent.invasionDurationValLabel = new Label("2 h");
         parent.invasionDurationValLabel.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold;");
         parent.invasionDurationSlider.valueProperty().addListener((o, a, b) -> {
             int mins = b.intValue();
@@ -170,18 +170,18 @@ public class InterventionBiologicalCategoryBuilder {
         parent.mutationIntensitySlider = new Slider(0.1, 5.0, 1.5);
         parent.mutationIntensitySlider.setPrefWidth(180);
         parent.mutationIntensitySlider.tooltipProperty().bind(i18n.createTooltipBinding("god.mutation.intensity.tt"));
-        parent.mutationIntensityValLabel = new Label("1.5x (+50% Boost)");
+        parent.mutationIntensityValLabel = new Label("1.5x (+50%)");
         parent.mutationIntensityValLabel.setStyle("-fx-text-fill: #ec4899; -fx-font-weight: bold;");
         parent.mutationIntensitySlider.valueProperty().addListener((o, a, b) -> {
             double v = b.doubleValue();
             if (v < 1.0) {
-                parent.mutationIntensityValLabel.setText(String.format("%.2fx (-%.0f%% Weakening)", v, (1.0 - v) * 100.0));
+                parent.mutationIntensityValLabel.setText(String.format("%.2fx (-%.0f%%)", v, (1.0 - v) * 100.0));
                 parent.mutationIntensityValLabel.setStyle("-fx-text-fill: #ef4444; -fx-font-weight: bold;");
             } else if (Math.abs(v - 1.0) < 0.05) {
-                parent.mutationIntensityValLabel.setText("1.00x (Neutral Baseline)");
+                parent.mutationIntensityValLabel.setText("1.00x");
                 parent.mutationIntensityValLabel.setStyle("-fx-text-fill: #94a3b8; -fx-font-weight: bold;");
             } else {
-                parent.mutationIntensityValLabel.setText(String.format("%.1fx (+%.0f%% Boost)", v, (v - 1.0) * 100.0));
+                parent.mutationIntensityValLabel.setText(String.format("%.1fx (+%.0f%%)", v, (v - 1.0) * 100.0));
                 parent.mutationIntensityValLabel.setStyle("-fx-text-fill: #ec4899; -fx-font-weight: bold;");
             }
         });
@@ -192,7 +192,7 @@ public class InterventionBiologicalCategoryBuilder {
         parent.mutationDurationSlider = new Slider(5, 1440, 60);
         parent.mutationDurationSlider.setPrefWidth(180);
         parent.mutationDurationSlider.tooltipProperty().bind(i18n.createTooltipBinding("god.mutation.duration.tt"));
-        parent.mutationDurationValLabel = new Label("60 min (1h)");
+        parent.mutationDurationValLabel = new Label("1 h");
         parent.mutationDurationValLabel.setStyle("-fx-text-fill: #ec4899; -fx-font-weight: bold;");
         parent.mutationDurationSlider.valueProperty().addListener((o, a, b) -> {
             int mins = b.intValue();

@@ -8,6 +8,7 @@ pub struct PheromoneGrid {
     pub alarm_field: Vec<f32>,
     pub diffusion_rate: f32,
     pub evaporation_rate: f32,
+    pub active: bool,
 }
 
 impl PheromoneGrid {
@@ -21,6 +22,7 @@ impl PheromoneGrid {
             alarm_field: vec![0.0; size],
             diffusion_rate: 0.05,
             evaporation_rate: 0.002,
+            active: false,
         }
     }
 
@@ -35,6 +37,9 @@ impl PheromoneGrid {
         let iz = (z as usize).min(self.height.saturating_sub(1));
         let idx = self.index(ix, iy, iz);
 
+        if amount > 0.0 {
+            self.active = true;
+        }
         if p_type == 0 {
             self.trail_field[idx] = (self.trail_field[idx] + amount).min(100.0);
         } else {
@@ -56,10 +61,15 @@ impl PheromoneGrid {
     }
 
     pub fn step_diffusion(&mut self, dt: f32) {
+        if !self.active {
+            return;
+        }
         let decay = (1.0 - self.evaporation_rate * dt).max(0.0);
+        let mut any_nonzero = false;
         for val in self.trail_field.iter_mut() {
             if *val > 0.0001 {
                 *val *= decay;
+                any_nonzero = true;
             } else {
                 *val = 0.0;
             }
@@ -67,9 +77,11 @@ impl PheromoneGrid {
         for val in self.alarm_field.iter_mut() {
             if *val > 0.0001 {
                 *val *= decay;
+                any_nonzero = true;
             } else {
                 *val = 0.0;
             }
         }
+        self.active = any_nonzero;
     }
 }

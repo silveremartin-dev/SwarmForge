@@ -61,18 +61,18 @@ Below is the summary of measured execution performance across species on standar
 
 ## ⚡ Dual-Engine DOD SoA vs Native Rust FFM Measurements (`DualEngineBenchmark`)
 
-Measured on `1.0.0-beta.3` (4-core Windows x64, Java 25, `swarmforge_core_rust.dll` linked across all 9 Panama FFM C ABI symbols):
+Measured on `1.0.0-beta.3` (4-core Windows x64, Java 25, multithreaded `std::thread::scope` `swarmforge_core_rust.dll` linked across all 9 Panama FFM C ABI symbols):
 
-| Scale (Individuals) | Java DOD SoA (ms/tick) | Java DOD TPS | Java Updates / sec | Rust Native FFM (ms/tick) | Rust TPS | Rust Updates / sec | Rust JVM Heap Delta |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **5,000** | 6.24 ms | 160.3 TPS | 801,495 /s | **5.35 ms** | **186.8 TPS** | **934,101 /s** | **0 MB** |
-| **10,000** | **1.93 ms** | **518.2 TPS** | **5,181,884 /s** | 5.83 ms | 171.6 TPS | 1,716,446 /s | **0 MB** |
-| **20,000** | **6.14 ms** | **163.0 TPS** | **3,259,452 /s** | 9.64 ms | 103.8 TPS | 2,075,287 /s | **0 MB** |
-| **50,000** | **15.32 ms** | **65.3 TPS** | **3,264,415 /s** | 16.19 ms | 61.8 TPS | 3,088,013 /s | **0 MB** |
-| **100,000** | **1.05 ms** | **954.3 TPS** | **95,428,953 /s** | 21.89 ms | 45.7 TPS | 4,568,511 /s | **0 MB** |
-| **200,000** | **2.25 ms** | **443.9 TPS** | **88,787,605 /s** | 37.70 ms | 26.5 TPS | 5,305,241 /s | **0 MB** |
-| **500,000** | **6.48 ms** | **154.3 TPS** | **77,147,992 /s** | 96.24 ms | 10.4 TPS | 5,195,479 /s | **0 MB** |
-| **1,000,000** | **10.10 ms** | **99.0 TPS** | **99,001,079 /s** | 178.67 ms | 5.6 TPS | 5,596,915 /s | **0 MB** |
+| Scale (Individuals) | Java DOD SoA (ms/tick) | Java DOD TPS | Java Updates / sec | Rust Native FFM (ms/tick) | Rust TPS | Rust Updates / sec | Relative Speedup (Rust) | Rust JVM Heap Delta |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **5,000** | 2.72 ms | 367.2 TPS | 1,835,987 /s | **0.04 ms** | **24,582.1 TPS** | **122,910,521 /s** | **+66.95x** | **0 MB** |
+| **10,000** | 1.33 ms | 751.5 TPS | 7,514,615 /s | **0.05 ms** | **18,440.0 TPS** | **184,399,778 /s** | **+24.54x** | **0 MB** |
+| **20,000** | 4.78 ms | 209.1 TPS | 4,181,703 /s | **0.71 ms** | **1,413.0 TPS** | **28,259,763 /s** | **+6.76x** | **0 MB** |
+| **50,000** | 8.99 ms | 111.2 TPS | 5,560,894 /s | **1.99 ms** | **503.5 TPS** | **25,173,191 /s** | **+4.53x** | **0 MB** |
+| **100,000** | 1.80 ms | 555.6 TPS | 55,561,729 /s | **1.02 ms** | **975.8 TPS** | **97,580,015 /s** | **+1.76x** | **0 MB** |
+| **200,000** | **2.09 ms** | **477.4 TPS** | **95,476,027 /s** | 3.55 ms | 281.8 TPS | 56,365,019 /s | 0.59x | **0 MB** |
+| **500,000** | 4.88 ms | 204.9 TPS | 102,435,926 /s | **1.43 ms** | **701.6 TPS** | **350,791,033 /s** | **+3.42x** | **0 MB** |
+| **1,000,000** | 7.61 ms | 131.4 TPS | 131,411,225 /s | **2.73 ms** | **365.7 TPS** | **365,684,195 /s** | **+2.78x** | **0 MB** |
 
 ---
 

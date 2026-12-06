@@ -241,11 +241,10 @@ public class InterventionCategoryBuilder {
         intensitySlider = new Slider(0.1, 1.0, 0.5);
         intensitySlider.setPrefWidth(180);
         intensitySlider.tooltipProperty().bind(i18n.createTooltipBinding("god.disasters.intensity.tt"));
-        Label intValue = new Label("Moyenne (0.5)");
+        Label intValue = new Label("0.5");
         intValue.setStyle("-fx-text-fill: #f59e0b; -fx-font-weight: bold;");
         intensitySlider.valueProperty().addListener((o, a, b) -> {
-            double v = b.doubleValue();
-            intValue.setText(v < 0.3 ? "Faible (" + String.format("%.1f", v) + ")" : v < 0.7 ? "Moyenne (" + String.format("%.1f", v) + ")" : "Catastrophique (" + String.format("%.1f", v) + ")");
+            intValue.setText(String.format("%.1f", b.doubleValue()));
         });
 
         Label durLabel = new Label();
@@ -253,7 +252,7 @@ public class InterventionCategoryBuilder {
         durationSlider = new Slider(5, 43200, 1440);
         durationSlider.setPrefWidth(180);
         durationSlider.tooltipProperty().bind(i18n.createTooltipBinding("god.disasters.duration.tt"));
-        durationValLabel = new Label("24h (1 Jour)");
+        durationValLabel = new Label("24 h");
         durationValLabel.setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold;");
         durationSlider.valueProperty().addListener((o, a, b) -> {
             int mins = b.intValue();
@@ -350,7 +349,7 @@ public class InterventionCategoryBuilder {
         pheroIntensitySlider = new Slider(0.1, 1.0, 0.8);
         pheroIntensitySlider.setPrefWidth(180);
         pheroIntensitySlider.tooltipProperty().bind(i18n.createTooltipBinding("god.phero.intensity.tt"));
-        pheroIntensityValLabel = new Label("High (0.8)");
+        pheroIntensityValLabel = new Label("0.8");
         pheroIntensityValLabel.setStyle("-fx-text-fill: #8b5cf6; -fx-font-weight: bold;");
         pheroIntensitySlider.valueProperty().addListener((o, a, b) -> pheroIntensityValLabel.setText(String.format("%.1f", b.doubleValue())));
 
