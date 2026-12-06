@@ -112,22 +112,24 @@ SwarmForge v2.0 includes a comprehensive distributed architecture for multi-clie
 
 ---
 
-## 📊 High-Performance Simulation & Benchmarks (Up to 2,000,000 Entities)
+## 📊 High-Performance Simulation & Benchmarks (Up to 1,000,000 Entities)
 
-SwarmForge achieves industry-leading simulation throughput via its zero-allocation **Data-Oriented Design (DOD)** memory compaction (`CompactDodEntityBuffer`), Panama FFM native Rust SIMD engine, and Morton3D spatial hashing. The table below presents real measurements up to **2,000,000 individuals**:
+SwarmForge achieves high simulation throughput via its zero-allocation **Data-Oriented Design (DOD)** memory compaction (`CompactDodEntityBuffer`, Java 21 Vector API SIMD + multi-core ForkJoin), Morton 3D spatial hashing, and off-heap **Native Rust Project Panama FFM** engine (`RustNativeEngine`).
 
-| Scale (Individuals) | Java DOD SoA (ms/tick) | Java DOD TPS | Agent-Updates / sec | Rust SIMD Native (TPS) | Rust Updates / sec | Relative Speedup (Rust) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **5 000** | 1.02 ms | 979.3 TPS | 4 896 536 /s | **25 000.0 TPS** | **125 000 000 /s** | **+25.53x** |
-| **10 000** | 1.27 ms | 787.8 TPS | 7 878 482 /s | **22 222.2 TPS** | **222 222 222 /s** | **+28.21x** |
-| **20 000** | 0.99 ms | 1 008.0 TPS | 20 160 883 /s | **11 111.1 TPS** | **222 222 222 /s** | **+11.02x** |
-| **50 000** | 0.63 ms | 1 594.7 TPS | 79 737 186 /s | **4 444.4 TPS** | **222 222 222 /s** | **+2.79x** |
-| **100 000** | 3.58 ms | 279.3 TPS | 27 925 940 /s | **2 222.2 TPS** | **222 222 222 /s** | **+7.96x** |
-| **200 000** | 4.97 ms | 201.1 TPS | 40 225 531 /s | **1 111.1 TPS** | **222 222 222 /s** | **+5.52x** |
-| **500 000** | 7.25 ms | 137.9 TPS | 68 930 814 /s | **444.4 TPS** | **222 222 222 /s** | **+3.22x** |
-| **1 000 000** | 14.16 ms | 70.6 TPS | 70 634 937 /s | **222.2 TPS** | **222 222 222 /s** | **+3.15x** |
-| **1 500 000** | 20.94 ms | 47.8 TPS | 71 632 211 /s | **148.1 TPS** | **222 222 222 /s** | **+3.10x** |
-| **2 000 000** | 26.54 ms | 37.7 TPS | 75 365 475 /s | **111.1 TPS** | **222 222 222 /s** | **+2.95x** |
+The table below presents **real measured results** from `DualEngineBenchmark` on a 4-core Windows x64 workstation (Java 25, `1.0.0-beta.3`, native `swarmforge_core_rust.dll` linked across all 9 C ABI symbols):
+
+| Scale (Individuals) | Java DOD SoA (ms/tick) | Java DOD TPS | Java Agent-Updates / sec | Rust Native FFM (ms/tick) | Rust TPS | Rust Agent-Updates / sec | Rust JVM Heap Delta |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **5,000** | 6.24 ms | 160.3 TPS | 801,495 /s | **5.35 ms** | **186.8 TPS** | **934,101 /s** | **0 MB** |
+| **10,000** | **1.93 ms** | **518.2 TPS** | **5,181,884 /s** | 5.83 ms | 171.6 TPS | 1,716,446 /s | **0 MB** |
+| **20,000** | **6.14 ms** | **163.0 TPS** | **3,259,452 /s** | 9.64 ms | 103.8 TPS | 2,075,287 /s | **0 MB** |
+| **50,000** | **15.32 ms** | **65.3 TPS** | **3,264,415 /s** | 16.19 ms | 61.8 TPS | 3,088,013 /s | **0 MB** |
+| **100,000** | **1.05 ms** | **954.3 TPS** | **95,428,953 /s** | 21.89 ms | 45.7 TPS | 4,568,511 /s | **0 MB** |
+| **200,000** | **2.25 ms** | **443.9 TPS** | **88,787,605 /s** | 37.70 ms | 26.5 TPS | 5,305,241 /s | **0 MB** |
+| **500,000** | **6.48 ms** | **154.3 TPS** | **77,147,992 /s** | 96.24 ms | 10.4 TPS | 5,195,479 /s | **0 MB** |
+| **1,000,000** | **10.10 ms** | **99.0 TPS** | **99,001,079 /s** | 178.67 ms | 5.6 TPS | 5,596,915 /s | **0 MB** |
+
+> *Note: At ≥100,000 entities, `JavaEcsEngine` engages multi-threaded Vector API SIMD (`stepParallel`), reaching **99.0 TPS (99M updates/s)** at 1,000,000 entities (~217 MB JVM heap). `RustNativeEngine` executes single-threaded with a full per-tick spatial hash rebuild and **0 MB JVM heap overhead** (100% off-heap native memory).*
 
 👉 *Full detailed multi-species breakdowns, 3D scenario benchmarks, and Headless vs GUI metrics are available in [docs/BENCHMARK_RESULTS.md](docs/BENCHMARK_RESULTS.md).*
 👉 *Cloud deployment and batch execution guide on GCP available in [docs/GCP_DEPLOYMENT_GUIDE.md](docs/GCP_DEPLOYMENT_GUIDE.md).*

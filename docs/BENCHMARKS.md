@@ -59,6 +59,23 @@ Below is the summary of measured execution performance across species on standar
 
 ---
 
+## ⚡ Dual-Engine DOD SoA vs Native Rust FFM Measurements (`DualEngineBenchmark`)
+
+Measured on `1.0.0-beta.3` (4-core Windows x64, Java 25, `swarmforge_core_rust.dll` linked across all 9 Panama FFM C ABI symbols):
+
+| Scale (Individuals) | Java DOD SoA (ms/tick) | Java DOD TPS | Java Updates / sec | Rust Native FFM (ms/tick) | Rust TPS | Rust Updates / sec | Rust JVM Heap Delta |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **5,000** | 6.24 ms | 160.3 TPS | 801,495 /s | **5.35 ms** | **186.8 TPS** | **934,101 /s** | **0 MB** |
+| **10,000** | **1.93 ms** | **518.2 TPS** | **5,181,884 /s** | 5.83 ms | 171.6 TPS | 1,716,446 /s | **0 MB** |
+| **20,000** | **6.14 ms** | **163.0 TPS** | **3,259,452 /s** | 9.64 ms | 103.8 TPS | 2,075,287 /s | **0 MB** |
+| **50,000** | **15.32 ms** | **65.3 TPS** | **3,264,415 /s** | 16.19 ms | 61.8 TPS | 3,088,013 /s | **0 MB** |
+| **100,000** | **1.05 ms** | **954.3 TPS** | **95,428,953 /s** | 21.89 ms | 45.7 TPS | 4,568,511 /s | **0 MB** |
+| **200,000** | **2.25 ms** | **443.9 TPS** | **88,787,605 /s** | 37.70 ms | 26.5 TPS | 5,305,241 /s | **0 MB** |
+| **500,000** | **6.48 ms** | **154.3 TPS** | **77,147,992 /s** | 96.24 ms | 10.4 TPS | 5,195,479 /s | **0 MB** |
+| **1,000,000** | **10.10 ms** | **99.0 TPS** | **99,001,079 /s** | 178.67 ms | 5.6 TPS | 5,596,915 /s | **0 MB** |
+
+---
+
 ## 🏃 Running Benchmarks Locally
 
 To reproduce these benchmarks on your local machine:
