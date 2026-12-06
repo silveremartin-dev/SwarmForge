@@ -27,7 +27,7 @@ public class Colony implements Serializable {
 
     private final UUID id;
     private final String speciesName;
-    private final CopyOnWriteArrayList<Individual> individuals;
+    private final List<Individual> individuals;
 
     // Colony location (nest entrance)
     private float nestX, nestY, nestZ;
@@ -50,8 +50,8 @@ public class Colony implements Serializable {
     private transient final org.swarmforge.core.epidemiology.SocialImmunityManager socialImmunityManager;
     private transient final org.swarmforge.core.structure.physics.PassiveVentilationEngine ventilationEngine;
     private transient final org.swarmforge.core.structure.physics.StructuralStabilityAnalyzer stabilityAnalyzer;
+    private transient final org.swarmforge.core.engine.CompactDodEntityBuffer dodBuffer = new org.swarmforge.core.engine.CompactDodEntityBuffer(256);
     private final Map<UUID, org.swarmforge.core.epidemiology.IndividualInfection> infectionRegistry = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final AtomicLong COLONY_COUNTER = new AtomicLong(1);
     private transient Random random;
 
     public void setRandom(Random random) {
@@ -68,8 +68,9 @@ public class Colony implements Serializable {
     }
 
     public Colony(Species species, Terrarium terrarium) {
-        this(species, terrarium.getWidth() / 2f, terrarium.getHeight() / 2f, 0);
-        this.terrarium = terrarium;
+        this(species, terrarium.getWidth() / 2f, terrarium.getHeight() / 2f,
+                terrarium.getSurfaceElevation(terrarium.getWidth() / 2f, terrarium.getHeight() / 2f));
+        setTerrarium(terrarium);
     }
 
     public Colony(Species species, float x, float y, float z) {
@@ -79,7 +80,7 @@ public class Colony implements Serializable {
         this.random = new Random(this.id.getLeastSignificantBits());
         this.species = species;
         this.speciesName = species != null ? species.getScientificName() : "UnknownSpecies";
-        this.individuals = new CopyOnWriteArrayList<>();
+        this.individuals = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
         this.nestX = x;
         this.nestY = y;
         this.nestZ = z;
@@ -91,17 +92,8 @@ public class Colony implements Serializable {
         this.ventilationEngine = new org.swarmforge.core.structure.physics.PassiveVentilationEngine();
         this.stabilityAnalyzer = new org.swarmforge.core.structure.physics.StructuralStabilityAnalyzer();
 
-        // Seed Initial Nest
-        var entrance = new org.swarmforge.core.structure.Chamber(id + "-ent",
-                org.swarmforge.core.structure.Chamber.Type.ENTRANCE, nestX, nestY, nestZ, 10);
-        float queenZ = getDynamicQueenChamberDepth();
-        var queenChamber = new org.swarmforge.core.structure.Chamber(id + "-qc",
-                org.swarmforge.core.structure.Chamber.Type.QUEEN_QUARTERS, nestX, nestY - 2, queenZ, 50);
-        var tunnel = new org.swarmforge.core.structure.Tunnel(entrance, queenChamber);
-
-        this.nest.addChamber(entrance);
-        this.nest.addChamber(queenChamber);
-        this.nest.addTunnel(tunnel);
+        // Synchronize Nest view directly from canonical TunnelNetwork (single source of truth)
+        this.tunnelNetwork.syncToNest(this.nest);
 
         // Initialize Fungus Garden if this is a leafcutter species
         if ((species != null && species.canFarmFungus()) || (speciesName != null && (speciesName.toLowerCase().contains("atta") || speciesName.toLowerCase().contains("acromyrmex")))) {
@@ -150,6 +142,10 @@ public class Colony implements Serializable {
 
     public void setTerrarium(Terrarium terrarium) {
         this.terrarium = terrarium;
+        if (terrarium != null) {
+            this.mapWidth = terrarium.getWidth();
+            this.mapHeight = terrarium.getHeight();
+        }
     }
 
     public Terrarium getTerrarium() {
@@ -305,12 +301,33 @@ public class Colony implements Serializable {
     }
 
     /**
+     * Returns the SoA Data-Oriented Design (DOD) primitive buffer backing this colony's entities
+     * for zero-allocation SIMD compute and high-throughput 3D rendering facades.
+     */
+    public org.swarmforge.core.engine.CompactDodEntityBuffer getDodBuffer() {
+        return dodBuffer;
+    }
+
+    /**
+     * Synchronizes living entity transforms, health, energy, caste, and job into the contiguous
+     * primitive SoA arrays of {@link #dodBuffer} for DOD/SIMD parity with the Rust native engine.
+     */
+    public void syncDodBuffer() {
+        ColonyPopulationHelper.syncDodBuffer(id, individuals, dodBuffer);
+    }
+
+    /**
      * Get all living individuals.
      */
     public List<Individual> getLivingIndividuals() {
-        return individuals.stream()
-                .filter(Individual::isAlive)
-                .toList();
+        synchronized (individuals) {
+            List<Individual> living = new java.util.ArrayList<>(individuals.size());
+            for (int i = 0; i < individuals.size(); i++) {
+                Individual ind = individuals.get(i);
+                if (ind.isAlive()) living.add(ind);
+            }
+            return living;
+        }
     }
 
     /**
@@ -321,18 +338,29 @@ public class Colony implements Serializable {
     }
 
     /**
-     * Get total population (living only).
+     * Get total population (living only) without Stream allocation.
      */
     public int getPopulation() {
-        return (int) individuals.stream().filter(Individual::isAlive).count();
+        synchronized (individuals) {
+            int count = 0;
+            for (int i = 0; i < individuals.size(); i++) {
+                if (individuals.get(i).isAlive()) count++;
+            }
+            return count;
+        }
     }
 
     /**
-     * Check if colony has a living queen.
+     * Check if colony has a living queen without Stream allocation.
      */
     public boolean hasQueen() {
-        return individuals.stream()
-                .anyMatch(i -> i.isAlive() && i.getCaste() == Individual.Caste.QUEEN);
+        synchronized (individuals) {
+            for (int i = 0; i < individuals.size(); i++) {
+                Individual ind = individuals.get(i);
+                if (ind.isAlive() && ind.getCaste() == Individual.Caste.QUEEN) return true;
+            }
+            return false;
+        }
     }
 
     private String participantName;
@@ -395,17 +423,14 @@ public class Colony implements Serializable {
             float eggCost = 5.0f;
             resourceManager.setProteinStored(resourceManager.getProteinStored() - eggCost);
 
-            Individual newEgg;
+            Individual.Caste eggCaste;
             if (queenSpermathecaSperm > 0) {
                 queenSpermathecaSperm--;
-                newEgg = createWorker();
+                eggCaste = Individual.Caste.WORKER;
             } else {
-                newEgg = createMale();
+                eggCaste = Individual.Caste.MALE;
             }
-
-            if (newEgg != null) {
-                newEgg.setLifeStage(Individual.LifeStage.EGG);
-            }
+            demographicsSpawner.layEgg(eggCaste);
         }
 
         age++;

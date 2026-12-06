@@ -75,7 +75,7 @@ public final class JmeSceneBuilder {
                 soilMat.setFloat("Shininess", 16f);
 
                 double lat = Math.abs(terrarium.getLatitude());
-                int sandCount = 0, rockCount = 0, grassCount = 0;
+                int sandCount = 0, rockCount = 0, clayCount = 0, grassCount = 0;
                 int sampleStep = Math.max(1, terrarium.getWidth() / 16);
                 for (int sx = 0; sx < terrarium.getWidth(); sx += sampleStep) {
                     for (int sy = 0; sy < terrarium.getHeight(); sy += sampleStep) {
@@ -86,6 +86,7 @@ public final class JmeSceneBuilder {
                             switch (cell.material()) {
                                 case SAND -> sandCount++;
                                 case ROCK, GRAVEL -> rockCount++;
+                                case CLAY, PEAT -> clayCount++;
                                 default -> grassCount++;
                             }
                         }
@@ -93,19 +94,22 @@ public final class JmeSceneBuilder {
                 }
 
                 String diffusePath;
-                String normalPath = null;
+                String normalPath;
                 if (lat > 60.0) {
                     diffusePath = "textures/3td_RockGround_01.JPG";
                     normalPath = "textures/3td_RockGround_01_NRM.png";
-                } else if (sandCount > grassCount && sandCount > rockCount) {
+                } else if (sandCount > grassCount && sandCount > rockCount && sandCount >= clayCount) {
                     diffusePath = "textures/3td_sand_01_256.png";
-                    normalPath = null;
+                    normalPath = "textures/3td_Gravel_01_NRM.png";
+                } else if (clayCount > grassCount && clayCount > rockCount) {
+                    diffusePath = "textures/3td_RedDirt_01.png";
+                    normalPath = "textures/3td_RedDirt_01_NRM.png";
                 } else if (rockCount > grassCount) {
                     diffusePath = "textures/3td_RockGround_01.JPG";
                     normalPath = "textures/3td_RockGround_01_NRM.png";
                 } else {
                     diffusePath = "textures/3td_ground_03.jpg";
-                    normalPath = null;
+                    normalPath = "textures/3td_AfricaGrass_Dry_NRM.png";
                 }
 
                 try {
@@ -149,14 +153,26 @@ public final class JmeSceneBuilder {
 
             Mesh waterMesh = generator.generateWaterMesh(terrarium, app.slicePlaneRatio);
             if (waterMesh != null) {
+                try {
+                    TangentBinormalGenerator.generate(waterMesh);
+                } catch (Exception ignored) {
+                    org.slf4j.LoggerFactory.getLogger("JmeSceneBuilder").debug("Water tangent gen skipped: {}", ignored.getMessage());
+                }
                 Geometry waterGeom = new Geometry("WaterMesh", waterMesh);
                 Material waterMat = new Material(app.getAssetManager(), "Common/MatDefs/Light/Lighting.j3md");
                 waterMat.setBoolean("UseMaterialColors", true);
                 waterMat.setBoolean("UseVertexColor", true);
-                waterMat.setColor("Diffuse", new ColorRGBA(0.15f, 0.56f, 0.88f, 0.78f));
-                waterMat.setColor("Ambient", new ColorRGBA(0.12f, 0.42f, 0.70f, 0.78f));
+                waterMat.setColor("Diffuse", new ColorRGBA(0.14f, 0.54f, 0.86f, 0.76f));
+                waterMat.setColor("Ambient", new ColorRGBA(0.16f, 0.46f, 0.74f, 0.76f));
                 waterMat.setColor("Specular", new ColorRGBA(0.95f, 0.98f, 1.0f, 1.0f));
-                waterMat.setFloat("Shininess", 96f);
+                waterMat.setFloat("Shininess", 112f);
+                try {
+                    Texture rippleNorm = app.getAssetManager().loadTexture("textures/normal.png");
+                    rippleNorm.setWrap(Texture.WrapMode.Repeat);
+                    waterMat.setTexture("NormalMap", rippleNorm);
+                } catch (Exception ignored) {
+                    org.slf4j.LoggerFactory.getLogger("JmeSceneBuilder").debug("Water normal map fallback: {}", ignored.getMessage());
+                }
                 waterMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
                 waterMat.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Off);
                 waterGeom.setMaterial(waterMat);
@@ -187,12 +203,13 @@ public final class JmeSceneBuilder {
                 app.vegetationVisualizer.rebuildVegetation(w, h, terrarium, app.simulation != null ? app.simulation.getVegetationSystem() : null);
             }
 
+            float terrainSideMeters = Math.max(10.0f, (float) w);
             if (app.tunnelVisualizer != null) {
                 app.tunnelVisualizer.setTerrarium(terrarium);
-                app.tunnelVisualizer.setTerrainDimensions(10.0f, w);
+                app.tunnelVisualizer.setTerrainDimensions(terrainSideMeters, w);
             }
             if (app.insectVisualizer != null) {
-                app.insectVisualizer.setTerrainDimensions(10.0f, w);
+                app.insectVisualizer.setTerrainDimensions(terrainSideMeters, w);
             }
 
             float surfaceY = terrarium.getSurfaceElevation(w / 2f, h / 2f);
@@ -329,12 +346,31 @@ public final class JmeSceneBuilder {
             if (app.vegetationVisualizer != null) {
                 app.vegetationVisualizer.update(app.simulation.getWeather(), tpf);
             }
+            animateWaterRipples(tpf);
         } else {
             if (app.weatherVisualizer != null) {
                 app.weatherVisualizer.update(null, tpf);
             }
             if (app.vegetationVisualizer != null) {
                 app.vegetationVisualizer.update(null, tpf);
+            }
+            animateWaterRipples(tpf);
+        }
+    }
+
+    private float waterAnimTime = 0.0f;
+
+    private void animateWaterRipples(float tpf) {
+        if (app.terrainNode == null) return;
+        com.jme3.scene.Spatial waterSpatial = app.terrainNode.getChild("WaterMesh");
+        if (waterSpatial instanceof Geometry waterGeom && waterGeom.getMaterial() != null) {
+            waterAnimTime += tpf;
+            float shimmer = 0.85f + 0.15f * (float) Math.sin(waterAnimTime * 2.4f);
+            float rippleY = 0.015f * (float) Math.sin(waterAnimTime * 1.8f);
+            waterGeom.setLocalTranslation(0.0f, rippleY, 0.0f);
+            Material mat = waterGeom.getMaterial();
+            if (mat.getMaterialDef().getMaterialParam("Specular") != null) {
+                mat.setColor("Specular", new ColorRGBA(0.85f * shimmer, 0.94f * shimmer, 1.0f, 1.0f));
             }
         }
     }
@@ -427,21 +463,15 @@ public final class JmeSceneBuilder {
             try {
                 BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
                 int[] intPixels = new int[width * height];
-
                 for (int y = 0; y < height; y++) {
                     for (int x = 0; x < width; x++) {
                         int i = ((height - 1 - y) * width + x) * 4;
-                        int b = frameData[i] & 0xFF;
-                        int g = frameData[i + 1] & 0xFF;
-                        int r = frameData[i + 2] & 0xFF;
-                        int argb = (0xFF << 24) | (r << 16) | (g << 8) | b;
-                        intPixels[y * width + x] = argb;
+                        intPixels[y * width + x] = (0xFF << 24) | ((frameData[i + 2] & 0xFF) << 16)
+                                | ((frameData[i + 1] & 0xFF) << 8) | (frameData[i] & 0xFF);
                     }
                 }
                 image.setRGB(0, 0, width, height, intPixels, 0, width);
-
-                File file = new File(recordingDir, String.format("frame_%05d.png", frameNumber));
-                ImageIO.write(image, "png", file);
+                ImageIO.write(image, "png", new File(recordingDir, String.format("frame_%05d.png", frameNumber)));
             } catch (Exception e) {
                 LOG.log(Level.WARNING, "Failed to save video frame " + frameNumber + ": " + e.getMessage(), e);
             }

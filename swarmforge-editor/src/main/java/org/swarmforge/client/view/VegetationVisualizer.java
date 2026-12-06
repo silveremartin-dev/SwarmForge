@@ -221,8 +221,6 @@ public class VegetationVisualizer {
 
                 if (currentRenderMode == RenderMode.GAMIFIED) {
                     floraBuilder.createGamifiedFloraForPlant(x, y, z, plant, biome, effectiveSeason, rand, rootNode, cactusPct);
-                } else if (currentRenderMode == RenderMode.SCIENTIFIC) {
-                    floraBuilder.createScientificFloraForPlant(x, y, z, plant, biome, rand, rootNode);
                 } else {
                     createRealisticFloraForPlant(x, y, z, plant, biome, effectiveSeason, rand);
                 }
@@ -247,8 +245,6 @@ public class VegetationVisualizer {
                     int speciesIdx = sampleTreeSpeciesIndex(rand);
                     if (currentRenderMode == RenderMode.GAMIFIED) {
                         floraBuilder.createProceduralTreeGamified(jx, elev, jz, biome, effectiveSeason, rand, speciesIdx, rootNode, cactusPct);
-                    } else if (currentRenderMode == RenderMode.SCIENTIFIC) {
-                        floraBuilder.createProceduralTreeScientific(jx, elev, jz, biome, rand, speciesIdx, rootNode);
                     } else {
                         createRealisticFlora(jx, elev, jz, biome, effectiveSeason, rand, speciesIdx);
 
@@ -313,8 +309,15 @@ public class VegetationVisualizer {
                 assetPack, floraBuilder, rootNode, currentLatitude, bambooPct, cactusPct);
     }
 
+    private final Quaternion tempSwayQuat = new Quaternion();
+
     public void update(WeatherSystem weather, float tpf) {
         if (!visible || rootNode.getChildren().isEmpty()) return;
+
+        swayTime += tpf;
+        float windSpeed = weather != null ? Math.max(0.5f, weather.getWindSpeedMs()) : 1.0f;
+        float swayAmp = Math.min(0.08f, 0.012f + windSpeed * 0.008f);
+        float swayFreq = 1.4f + Math.min(3.0f, windSpeed * 0.25f);
 
         for (Spatial child : rootNode.getChildren()) {
             if (child == atmosphereVisualizer.getNode()) continue;
@@ -325,7 +328,11 @@ public class VegetationVisualizer {
                     Float tiltZ = (Float) treeNode.getUserData("TiltZ");
                     float tx = tiltX != null ? tiltX : 0.0f;
                     float tz = tiltZ != null ? tiltZ : 0.0f;
-                    treeNode.setLocalRotation(new Quaternion().fromAngles(tx, baseRotY, tz));
+                    float phase = baseRotY * 2.0f;
+                    float windOffsetX = FastMath.sin(swayTime * swayFreq + phase) * swayAmp;
+                    float windOffsetZ = FastMath.cos(swayTime * swayFreq * 0.85f + phase) * swayAmp * 0.7f;
+                    tempSwayQuat.fromAngles(tx + windOffsetX, baseRotY, tz + windOffsetZ);
+                    treeNode.setLocalRotation(tempSwayQuat);
                 }
             }
         }

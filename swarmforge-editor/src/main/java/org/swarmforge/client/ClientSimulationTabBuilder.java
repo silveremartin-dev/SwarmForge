@@ -66,7 +66,6 @@ public final class ClientSimulationTabBuilder {
         BorderPane.setMargin(connectBox, new Insets(0, 0, 10, 0));
 
         client.simSubTabs = new TabPane();
-        client.simSubTabs.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> client.update3DRenderingState());
         TabPane subTabs = client.simSubTabs;
 
         Tab controlsTab = new Tab();

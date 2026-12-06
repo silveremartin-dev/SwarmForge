@@ -27,16 +27,24 @@ public final class TrackedIndividualFormatter {
         // Utility class
     }
 
+    private static String localizedOrFallback(I18nManager i18n, String key, String fallback) {
+        String val = i18n.get(key);
+        if (val == null || val.isBlank() || val.equals(key) || (val.startsWith("!") && val.endsWith("!"))) {
+            return fallback;
+        }
+        return val;
+    }
+
     public static String formatCaste(Individual.Caste caste) {
         if (caste == null) return "N/A";
         I18nManager i18n = I18nManager.getInstance();
         return switch (caste) {
-            case QUEEN -> i18n.get("legend.caste.queen", "👑 Reine (Gyne)");
-            case WORKER -> i18n.get("legend.caste.worker", "🐜 Ouvrière");
-            case SOLDIER -> i18n.get("legend.caste.soldier", "🛡️ Soldat / Major");
-            case NURSE -> i18n.get("god.caste.nurse", "🍼 Nourrice");
-            case FORAGER -> i18n.get("god.caste.forager", "🌿 Fourrageuse");
-            case MALE -> i18n.get("legend.caste.drone", "🪽 Mâle / Drone");
+            case QUEEN -> localizedOrFallback(i18n, "legend.caste.queen", "👑 Reine (Gyne)");
+            case WORKER -> localizedOrFallback(i18n, "legend.caste.worker", "🐜 Ouvrière");
+            case SOLDIER -> localizedOrFallback(i18n, "legend.caste.soldier", "🛡️ Soldat / Major");
+            case NURSE -> localizedOrFallback(i18n, "god.caste.nurse", "🍼 Nourrice");
+            case FORAGER -> localizedOrFallback(i18n, "god.caste.forager", "🌿 Fourrageuse");
+            case MALE -> localizedOrFallback(i18n, "legend.caste.drone", "🪽 Mâle / Drone");
             default -> caste.name();
         };
     }
@@ -45,10 +53,10 @@ public final class TrackedIndividualFormatter {
         if (stage == null) return "Adulte";
         I18nManager i18n = I18nManager.getInstance();
         return switch (stage) {
-            case EGG -> i18n.get("god.caste.egg", "🥚 Œuf");
-            case LARVA -> i18n.get("god.caste.larva", "🐛 Larve");
-            case PUPA -> i18n.get("god.caste.pupa", "🥥 Nymphe / Cocon");
-            case ADULT -> i18n.get("species.tab.adult", "🐜 Adulte Imago");
+            case EGG -> localizedOrFallback(i18n, "god.caste.egg", "🥚 Œuf");
+            case LARVA -> localizedOrFallback(i18n, "god.caste.larva", "🐛 Larve");
+            case PUPA -> localizedOrFallback(i18n, "god.caste.pupa", "🥥 Nymphe / Cocon");
+            case ADULT -> localizedOrFallback(i18n, "species.tab.adult", "🐜 Adulte Imago");
             default -> stage.name();
         };
     }
@@ -57,28 +65,28 @@ public final class TrackedIndividualFormatter {
         if (job == null || job == Individual.Job.NONE) return "Généraliste";
         I18nManager i18n = I18nManager.getInstance();
         return switch (job) {
-            case NURSE -> i18n.get("job.nurse", "🍼 Soins au couvain (Nourrice)");
-            case BUILDER -> i18n.get("job.builder", "🧱 Construction & Galerie");
-            case FORAGER -> i18n.get("job.forager", "🌿 Récolte & Fourrageage");
-            case GUARD -> i18n.get("job.guard", "🛡️ Garde & Sécurité");
-            case UNDERTAKER -> i18n.get("job.undertaker", "🧹 Éboueuse & Hygiène");
-            case DANCING -> i18n.get("job.dancing", "💃 Danse frétillante");
-            case IDLE -> i18n.get("job.idle", "💤 Repos / Inactive");
+            case NURSE -> localizedOrFallback(i18n, "job.nurse", "🍼 Soins au couvain (Nourrice)");
+            case BUILDER -> localizedOrFallback(i18n, "job.builder", "🧱 Construction & Galerie");
+            case FORAGER -> localizedOrFallback(i18n, "job.forager", "🌿 Récolte & Fourrageage");
+            case GUARD -> localizedOrFallback(i18n, "job.guard", "🛡️ Garde & Sécurité");
+            case UNDERTAKER -> localizedOrFallback(i18n, "job.undertaker", "🧹 Éboueuse & Hygiène");
+            case DANCING -> localizedOrFallback(i18n, "job.dancing", "💃 Danse frétillante");
+            case IDLE -> localizedOrFallback(i18n, "job.idle", "💤 Repos / Inactive");
             default -> job.name();
         };
     }
 
     public static String formatCarriedItem(Individual.CarriedItem item) {
         if (item == null || item == Individual.CarriedItem.NONE) {
-            return I18nManager.getInstance().get("tracked_ant.cargo_none", "Rien (Vide)");
+            return localizedOrFallback(I18nManager.getInstance(), "tracked_ant.cargo_none", "Rien (Vide)");
         }
         I18nManager i18n = I18nManager.getInstance();
         return switch (item) {
-            case FOOD -> i18n.get("resource.food", "🥩 Nourriture / Protéines");
-            case WATER -> i18n.get("resource.water", "💧 Gouttelette d'Eau");
-            case EARTH -> i18n.get("resource.earth", "🪨 Granule de Terre");
-            case BROOD -> i18n.get("resource.brood", "🥚 Couvain / Larve");
-            case DEAD_ANT -> i18n.get("resource.dead_ant", "💀 Cadavre / Déchet");
+            case FOOD -> localizedOrFallback(i18n, "resource.food", "🥩 Nourriture / Protéines");
+            case WATER -> localizedOrFallback(i18n, "resource.water", "💧 Gouttelette d'Eau");
+            case EARTH -> localizedOrFallback(i18n, "resource.earth", "🪨 Granule de Terre");
+            case BROOD -> localizedOrFallback(i18n, "resource.brood", "🥚 Couvain / Larve");
+            case DEAD_ANT -> localizedOrFallback(i18n, "resource.dead_ant", "💀 Cadavre / Déchet");
             default -> item.name();
         };
     }
@@ -111,14 +119,14 @@ public final class TrackedIndividualFormatter {
         if (type == null) return "Chambre Standard";
         String s = type.toString().toUpperCase();
         I18nManager i18n = I18nManager.getInstance();
-        if (s.contains("ENTRANCE") || s.contains("ENTREE")) return i18n.get("chamber.entrance", "🚪 Entrée Principale / Dôme");
-        if (s.contains("QUEEN") || s.contains("ROYAL")) return i18n.get("chamber.royal", "👑 Chambre Royale & Ponte");
-        if (s.contains("NURSERY") || s.contains("BROOD") || s.contains("COUVAIN")) return i18n.get("chamber.nursery", "🥚 Couvain & Pouponnière");
-        if (s.contains("FOOD") || s.contains("STORAGE") || s.contains("GRENIER")) return i18n.get("chamber.food", "🌾 Grenier à Graines & Réserves");
-        if (s.contains("FUNGUS") || s.contains("CHAMPIGNON")) return i18n.get("chamber.fungus", "🍄 Chambre à Meules Fongiques");
-        if (s.contains("WASTE") || s.contains("DUMP") || s.contains("DEPOTOIR")) return i18n.get("chamber.waste", "🗑️ Dépotoir & Décharge");
-        if (s.contains("VENTILATION") || s.contains("CHIMNEY")) return i18n.get("chamber.vent", "🌪️ Puits d'Aération & Cheminée");
-        if (s.contains("JUNCTION") || s.contains("TUNNEL") || s.contains("GALERIE")) return i18n.get("chamber.junction", "🔀 Jonction & Galerie de Transit");
+        if (s.contains("ENTRANCE") || s.contains("ENTREE")) return localizedOrFallback(i18n, "chamber.entrance", "🚪 Entrée Principale / Dôme");
+        if (s.contains("QUEEN") || s.contains("ROYAL")) return localizedOrFallback(i18n, "chamber.royal", "👑 Chambre Royale & Ponte");
+        if (s.contains("NURSERY") || s.contains("BROOD") || s.contains("COUVAIN")) return localizedOrFallback(i18n, "chamber.nursery", "🥚 Couvain & Pouponnière");
+        if (s.contains("FOOD") || s.contains("STORAGE") || s.contains("GRENIER")) return localizedOrFallback(i18n, "chamber.food", "🌾 Grenier à Graines & Réserves");
+        if (s.contains("FUNGUS") || s.contains("CHAMPIGNON")) return localizedOrFallback(i18n, "chamber.fungus", "🍄 Chambre à Meules Fongiques");
+        if (s.contains("WASTE") || s.contains("DUMP") || s.contains("DEPOTOIR")) return localizedOrFallback(i18n, "chamber.waste", "🗑️ Dépotoir & Décharge");
+        if (s.contains("VENTILATION") || s.contains("CHIMNEY")) return localizedOrFallback(i18n, "chamber.vent", "🌪️ Puits d'Aération & Cheminée");
+        if (s.contains("JUNCTION") || s.contains("TUNNEL") || s.contains("GALERIE")) return localizedOrFallback(i18n, "chamber.junction", "🔀 Jonction & Galerie de Transit");
         return type.toString();
     }
 

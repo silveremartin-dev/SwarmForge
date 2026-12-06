@@ -69,9 +69,7 @@ public class EarthquakeDisaster implements DisasterEvent {
 
     @Override
     public String getSeverity() {
-        if (magnitude > 0.8f) return "CATASTROPHIC";
-        if (magnitude > 0.5f) return "MAJOR";
-        return "MINOR";
+        return magnitude > 0.8f ? "CATASTROPHIC" : (magnitude > 0.5f ? "MAJOR" : "MINOR");
     }
 
     @Override

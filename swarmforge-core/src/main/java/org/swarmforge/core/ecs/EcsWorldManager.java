@@ -63,6 +63,7 @@ public class EcsWorldManager {
             this.pheromoneDepositionSystem.setPheromoneGrid(pheromoneGrid);
             this.ethologyEcsSystem.setPheromoneGrid(pheromoneGrid);
             this.swarmNeuralDecisionEngine.setPheromoneGrid(pheromoneGrid);
+            this.rlBridgeSystem.setPheromoneGrid(pheromoneGrid);
         }
 
         WorldConfigurationBuilder config = new WorldConfigurationBuilder()
@@ -93,6 +94,7 @@ public class EcsWorldManager {
         this.pheromoneDepositionSystem.setPheromoneGrid(grid);
         this.ethologyEcsSystem.setPheromoneGrid(grid);
         this.swarmNeuralDecisionEngine.setPheromoneGrid(grid);
+        this.rlBridgeSystem.setPheromoneGrid(grid);
     }
 
     private boolean enableRenderYieldGuard = false;

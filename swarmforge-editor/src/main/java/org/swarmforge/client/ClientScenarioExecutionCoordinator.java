@@ -314,7 +314,7 @@ public final class ClientScenarioExecutionCoordinator {
                         " [X=" + String.format("%.1f", pos.x()) + ", Y=" + String.format("%.1f", pos.y()) + "] | Reines: " + queens +
                         ", Ouvrières: " + workers + ", Soldats: " + soldiers + ", Couvain: " + brood + ", Réserve Nourriture: " + initialFood);
 
-                Colony colony = client.localSimulation.addColony(speciesKey, queens, 0, soldiers, pos.x(), pos.y());
+                Colony colony = client.localSimulation.addColony(speciesKey, 0, 0, 0, pos.x(), pos.y());
                 if (colony != null) {
                     colony.setMapBounds(client.lastGeneratedTerrarium.getWidth(), client.lastGeneratedTerrarium.getHeight());
                     float scaleFactor = resolveScaleFactor(rawNestType);
@@ -322,6 +322,13 @@ public final class ClientScenarioExecutionCoordinator {
                     Map<String, Object> nestConfig = resolveNestConfig(rawNestType, scaleFactor);
                     NestGeneratorPane.GeneratedNest genNest = NestAlgorithm.generate(nestConfig, seed + colIdx);
                     NestAlgorithm.applyToTunnelNetwork(genNest, pos.x(), pos.y(), pos.z(), colony.getTunnelNetwork(), colony);
+
+                    if (queens > 0) {
+                        colony.createQueens(queens);
+                    }
+                    if (soldiers > 0) {
+                        colony.createSoldiers(soldiers);
+                    }
 
                     if (initialFood > 0) {
                         colony.setFoodStored(initialFood);

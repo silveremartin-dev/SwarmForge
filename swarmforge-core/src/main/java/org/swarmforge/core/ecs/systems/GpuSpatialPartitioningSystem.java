@@ -103,22 +103,7 @@ public class GpuSpatialPartitioningSystem extends IteratingSystem {
         return queryScratch;
     }
 
-    /**
-     * 3D Morton Z-curve coding for spatial key indexing.
-     */
     private static long morton3D(int x, int y, int z) {
-        long lx = expandBits(x & 0x1FFFFF);
-        long ly = expandBits(y & 0x1FFFFF);
-        long lz = expandBits(z & 0x1FFFFF);
-        return lx | (ly << 1) | (lz << 2);
-    }
-
-    private static long expandBits(long v) {
-        v = (v | (v << 32)) & 0x1F00000000FFFFL;
-        v = (v | (v << 16)) & 0x1F0000FF0000FFL;
-        v = (v | (v << 8))  & 0x100F00F00F00F00FL;
-        v = (v | (v << 4))  & 0x10C30C30C30C30C3L;
-        v = (v | (v << 2))  & 0x1249249249249249L;
-        return v;
+        return org.swarmforge.core.spatial.Morton3D.encode(x, y, z);
     }
 }

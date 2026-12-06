@@ -57,20 +57,13 @@ public final class WorldEditor3DTechnicalRenderer {
         double w = pane.canvas3D.getWidth();
         double h = pane.canvas3D.getHeight();
 
-        if (pane.currentRenderMode == RenderMode.SCIENTIFIC) {
-            LinearGradient skyGrad = new LinearGradient(
-                0, 0, 0, h, false, CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.web("#38bdf8")),
-                new Stop(0.5, Color.web("#7dd3fc")),
-                new Stop(1.0, Color.web("#bae6fd"))
-            );
-            pane.gc3D.setFill(skyGrad);
-        } else if (pane.currentRenderMode == RenderMode.GAMIFIED) {
-            pane.gc3D.setFill(Color.web("#1e1b4b"));
-        } else {
-            boolean isDark = ThemeManager.getInstance().getCurrentTheme() == ThemeManager.Theme.DARK;
-            pane.gc3D.setFill(isDark ? Color.web("#0b0f19") : Color.web("#e2e8f0"));
-        }
+        LinearGradient skyGrad = new LinearGradient(
+            0, 0, 0, h, false, CycleMethod.NO_CYCLE,
+            new Stop(0.0, Color.web("#38bdf8")),
+            new Stop(0.5, Color.web("#7dd3fc")),
+            new Stop(1.0, Color.web("#bae6fd"))
+        );
+        pane.gc3D.setFill(skyGrad);
         pane.gc3D.fillRect(0, 0, w, h);
 
         double radAz = Math.toRadians(pane.azimuth);
@@ -104,81 +97,17 @@ public final class WorldEditor3DTechnicalRenderer {
             boolean sinPos = Math.sin(radAz) >= 0;
             boolean cosPos = Math.cos(radAz) >= 0;
 
-            if (pane.currentRenderMode == RenderMode.GAMIFIED) {
-                double[][] blockZ = new double[GRID_SIZE][GRID_SIZE];
-                for (int x = 0; x < GRID_SIZE; x += step) {
-                    for (int y = 0; y < GRID_SIZE; y += step) {
-                        double rawZ = pane.heightGrid[x][y] * 40.0;
-                        if (pane.carvedVoxelGrid[x][y]) rawZ -= 15.0;
-                        blockZ[x][y] = Math.floor(rawZ / 4.0) * 4.0;
-                    }
-                }
+            int limitX = Math.min(GRID_SIZE, cutXLimit);
+            int xStart = sinPos ? 0 : limitX - step;
+            int xEnd = sinPos ? limitX : -step;
+            int xDir = sinPos ? step : -step;
 
-                int limitX = Math.min(GRID_SIZE, cutXLimit);
-                int xStart = sinPos ? 0 : limitX - step;
-                int xEnd = sinPos ? limitX : -step;
-                int xDir = sinPos ? step : -step;
+            int yStart = cosPos ? 0 : GRID_SIZE - step;
+            int yEnd = cosPos ? GRID_SIZE : -step;
+            int yDir = cosPos ? step : -step;
 
-                int yStart = cosPos ? 0 : GRID_SIZE - step;
-                int yEnd = cosPos ? GRID_SIZE : -step;
-                int yDir = cosPos ? step : -step;
-
-                for (int x = xStart; (xDir > 0 ? x < xEnd : x >= 0); x += xDir) {
-                    for (int y = yStart; (yDir > 0 ? y < yEnd : y >= 0); y += yDir) {
-                        double zTop = blockZ[x][y];
-
-                        double[] p0 = project3DPoint(x, y, zTop, cx, cy, scale, radAz, radEl);
-                        double[] p1 = project3DPoint(x + step, y, zTop, cx, cy, scale, radAz, radEl);
-                        double[] p2 = project3DPoint(x + step, y + step, zTop, cx, cy, scale, radAz, radEl);
-                        double[] p3 = project3DPoint(x, y + step, zTop, cx, cy, scale, radAz, radEl);
-
-                        byte mat = pane.soilLayers[x][y][0];
-                        if (pane.riverCheck != null && pane.riverCheck.isSelected() && WorldEditorGeneratorHelper.isNearRiver(pane, x, y, 2)) {
-                            mat = 8;
-                        }
-                        drawVoxelBlockTexture(pane, new double[]{p0[0], p1[0], p2[0], p3[0]}, new double[]{p0[1], p1[1], p2[1], p3[1]}, mat, true, false, false, x, y, (int) zTop);
-
-                        double zFront = (y + step < GRID_SIZE) ? blockZ[x][y + step] : 0.0;
-                        if (zFront < zTop && cosPos) {
-                            double[] f2 = project3DPoint(x + step, y + step, zFront, cx, cy, scale, radAz, radEl);
-                            double[] f3 = project3DPoint(x, y + step, zFront, cx, cy, scale, radAz, radEl);
-                            drawVoxelBlockTexture(pane, new double[]{p3[0], p2[0], f2[0], f3[0]}, new double[]{p3[1], p2[1], f2[1], f3[1]}, mat, false, true, false, x, y, (int) zTop);
-                        }
-
-                        double zBack = (y - step >= 0) ? blockZ[x][y - step] : 0.0;
-                        if (zBack < zTop && !cosPos) {
-                            double[] b0 = project3DPoint(x, y, zBack, cx, cy, scale, radAz, radEl);
-                            double[] b1 = project3DPoint(x + step, y, zBack, cx, cy, scale, radAz, radEl);
-                            drawVoxelBlockTexture(pane, new double[]{p0[0], p1[0], b1[0], b0[0]}, new double[]{p0[1], p1[1], b1[1], b0[1]}, mat, false, true, false, x, y, (int) zTop);
-                        }
-
-                        double zRight = (x + step < cutXLimit) ? blockZ[x + step][y] : 0.0;
-                        if (zRight < zTop && sinPos) {
-                            double[] r2 = project3DPoint(x + step, y + step, zRight, cx, cy, scale, radAz, radEl);
-                            double[] r3 = project3DPoint(x + step, y, zRight, cx, cy, scale, radAz, radEl);
-                            drawVoxelBlockTexture(pane, new double[]{p1[0], p2[0], r2[0], r3[0]}, new double[]{p1[1], p2[1], r2[1], r3[1]}, mat, false, true, true, x, y, (int) zTop);
-                        }
-
-                        double zLeft = (x - step >= 0) ? blockZ[x - step][y] : 0.0;
-                        if (zLeft < zTop && !sinPos) {
-                            double[] l0 = project3DPoint(x, y, zLeft, cx, cy, scale, radAz, radEl);
-                            double[] l3 = project3DPoint(x, y + step, zLeft, cx, cy, scale, radAz, radEl);
-                            drawVoxelBlockTexture(pane, new double[]{p0[0], p3[0], l3[0], l0[0]}, new double[]{p0[1], p3[1], l3[1], l0[1]}, mat, false, true, true, x, y, (int) zTop);
-                        }
-                    }
-                }
-            } else {
-                int limitX = Math.min(GRID_SIZE, cutXLimit);
-                int xStart = sinPos ? 0 : limitX - step;
-                int xEnd = sinPos ? limitX : -step;
-                int xDir = sinPos ? step : -step;
-
-                int yStart = cosPos ? 0 : GRID_SIZE - step;
-                int yEnd = cosPos ? GRID_SIZE : -step;
-                int yDir = cosPos ? step : -step;
-
-                for (int x = xStart; (xDir > 0 ? x < xEnd : x >= 0); x += xDir) {
-                    for (int y = yStart; (yDir > 0 ? y < yEnd : y >= 0); y += yDir) {
+            for (int x = xStart; (xDir > 0 ? x < xEnd : x >= 0); x += xDir) {
+                for (int y = yStart; (yDir > 0 ? y < yEnd : y >= 0); y += yDir) {
                         double z0 = pane.heightGrid[x][y] * 40.0;
                         double z1 = pane.heightGrid[Math.min(GRID_SIZE - 1, x + step)][y] * 40.0;
                         double z2 = pane.heightGrid[Math.min(GRID_SIZE - 1, x + step)][Math.min(GRID_SIZE - 1, y + step)] * 40.0;
@@ -201,16 +130,9 @@ public final class WorldEditor3DTechnicalRenderer {
                         boolean visibleMat = pane.isMaterialVisible(mat);
 
                         double humFactor = pane.humidityGrid[x][y][0];
-                        Color baseMatCol;
-                        if (visibleMat) {
-                            if (pane.currentRenderMode == RenderMode.REALISTIC) {
-                                baseMatCol = WorldEditor3DCutPlaneAndOverlayRenderer.getGaussianSplatSoilColor(pane, x, y);
-                            } else {
-                                baseMatCol = TerrainMaterialPalette.getMaterialColor(mat);
-                            }
-                        } else {
-                            baseMatCol = Color.web("#1e293b", 0.35);
-                        }
+                        Color baseMatCol = visibleMat
+                                ? TerrainMaterialPalette.getMaterialColor(mat)
+                                : Color.web("#1e293b", 0.35);
 
                         if (x + step >= cutXLimit && isScanning) {
                             baseMatCol = Color.web("#38bdf8");
@@ -265,11 +187,9 @@ public final class WorldEditor3DTechnicalRenderer {
                             }
                         }
 
-                        if (pane.currentRenderMode != RenderMode.REALISTIC) {
-                            pane.gc3D.setStroke(col.darker());
-                            pane.gc3D.setLineWidth(visibleMat ? 0.3 : 0.1);
-                            pane.gc3D.strokePolygon(pxs, pys, 4);
-                        }
+                        pane.gc3D.setStroke(col.darker());
+                        pane.gc3D.setLineWidth(visibleMat ? 0.3 : 0.1);
+                        pane.gc3D.strokePolygon(pxs, pys, 4);
 
                         if (mat == 5 && visibleMat && (x + y) % 3 == 0) {
                             double zG = z0 + 0.8;
@@ -280,26 +200,8 @@ public final class WorldEditor3DTechnicalRenderer {
                             pane.gc3D.setFill(Color.web("#b45309"));
                             pane.gc3D.fillOval(pG[0] - 1 * gSc, pG[1] - 1.5 * gSc, 3 * gSc, 1.8 * gSc);
                         }
-
-                        if (pane.currentRenderMode == RenderMode.REALISTIC && mat == 0 && (x + y) % 5 == 0 && (pane.showVegetationCheck == null || pane.showVegetationCheck.isSelected())) {
-                            double zG = z0 + 1.0;
-                            double[] pG = project3DPoint(x, y, zG, cx, cy, scale, radAz, radEl);
-                            double gSc = (pane.zoom / 7.5);
-
-                            pane.gc3D.setStroke(Color.web("#4ade80"));
-                            pane.gc3D.setLineWidth(1.2 * gSc);
-                            pane.gc3D.strokeLine(pG[0], pG[1], pG[0] - 2 * gSc, pG[1] - 6 * gSc);
-                            pane.gc3D.strokeLine(pG[0], pG[1], pG[0] + 3 * gSc, pG[1] - 7 * gSc);
-                            pane.gc3D.strokeLine(pG[0], pG[1], pG[0] + 1 * gSc, pG[1] - 9 * gSc);
-
-                            if ((x * 7 + y * 13) % 11 == 0) {
-                                pane.gc3D.setFill(Color.web("#facc15"));
-                                pane.gc3D.fillOval(pG[0] + 1 * gSc - 1.5, pG[1] - 9 * gSc - 1.5, 3.0 * gSc, 3.0 * gSc);
-                            }
-                        }
                     }
                 }
-            }
         }
 
         if (isCutPlaneFacingCamera && (cutRatio < 0.99 || isScanning)) {

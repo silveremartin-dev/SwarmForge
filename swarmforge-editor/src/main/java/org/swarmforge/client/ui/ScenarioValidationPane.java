@@ -363,12 +363,14 @@ public class ScenarioValidationPane {
                 }
             ));
         } else if ("Ticks".equals(dUnit) && panel.maxDurationSpinner != null && panel.maxDurationSpinner.getValue() != null && panel.maxDurationSpinner.getValue() < 1000) {
+            String metricDur = org.swarmforge.core.util.SimulationTimeConverter.formatTicks(panel.maxDurationSpinner.getValue().longValue());
             list.add(new ScenarioWarning(
-                "DURÉE", "INFO",
-                String.format("💡 Nombre de ticks très court (%.0f). La simulation risque de s'arrêter prématurément.", panel.maxDurationSpinner.getValue()),
-                "⏱️ Set to 100,000 ticks",
+                "DURATION", "INFO",
+                String.format("💡 Very short simulation horizon (%s). The simulation may stop prematurely.", metricDur),
+                "⏱️ Set to 7 Days (d)",
                 () -> {
-                    if (panel.maxDurationSpinner != null) panel.maxDurationSpinner.getValueFactory().setValue(100000.0);
+                    if (panel.durationUnitCombo != null) panel.durationUnitCombo.setValue("Days (d)");
+                    if (panel.maxDurationSpinner != null) panel.maxDurationSpinner.getValueFactory().setValue(7.0);
                 }
             ));
         }

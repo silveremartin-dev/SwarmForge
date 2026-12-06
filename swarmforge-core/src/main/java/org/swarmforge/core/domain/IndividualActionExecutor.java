@@ -66,10 +66,12 @@ public final class IndividualActionExecutor {
         if (!self.isAlive()) return ActionResult.failure("Dead");
 
         if (self.getCaste() == Individual.Caste.QUEEN && colony != null) {
-            float targetZ = colony.getNestZ() < 0 ? colony.getNestZ() - 0.5f : -1.8f;
+            float surfaceZ = self.getSurfaceElevation();
+            float targetZ = Math.max(1.0f, Math.min(surfaceZ - 1.5f, colony.getDynamicQueenChamberDepth()));
             self.setZ(self.getZ() + (targetZ - self.getZ()) * 0.1f);
         } else if (self.getJob() == Individual.Job.NURSE && self.isAtNest()) {
-            float targetZ = -1.2f;
+            float surfaceZ = self.getSurfaceElevation();
+            float targetZ = Math.max(1.0f, surfaceZ - 2.0f);
             self.setZ(self.getZ() + (targetZ - self.getZ()) * 0.1f);
         }
 
@@ -85,16 +87,9 @@ public final class IndividualActionExecutor {
                     float nextX = self.getX() + (dx / len) * step;
                     float nextY = self.getY() + (dy / len) * step;
 
-                    Terrarium t = colony != null ? colony.getTerrarium() : null;
-                    if (!self.canFly() && t != null) {
-                        int ix = Math.max(0, Math.min(t.getWidth() - 1, Math.round(nextX)));
-                        int iy = Math.max(0, Math.min(t.getHeight() - 1, Math.round(nextY)));
-                        int iz = Math.max(0, Math.min(t.getDepth() - 1, Math.round(self.getZ())));
-                        TerrariumCell cell = t.getCell(ix, iy, iz);
-                        if (cell != null && cell.material() == TerrariumCell.Material.WATER) {
-                            self.setHeading(self.getHeading() + (float) (Math.PI * 0.75f));
-                            return ActionResult.failure("Water hazard avoided");
-                        }
+                    if (isWaterHazard(self, colony, nextX, nextY)) {
+                        self.setHeading(self.getHeading() + (float) (Math.PI * 0.75f));
+                        return ActionResult.failure("Water hazard avoided");
                     }
 
                     self.integrateDisplacement(nextX - self.getX(), nextY - self.getY());
@@ -108,6 +103,18 @@ public final class IndividualActionExecutor {
                 return ActionResult.ok();
             }
             case FORAGE -> {
+                if (action.target() instanceof FoodSource food && !food.isDepleted() && !self.isCarryingFood()) {
+                    float dx = food.getX() - self.getX();
+                    float dy = food.getY() - self.getY();
+                    if (dx * dx + dy * dy <= 2.25f) {
+                        float harvested = food.take(1.0f);
+                        if (harvested > 0.0f) {
+                            self.setCarriedItem(Individual.CarriedItem.FOOD);
+                            self.setCarriedResourceType(food.getType() != null ? food.getType() : ResourceType.SEED);
+                            return ActionResult.ok();
+                        }
+                    }
+                }
                 self.setHeading(self.getHeading() + (self.getRandom().nextFloat() - 0.5f) * 0.25f);
                 float surfaceZ = self.getSurfaceElevation();
                 if (self.getZ() < surfaceZ && (self.getCaste() != Individual.Caste.QUEEN && self.getJob() != Individual.Job.NURSE)) {
@@ -149,7 +156,8 @@ public final class IndividualActionExecutor {
             }
             case REST -> {
                 if (self.isAtNest() && colony != null) {
-                    float targetNestZ = colony.getNestZ() < 0 ? colony.getNestZ() : -1.2f;
+                    float surfaceZ = self.getSurfaceElevation();
+                    float targetNestZ = Math.max(1.0f, surfaceZ - 1.5f);
                     self.setZ(self.getZ() + (targetNestZ - self.getZ()) * 0.12f);
                 }
                 self.setEnergy(Math.min(self.getMaxEnergy(), self.getEnergy() + 5.0f));
@@ -167,10 +175,19 @@ public final class IndividualActionExecutor {
                     float dz = target.getZ() - self.getZ();
                     float distSq = dx * dx + dy * dy + dz * dz;
                     if (distSq < 4.0f) {
-                        target.takeDamage(self.getBaseAttackDamage(), self);
+                        target.takeDamage(self.getAttackDamage(), self);
                         return ActionResult.ok();
                     }
                     return ActionResult.failure("Target out of range");
+                } else if (action.target() instanceof Predator pred && pred.isAlive()) {
+                    float dx = pred.getX() - self.getX();
+                    float dy = pred.getY() - self.getY();
+                    float dz = pred.getZ() - self.getZ();
+                    if (dx * dx + dy * dy + dz * dz < 6.25f) {
+                        pred.takeDamage(self.getAttackDamage());
+                        return ActionResult.ok();
+                    }
+                    return ActionResult.failure("Predator out of range");
                 }
                 return ActionResult.failure("Invalid Target");
             }
@@ -186,16 +203,9 @@ public final class IndividualActionExecutor {
                     float nextX = self.getX() + (dx / len) * step;
                     float nextY = self.getY() + (dy / len) * step;
 
-                    Terrarium t = colony != null ? colony.getTerrarium() : null;
-                    if (!self.canFly() && t != null) {
-                        int ix = Math.max(0, Math.min(t.getWidth() - 1, Math.round(nextX)));
-                        int iy = Math.max(0, Math.min(t.getHeight() - 1, Math.round(nextY)));
-                        int iz = Math.max(0, Math.min(t.getDepth() - 1, Math.round(self.getZ())));
-                        TerrariumCell cell = t.getCell(ix, iy, iz);
-                        if (cell != null && cell.material() == TerrariumCell.Material.WATER) {
-                            self.setHeading(self.getHeading() + (float) (Math.PI * 0.75f));
-                            return ActionResult.failure("Water hazard avoided");
-                        }
+                    if (isWaterHazard(self, colony, nextX, nextY)) {
+                        self.setHeading(self.getHeading() + (float) (Math.PI * 0.75f));
+                        return ActionResult.failure("Water hazard avoided");
                     }
 
                     self.setX(nextX);
@@ -206,10 +216,14 @@ public final class IndividualActionExecutor {
             }
             case DEPOSIT_FOOD -> {
                 if (self.isCarryingFood() && colony != null) {
-                    if (self.isAtNest()) {
-                        float targetNestZ = colony.getNestZ() < 0 ? colony.getNestZ() : -1.0f;
-                        self.setZ(self.getZ() + (targetNestZ - self.getZ()) * 0.15f);
+                    float dxH = self.getHomeX() - self.getX();
+                    float dyH = self.getHomeY() - self.getY();
+                    if (!self.isAtNest() && (dxH * dxH + dyH * dyH) > 9.0f) {
+                        return ActionResult.failure("Too far from nest to deposit");
                     }
+                    float surfaceZ = self.getSurfaceElevation();
+                    float targetNestZ = Math.max(1.0f, surfaceZ - 1.5f);
+                    self.setZ(self.getZ() + (targetNestZ - self.getZ()) * 0.15f);
                     ResourceType carriedResourceType = self.getCarriedResourceType();
                     if (carriedResourceType != null) {
                         colony.addResource(carriedResourceType, 1.0f);
@@ -357,5 +371,15 @@ public final class IndividualActionExecutor {
             String attackerName = (attacker != null) ? (attacker.getCaste() + " #" + attacker.getId().toString().substring(0, 5)) : "Ennemi";
             self.die("Combat contre " + attackerName);
         }
+    }
+
+    private static boolean isWaterHazard(Individual self, Colony colony, float nextX, float nextY) {
+        Terrarium t = colony != null ? colony.getTerrarium() : null;
+        if (self.canFly() || t == null) return false;
+        int ix = Math.max(0, Math.min(t.getWidth() - 1, Math.round(nextX)));
+        int iy = Math.max(0, Math.min(t.getHeight() - 1, Math.round(nextY)));
+        int iz = Math.max(0, Math.min(t.getDepth() - 1, Math.round(self.getZ())));
+        TerrariumCell cell = t.getCell(ix, iy, iz);
+        return cell != null && cell.material() == TerrariumCell.Material.WATER;
     }
 }

@@ -25,8 +25,9 @@ public class WaterGrid {
     private final int height;
     private final float[] surfaceWater; // 1D array for 2D grid [x + y * width]
 
-    // Tunnel water levels (0.0 to 1.0)
+    // Tunnel water levels (0.0 to 1.0) and cached node positions for subterranean queries
     private final Map<UUID, Float> tunnelWaterLevels = new ConcurrentHashMap<>();
+    private final Map<UUID, float[]> tunnelNodePositions = new ConcurrentHashMap<>();
 
     public WaterGrid(Terrarium terrarium) {
         this.terrarium = terrarium;
@@ -41,6 +42,7 @@ public class WaterGrid {
     public void clear() {
         java.util.Arrays.fill(surfaceWater, 0f);
         tunnelWaterLevels.clear();
+        tunnelNodePositions.clear();
     }
 
     /**
@@ -87,8 +89,8 @@ public class WaterGrid {
                     }
                 }
 
-                // 3. Tunnel Flow (Gravity)
-                processTunnelFlow(tunnelNetwork);
+                // 3. Tunnel Flow (Gravity down connected edges)
+                processTunnelFlow(tunnelNetwork, effectiveDelta);
             }
         }
 
@@ -103,14 +105,24 @@ public class WaterGrid {
         }
     }
 
-    private void processTunnelFlow(TunnelNetwork network) {
-        for (Map.Entry<UUID, Float> entry : tunnelWaterLevels.entrySet()) {
+    private void processTunnelFlow(TunnelNetwork network, float deltaSeconds) {
+        if (network == null) return;
+        float flowFraction = Math.min(0.5f, 0.8f * deltaSeconds);
+        for (TunnelNetwork.TunnelEdge edge : network.getEdges()) {
+            TunnelNetwork.TunnelNode n1 = network.getNode(edge.fromNode());
+            TunnelNetwork.TunnelNode n2 = network.getNode(edge.toNode());
+            if (n1 == null || n2 == null) continue;
+            tunnelNodePositions.put(n1.id(), new float[]{n1.x(), n1.y(), n1.z(), Math.max(1.5f, n1.radiusX() * 1.5f)});
+            tunnelNodePositions.put(n2.id(), new float[]{n2.x(), n2.y(), n2.z(), Math.max(1.5f, n2.radiusX() * 1.5f)});
 
-            if (entry.getValue() <= 0)
-                continue;
-
-            // Water flow logic would go here (e.g. moving water to connected lower nodes).
-            // Current implementation: Water remains static in the node until evaporation.
+            TunnelNetwork.TunnelNode higher = (n1.z() >= n2.z()) ? n1 : n2;
+            TunnelNetwork.TunnelNode lower = (n1.z() >= n2.z()) ? n2 : n1;
+            float highLevel = tunnelWaterLevels.getOrDefault(higher.id(), 0.0f);
+            if (highLevel > 0.01f && higher.z() > lower.z()) {
+                float transfer = highLevel * flowFraction;
+                tunnelWaterLevels.put(higher.id(), highLevel - transfer);
+                addTunnelWater(lower.id(), transfer);
+            }
         }
     }
 
@@ -132,12 +144,23 @@ public class WaterGrid {
         float surfaceZ = terrarium != null ? terrarium.getSurfaceElevation(x, y) : 16.0f;
         if (z >= surfaceZ) {
             return getSurfaceWaterAt((int) x, (int) y);
-        } else {
-            // Spatial lookup for tunnels is expensive without a persistent index.
-            // For now, we assume underground areas are dry unless explicitly tracked by
-            // NodeID.
-            return 0f;
         }
+        float maxSubWater = 0.0f;
+        for (Map.Entry<UUID, Float> entry : tunnelWaterLevels.entrySet()) {
+            float lvl = entry.getValue();
+            if (lvl <= maxSubWater) continue;
+            float[] pos = tunnelNodePositions.get(entry.getKey());
+            if (pos != null) {
+                float dx = x - pos[0];
+                float dy = y - pos[1];
+                float dz = z - pos[2];
+                float r = pos[3];
+                if (dx * dx + dy * dy + dz * dz <= r * r) {
+                    maxSubWater = lvl;
+                }
+            }
+        }
+        return maxSubWater;
     }
 
     private boolean isValid(int x, int y) {

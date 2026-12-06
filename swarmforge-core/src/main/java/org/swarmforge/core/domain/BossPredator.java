@@ -41,16 +41,11 @@ public class BossPredator extends Predator {
     }
 
     private static PredatorType mapType(BossType type) {
-        switch (type) {
-            case ANTEATER:
-                return PredatorType.BEETLE; // Placeholder
-            case GIANT_SPIDER:
-                return PredatorType.SPIDER;
-            case WASP_QUEEN:
-                return PredatorType.WASP;
-            default:
-                return PredatorType.BEETLE;
-        }
+        return switch (type) {
+            case ANTEATER -> PredatorType.LIZARD; // Terrestrial vertebrate myrmecophage profile
+            case GIANT_SPIDER -> PredatorType.SPIDER;
+            case WASP_QUEEN -> PredatorType.WASP;
+        };
     }
 
     public BossType getBossType() {
@@ -59,7 +54,7 @@ public class BossPredator extends Predator {
 
     @Override
     public void tick() {
-        tick(0.016666667f);
+        tick(org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS);
     }
 
     @Override

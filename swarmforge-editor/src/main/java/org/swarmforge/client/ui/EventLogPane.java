@@ -188,9 +188,10 @@ public class EventLogPane extends BorderPane {
         btnDesc.getStyleClass().add("sort-btn");
         btnReset.getStyleClass().add("sort-btn");
 
-        btnAsc.setTooltip(new Tooltip("Sort ascending (A-Z / 0-9)"));
-        btnDesc.setTooltip(new Tooltip("Sort descending (Z-A / 9-0)"));
-        btnReset.setTooltip(new Tooltip("Reset sort (Default order)"));
+        org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
+        btnAsc.setTooltip(new Tooltip(i18n.get("eventlog.sort.asc_tt")));
+        btnDesc.setTooltip(new Tooltip(i18n.get("eventlog.sort.desc_tt")));
+        btnReset.setTooltip(new Tooltip(i18n.get("eventlog.sort.reset_tt")));
 
         btnAsc.setOnAction(e -> {
             eventTable.getSortOrder().clear();
@@ -290,7 +291,7 @@ public class EventLogPane extends BorderPane {
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("legend-bar");
 
-        eventCountLabel = new Label("Total: 0 recorded events | Displayed: 0");
+        eventCountLabel = new Label(org.swarmforge.client.util.I18nManager.getInstance().get("eventlog.stats.empty"));
         eventCountLabel.getStyleClass().add("bold-label");
 
         Region spacer = new Region();

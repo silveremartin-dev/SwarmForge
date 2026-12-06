@@ -133,11 +133,11 @@ public class SplashScreen {
             logoNode = logoIcon;
         }
 
-        String titleStr = customTitle != null ? customTitle : i18n.get("splash.title", "SwarmForge");
+        String titleStr = customTitle != null ? customTitle : i18n.get("splash.title");
         Label titleLabel = new Label(titleStr);
         titleLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #38bdf8; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.85), 6, 0, 0, 2);");
 
-        String badgeStr = customBadge != null ? customBadge : i18n.get("splash.badge.editor", "STUDIO & WORLD EDITOR");
+        String badgeStr = customBadge != null ? customBadge : i18n.get("splash.badge.editor");
         Label badgeLabel = new Label(badgeStr);
         badgeLabel.setStyle(
             "-fx-background-color: rgba(56, 189, 248, 0.20); " +

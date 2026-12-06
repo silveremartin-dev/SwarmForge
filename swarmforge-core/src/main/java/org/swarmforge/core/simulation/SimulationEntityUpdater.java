@@ -169,7 +169,7 @@ public class SimulationEntityUpdater {
 
             // Ensure brood remains strictly subterranean inside the nest
             if (individual.getZ() >= surfaceZ) {
-                float chamberDepth = Math.max(1.0f, colony.getDynamicQueenChamberDepth() * 0.5f);
+                float chamberDepth = Math.max(1.5f, Math.min(4.0f, surfaceZ * 0.25f));
                 individual.setZ(Math.max(1.0f, surfaceZ - chamberDepth));
             }
             if (individual.isAlive()) {
@@ -208,16 +208,16 @@ public class SimulationEntityUpdater {
         // Pheromone Deposit (Dual-Channel Algorithm)
         handlePheromoneDeposit(individual, action, terrarium);
 
-        // Attack Target Resolution
-        if (action.type() == org.swarmforge.core.behavior.ReasoningArchitecture.Action.ActionType.ATTACK) {
-            handleAttack(individual, action);
+        // Clean up defeated predators (damage itself was applied once inside executeAction)
+        if (action.type() == org.swarmforge.core.behavior.ReasoningArchitecture.Action.ActionType.ATTACK
+                && action.target() instanceof org.swarmforge.core.domain.Predator targetPred
+                && !targetPred.isAlive()
+                && simulation.getPredatorManager() != null) {
+            simulation.getPredatorManager().removePredator(targetPred);
         }
 
         // Coordinate boundary clamping
         clampPosition(individual, terrarium);
-
-        // Master deterministic PRNG
-        individual.setRandom(simulation.getRandom());
 
         // Update construction context
         org.swarmforge.core.structure.ConstructionManager cm = simulation.getConstructionManagers().get(colony);
@@ -264,18 +264,6 @@ public class SimulationEntityUpdater {
                     typeToDeposit.getIndex(),
                     1.0f
             );
-        }
-    }
-
-    private void handleAttack(Individual individual, org.swarmforge.core.behavior.ReasoningArchitecture.Action action) {
-        Object target = action.target();
-        if (target instanceof Individual targetInd) {
-            targetInd.takeDamage(individual.getAttackDamage(), individual);
-        } else if (target instanceof org.swarmforge.core.domain.Predator targetPred) {
-            targetPred.takeDamage(individual.getAttackDamage());
-            if (!targetPred.isAlive() && simulation.getPredatorManager() != null) {
-                simulation.getPredatorManager().removePredator(targetPred);
-            }
         }
     }
 

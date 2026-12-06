@@ -50,7 +50,7 @@ public class Simulation {
     private java.util.Random random = new java.util.Random(1337L);
 
     private int ticksPerSecond = 60;
-    private float simulationStepSeconds = 0.016666667f;
+    private float simulationStepSeconds = org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS;
     private double accumulatedSimulationSeconds = 0.0;
     private long tickDurationNanos;
     private int diffusionInterval = 5;
@@ -139,7 +139,6 @@ public class Simulation {
 
     // Environment
     private final org.swarmforge.core.world.DayNightCycle dayNightCycle;
-    private org.swarmforge.core.world.WeatherMarkovChain.WeatherState lastWeatherState = null;
 
     public org.swarmforge.core.world.DayNightCycle getDayNightCycle() {
         return dayNightCycle;
@@ -178,7 +177,8 @@ public class Simulation {
         this.tickDurationNanos = 1_000_000_000L / ticksPerSecond;
 
         this.pathfinder = new org.swarmforge.core.spatial.AStarPathfinder(terrarium);
-        this.timeMachine = new SimulationTimeMachine(this, 10000, 1);
+        // Bounded ring buffer (300 snapshots, every 60 ticks) prevents gigabyte-scale RAM OOM at high population
+        this.timeMachine = new SimulationTimeMachine(this, 300, 1);
         this.predatorManager = new PredatorManager(this);
         this.territoryManager = new TerritoryManager(this);
         this.diseaseManager = new org.swarmforge.core.simulation.diseases.DiseaseManager(this);
@@ -219,7 +219,6 @@ public class Simulation {
         this.computeCluster = clusterManager;
     }
 
-    private static final int MAX_QUEUED_EVENTS = 1000;
     private final java.util.Queue<SimulationEvent> eventQueue = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     public void addColony(Colony colony) {
@@ -371,6 +370,8 @@ public class Simulation {
 
     private void updateEnvironment(long currentTick) {
         environmentUpdater.updateEnvironment(currentTick);
+        if (nuptialFlightSystem != null) nuptialFlightSystem.tick();
+        if (diapauseSystem != null) diapauseSystem.tick();
     }
 
     public List<SimulationEvent> pollEvents() {

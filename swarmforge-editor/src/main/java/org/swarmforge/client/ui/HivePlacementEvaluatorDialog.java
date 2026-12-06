@@ -60,7 +60,7 @@ public class HivePlacementEvaluatorDialog extends Stage {
 
         VBox root = new VBox(12);
         root.setPadding(new Insets(16));
-        root.setStyle("-fx-background-color: #18181b; -fx-font-family: 'Segoe UI', sans-serif;");
+        root.getStyleClass().add("root-pane");
 
         // Header
         HBox header = new HBox(10);
@@ -69,24 +69,23 @@ public class HivePlacementEvaluatorDialog extends Stage {
         icon.setIconSize(24);
         icon.setIconColor(Color.web("#38bdf8"));
 
-        Label title = new Label(i18n.get("nest.eval.header", "🧪 Spatial Placement Evaluation & Validation"));
-        title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f4f4f5;");
+        Label title = new Label(i18n.get("nest.viability.title"));
+        title.getStyleClass().add("card-title");
 
         header.getChildren().addAll(icon, title);
 
         String formattedArch = NestRenderer.formatArchitectureName(architecture);
         String formattedMat = NestRenderer.formatMaterialName(material);
-        Label subTitle = new Label(i18n.get("nest.eval.subtitle", "Architecture : {0} | Matériau : {1}", formattedArch, formattedMat));
-        subTitle.setStyle("-fx-font-size: 11px; -fx-text-fill: #38bdf8; -fx-font-weight: bold;");
+        Label subTitle = new Label(formattedArch + " | " + formattedMat);
+        subTitle.getStyleClass().add("card-subtitle");
 
         // Left Panel: Environmental Controls
         VBox controlsCard = new VBox(8);
         controlsCard.setPadding(new Insets(12));
         controlsCard.getStyleClass().add("card-pane");
-        controlsCard.setStyle("-fx-background-color: #27272a; -fx-background-radius: 8; -fx-border-color: #3f3f46; -fx-border-radius: 8;");
 
-        Label ctrlTitle = new Label("📍 Terrarium Environmental Conditions:");
-        ctrlTitle.setStyle("-fx-font-weight: bold; -fx-text-fill: #a1a1aa;");
+        Label ctrlTitle = new Label(i18n.get("nest.env.title"));
+        ctrlTitle.getStyleClass().add("card-title");
 
         // 1. Height / Elevation
         double defaultHeight = architecture.contains("WOODEN_BEEHIVE") ? 1.2 
@@ -108,7 +107,7 @@ public class HivePlacementEvaluatorDialog extends Stage {
         orientationCombo.setPrefWidth(220);
         orientationCombo.setOnAction(e -> calculateScore());
 
-        HBox orientRow = new HBox(8, new Label("Solar Exposure:"), orientationCombo);
+        HBox orientRow = new HBox(8, new Label(i18n.get("hive.eval.solar_exposure")), orientationCombo);
         orientRow.setAlignment(Pos.CENTER_LEFT);
 
         // 3. Ambient Microclimate Temp
@@ -132,10 +131,10 @@ public class HivePlacementEvaluatorDialog extends Stage {
         // Right Panel: Results & Recommendations
         VBox resultCard = new VBox(10);
         resultCard.setPadding(new Insets(12));
-        resultCard.setStyle("-fx-background-color: #27272a; -fx-background-radius: 8; -fx-border-color: #3f3f46; -fx-border-radius: 8;");
+        resultCard.getStyleClass().add("card-pane");
 
-        Label resTitle = new Label("📊 Viability Score & Diagnostic:");
-        resTitle.setStyle("-fx-font-weight: bold; -fx-text-fill: #a1a1aa;");
+        Label resTitle = new Label(i18n.get("nest.viability.title"));
+        resTitle.getStyleClass().add("card-title");
 
         scoreProgressBar = new ProgressBar(0.85);
         scoreProgressBar.setPrefWidth(320);
@@ -145,7 +144,7 @@ public class HivePlacementEvaluatorDialog extends Stage {
         scoreLabel = new Label("85%");
         scoreLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #22c55e;");
 
-        badgeLabel = new Label("🟢 OPTIMAL PLACEMENT");
+        badgeLabel = new Label(i18n.get("hive.eval.badge_optimal"));
         badgeLabel.setStyle("-fx-background-color: #15803d; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 4 10; -fx-background-radius: 12;");
 
         HBox scoreHeaderBox = new HBox(12, scoreLabel, badgeLabel);
@@ -153,9 +152,9 @@ public class HivePlacementEvaluatorDialog extends Stage {
 
         recommendationsBox = new VBox(6);
         recommendationsBox.setPadding(new Insets(8));
-        recommendationsBox.setStyle("-fx-background-color: #18181b; -fx-background-radius: 6;");
+        recommendationsBox.getStyleClass().add("card-pane");
 
-        resultCard.getChildren().addAll(resTitle, new Separator(), scoreProgressBar, scoreHeaderBox, new Label("💡 Recommendations & Alerts:"), recommendationsBox);
+        resultCard.getChildren().addAll(resTitle, new Separator(), scoreProgressBar, scoreHeaderBox, new Label(i18n.get("hive.eval.recommendations")), recommendationsBox);
 
         HBox contentBox = new HBox(12, controlsCard, resultCard);
         HBox.setHgrow(controlsCard, Priority.ALWAYS);
@@ -169,7 +168,7 @@ public class HivePlacementEvaluatorDialog extends Stage {
         btnClose.getStyleClass().add("btn-secondary");
         btnClose.setOnAction(e -> close());
 
-        Button btnApply = new Button("✓ Apply Adjustments");
+        Button btnApply = new Button(i18n.get("hive.eval.btn_apply"));
         btnApply.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-weight: bold;");
         btnApply.setOnAction(e -> close());
 
@@ -295,22 +294,22 @@ public class HivePlacementEvaluatorDialog extends Stage {
         if (score >= 85) {
             scoreProgressBar.setStyle("-fx-accent: #22c55e;");
             scoreLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #22c55e;");
-            badgeLabel.setText("🟢 OPTIMAL PLACEMENT");
+            badgeLabel.setText(i18n.get("hive.eval.badge_optimal"));
             badgeLabel.setStyle("-fx-background-color: #15803d; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 4 10; -fx-background-radius: 12;");
         } else if (score >= 65) {
             scoreProgressBar.setStyle("-fx-accent: #eab308;");
             scoreLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #eab308;");
-            badgeLabel.setText("🟡 ACCEPTABLE PLACEMENT");
+            badgeLabel.setText(i18n.get("hive.eval.badge_acceptable"));
             badgeLabel.setStyle("-fx-background-color: #a16207; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 4 10; -fx-background-radius: 12;");
         } else if (score >= 40) {
             scoreProgressBar.setStyle("-fx-accent: #f97316;");
             scoreLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #f97316;");
-            badgeLabel.setText("🟠 SUBOPTIMAL PLACEMENT");
+            badgeLabel.setText(i18n.get("hive.eval.badge_suboptimal"));
             badgeLabel.setStyle("-fx-background-color: #c2410c; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 4 10; -fx-background-radius: 12;");
         } else {
             scoreProgressBar.setStyle("-fx-accent: #ef4444;");
             scoreLabel.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #ef4444;");
-            badgeLabel.setText("🔴 HAZARDOUS PLACEMENT");
+            badgeLabel.setText(i18n.get("hive.eval.badge_hazardous"));
             badgeLabel.setStyle("-fx-background-color: #b91c1c; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 4 10; -fx-background-radius: 12;");
         }
     }
@@ -318,7 +317,7 @@ public class HivePlacementEvaluatorDialog extends Stage {
     private void addRec(String text) {
         Label l = new Label(text);
         l.setWrapText(true);
-        l.setStyle("-fx-font-size: 11px; -fx-text-fill: #e4e4e7;");
+        l.setStyle("-fx-font-size: 11px;");
         recommendationsBox.getChildren().add(l);
     }
 }

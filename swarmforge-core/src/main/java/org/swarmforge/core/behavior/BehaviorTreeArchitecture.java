@@ -47,57 +47,42 @@ public class BehaviorTreeArchitecture implements ReasoningArchitecture {
         // 2. Defense Sequence
         Sequence defense = new Sequence();
         defense.addChild(new Condition((agent, ctx) -> ctx != null && ctx.hasEnemyNearby(agent)));
-        defense.addChild(new Selector() {
-            {
-                addChild(new Sequence() {
-                    {
-                        addChild(new Condition((agent, ctx) -> agent.isSoldier()));
-                        addChild(new Task(Action.ActionType.ATTACK));
-                    }
-                });
-                addChild(new Task(Action.ActionType.FLEE)); // Non-soldiers flee
-            }
-        });
+        Sequence soldierAttack = new Sequence();
+        soldierAttack.addChild(new Condition((agent, ctx) -> agent.isSoldier()));
+        soldierAttack.addChild(new Task(Action.ActionType.ATTACK));
+        Selector defenseChoice = new Selector();
+        defenseChoice.addChild(soldierAttack);
+        defenseChoice.addChild(new Task(Action.ActionType.FLEE));
+        defense.addChild(defenseChoice);
         rootSelector.addChild(defense);
 
         // 3. Foraging Sequence
         Sequence foraging = new Sequence();
         foraging.addChild(new Condition((agent, ctx) -> !agent.isCarryingFood()));
-        foraging.addChild(new Selector() {
-            {
-                // Sub-selector: Found food? Follow trail? Random?
-                addChild(new Sequence() {
-                    {
-                        addChild(new Condition((agent, ctx) -> ctx != null && ctx.hasFoodNearby(agent)));
-                        addChild(new Task(Action.ActionType.FORAGE)); // Pick up
-                    }
-                });
-                addChild(new Sequence() {
-                    {
-                        addChild(new Condition((agent, ctx) -> ctx != null
-                                && ctx.getFoodPheromone(agent.getX(), agent.getY(), agent.getZ()) > 0.1f));
-                        addChild(new Task(Action.ActionType.FOLLOW_TRAIL));
-                    }
-                });
-                addChild(new Task(Action.ActionType.EXPLORE));
-            }
-        });
+        Sequence pickUpFood = new Sequence();
+        pickUpFood.addChild(new Condition((agent, ctx) -> ctx != null && ctx.hasFoodNearby(agent)));
+        pickUpFood.addChild(new Task(Action.ActionType.FORAGE));
+        Sequence followTrailSeq = new Sequence();
+        followTrailSeq.addChild(new Condition((agent, ctx) -> ctx != null
+                && ctx.getFoodPheromone(agent.getX(), agent.getY(), agent.getZ()) > 0.1f));
+        followTrailSeq.addChild(new Task(Action.ActionType.FOLLOW_TRAIL));
+        Selector foragingChoice = new Selector();
+        foragingChoice.addChild(pickUpFood);
+        foragingChoice.addChild(followTrailSeq);
+        foragingChoice.addChild(new Task(Action.ActionType.EXPLORE));
+        foraging.addChild(foragingChoice);
         rootSelector.addChild(foraging);
 
         // 4. Return Home Sequence
         Sequence returnHome = new Sequence();
         returnHome.addChild(new Condition((agent, ctx) -> agent.isCarryingFood()));
-        returnHome.addChild(new Selector() {
-            {
-                addChild(new Sequence() {
-                    {
-                        addChild(new Condition((agent, ctx) -> isNearHome(agent)));
-                        addChild(new Task(Action.ActionType.DEPOSIT_FOOD));
-                    }
-                });
-                addChild(new Task(Action.ActionType.RETURN_HOME));
-            }
-        });
+        Sequence depositSeq = new Sequence();
+        depositSeq.addChild(new Condition((agent, ctx) -> isNearHome(agent)));
+        depositSeq.addChild(new Task(Action.ActionType.DEPOSIT_FOOD));
+        Selector returnChoice = new Selector();
+        returnChoice.addChild(depositSeq);
+        returnChoice.addChild(new Task(Action.ActionType.RETURN_HOME));
+        returnHome.addChild(returnChoice);
         rootSelector.addChild(returnHome);
 
         // Default

@@ -45,7 +45,10 @@ public final class TrackedEntityUpdater {
         pane.lblAiState.textProperty().unbind();
         pane.lblAiState.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.ai_state_none"));
         pane.lblAiState.setTooltip(null);
-        pane.lblAiState.setStyle("-fx-font-size: 11px; -fx-text-fill: #a78bfa;");
+        pane.lblAiState.setStyle("-fx-font-size: 11px;");
+        if (!pane.lblAiState.getStyleClass().contains("accent-title")) {
+            pane.lblAiState.getStyleClass().add("accent-title");
+        }
 
         pane.lblPos3D.textProperty().unbind();
         pane.lblPos3D.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.pos3d_none"));
@@ -55,7 +58,7 @@ public final class TrackedEntityUpdater {
 
         pane.lblChcGestalt.textProperty().unbind();
         pane.lblChcGestalt.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.chc_gestalt_none"));
-        pane.lblChcGestalt.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8;");
+        pane.lblChcGestalt.setStyle("-fx-font-size: 11px;");
 
         pane.btnFollowTps.setDisable(true);
         pane.btnFollowFps.setDisable(true);
@@ -119,7 +122,7 @@ public final class TrackedEntityUpdater {
         aiTooltip.setShowDelay(javafx.util.Duration.millis(80));
         aiTooltip.setStyle("-fx-font-size: 11px;");
         pane.lblAiState.setTooltip(aiTooltip);
-        pane.lblAiState.setStyle("-fx-font-size: 11px; -fx-text-fill: #a78bfa; -fx-cursor: hand; -fx-underline: true;");
+        pane.lblAiState.setStyle("-fx-font-size: 11px; -fx-cursor: hand; -fx-underline: true;");
 
         // 3D Position
         pane.lblPos3D.textProperty().unbind();
@@ -133,7 +136,7 @@ public final class TrackedEntityUpdater {
         // CHC Gestalt
         pane.lblChcGestalt.textProperty().unbind();
         pane.lblChcGestalt.setText(I18nManager.getInstance().get("tracked_ant.chc_gestalt"));
-        pane.lblChcGestalt.setStyle("-fx-font-size: 11px; -fx-text-fill: #4ade80;");
+        pane.lblChcGestalt.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
 
         pane.btnFollowTps.setDisable(false);
         pane.btnFollowFps.setDisable(false);
@@ -195,7 +198,7 @@ public final class TrackedEntityUpdater {
         aiTooltip.setShowDelay(javafx.util.Duration.millis(80));
         aiTooltip.setStyle("-fx-font-size: 11px;");
         pane.lblAiState.setTooltip(aiTooltip);
-        pane.lblAiState.setStyle("-fx-font-size: 11px; -fx-text-fill: #f59e0b; -fx-cursor: hand; -fx-underline: true;");
+        pane.lblAiState.setStyle("-fx-font-size: 11px; -fx-cursor: hand; -fx-underline: true;");
 
         // 3D Position
         pane.lblPos3D.textProperty().unbind();
@@ -208,7 +211,7 @@ public final class TrackedEntityUpdater {
         // Status
         pane.lblChcGestalt.textProperty().unbind();
         pane.lblChcGestalt.setText(predator.isAlive() ? "🟢 Menace Active" : "⚫ Inactif");
-        pane.lblChcGestalt.setStyle(predator.isAlive() ? "-fx-font-size: 11px; -fx-text-fill: #ef4444;" : "-fx-font-size: 11px; -fx-text-fill: #94a3b8;");
+        pane.lblChcGestalt.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
 
         pane.btnFollowTps.setDisable(true);
         pane.btnFollowFps.setDisable(true);
@@ -250,7 +253,7 @@ public final class TrackedEntityUpdater {
         pane.lblAiState.textProperty().unbind();
         pane.lblAiState.setText("Type : " + TrackedIndividualFormatter.formatNodeType(node.type()));
         pane.lblAiState.setTooltip(new Tooltip("Chambre biogène souterraine\nVolume lenticulaire adapté à la régulation microclimatique"));
-        pane.lblAiState.setStyle("-fx-font-size: 11px; -fx-text-fill: #38bdf8;");
+        pane.lblAiState.setStyle("-fx-font-size: 11px;");
 
         pane.lblPos3D.textProperty().unbind();
         pane.lblPos3D.setText(String.format(Locale.US, "Dimensions cavité: Rx=%.1fm, Ry=%.1fm, Rz=%.1fm", node.radiusX(), node.radiusY(), node.radiusZ()));
@@ -260,7 +263,7 @@ public final class TrackedEntityUpdater {
 
         pane.lblChcGestalt.textProperty().unbind();
         pane.lblChcGestalt.setText("🟢 Structure Stable & Intacte");
-        pane.lblChcGestalt.setStyle("-fx-font-size: 11px; -fx-text-fill: #22c55e;");
+        pane.lblChcGestalt.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
 
         pane.btnFollowTps.setDisable(true);
         pane.btnFollowFps.setDisable(true);

@@ -42,7 +42,7 @@ public final class EventLogExportHelper {
      */
     public static void exportEvents(Window window, Node parentNode, String scenarioName, List<SimulationEvent> events) {
         FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Export Event Log");
+        fileChooser.setTitle(org.swarmforge.client.util.I18nManager.getInstance().get("eventlog.export.title"));
         String sanitizedScenario = (scenarioName != null && !scenarioName.isBlank())
                 ? scenarioName.trim().toLowerCase().replaceAll("[^a-z0-9_-]", "_").replaceAll("_+", "_")
                 : "swarmforge";

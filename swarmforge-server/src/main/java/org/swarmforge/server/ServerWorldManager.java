@@ -88,13 +88,10 @@ public class ServerWorldManager {
             species = SpeciesRegistry.getInstance().getSpecies("lasius-niger");
         }
 
-        Colony colony = new Colony(species, centerX, centerY, 50);
-        colony.addIndividual(colony.createQueen());
-        for (int i = 0; i < 50; i++) {
-            Individual worker = colony.createWorker();
-            worker.setPosition(centerX, centerY, groundLevel - 2);
-            colony.addIndividual(worker);
-        }
+        Colony colony = new Colony(species, centerX, centerY, terrarium.getSurfaceElevation(centerX, centerY));
+        colony.setTerrarium(terrarium);
+        colony.createQueens(1);
+        colony.createWorkers(50);
         simulation.addColony(colony);
 
         if (server.isDatabaseConnected()) {
@@ -132,24 +129,7 @@ public class ServerWorldManager {
         simulation.reset(0);
         simulation.setMasterSeed(scenario.getMasterSeed());
 
-        TerrainGenerator terrainGen = new TerrainGenerator();
-        int groundLevel = terrarium.getDepth() - 10;
-        float roughness = 8f;
-        float scale = 0.03f;
-
-        String biome = scenario.getBiomeName() != null ? scenario.getBiomeName().toUpperCase() : "TEMPERATE";
-        if (biome.contains("DESERT") || biome.contains("STEPPE") || biome.contains("ARID")) {
-            roughness = 4f;
-            scale = 0.02f;
-        } else if (biome.contains("ALPINE") || biome.contains("MOUNTAIN") || biome.contains("HILLS") || biome.contains("TAIGA")) {
-            roughness = 14f;
-            scale = 0.05f;
-        } else if (biome.contains("WETLAND") || biome.contains("SAVANNA")) {
-            roughness = 3f;
-            scale = 0.01f;
-        }
-
-        terrainGen.generate(terrarium, groundLevel, roughness, scale);
+        int groundLevel = generateBiomeTerrain(terrarium, scenario.getBiomeName());
 
         if (simulation.getWeather() != null) {
             simulation.getWeather().setTemperature(scenario.getInitialTemperature());
@@ -168,20 +148,11 @@ public class ServerWorldManager {
             NestGenerator nestGen = new NestGenerator(terrarium);
             nestGen.generate(posX, posY, groundLevel - 5, NestGenerator.NestType.MATURE, 1.0f);
 
-            Colony colony = new Colony(species, posX, posY, groundLevel - 5);
-            for (int q = 0; q < colSetup.queenCount(); q++) {
-                colony.addIndividual(colony.createQueen());
-            }
-            for (int w = 0; w < colSetup.workerCount(); w++) {
-                Individual worker = colony.createWorker();
-                worker.setPosition(posX, posY, groundLevel - 2);
-                colony.addIndividual(worker);
-            }
-            for (int s = 0; s < colSetup.soldierCount(); s++) {
-                Individual soldier = colony.createSoldier();
-                soldier.setPosition(posX, posY, groundLevel - 2);
-                colony.addIndividual(soldier);
-            }
+            Colony colony = new Colony(species, posX, posY, terrarium.getSurfaceElevation(posX, posY));
+            colony.setTerrarium(terrarium);
+            if (colSetup.queenCount() > 0) colony.createQueens(colSetup.queenCount());
+            if (colSetup.workerCount() > 0) colony.createWorkers(colSetup.workerCount());
+            if (colSetup.soldierCount() > 0) colony.createSoldiers(colSetup.soldierCount());
 
             simulation.addColony(colony);
         }
@@ -210,19 +181,16 @@ public class ServerWorldManager {
         int rivalX = terrarium.getWidth() - 30;
         int rivalY = terrarium.getHeight() - 30;
         int groundLevel = terrarium.getDepth() - 10;
-        Colony rivalColony = new Colony(SpeciesRegistry.getInstance().getSpecies("atta-cephalotes"), rivalX, rivalY, groundLevel - 5);
-        rivalColony.addIndividual(rivalColony.createQueen());
-        for (int i = 0; i < 30; i++) {
-            Individual worker = rivalColony.createWorker();
-            worker.setPosition(rivalX, rivalY, groundLevel - 2);
-            rivalColony.addIndividual(worker);
-        }
+        Colony rivalColony = new Colony(SpeciesRegistry.getInstance().getSpecies("atta-cephalotes"), rivalX, rivalY, terrarium.getSurfaceElevation(rivalX, rivalY));
+        rivalColony.setTerrarium(terrarium);
+        rivalColony.createQueens(1);
+        rivalColony.createWorkers(30);
         Simulation simulation = server.getSimulation();
         if (simulation != null) {
             simulation.addColony(rivalColony);
         }
 
-        Random rand = new Random();
+        Random rand = new Random(1337L);
         for (int i = 0; i < 20; i++) {
             float fx = rand.nextFloat() * terrarium.getWidth();
             float fy = rand.nextFloat() * terrarium.getHeight();
@@ -333,5 +301,32 @@ public class ServerWorldManager {
             LOG.error("Failed to load world: {}", e.getMessage(), e);
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * Generates procedural terrain topography matching the requested biome profile.
+     *
+     * @param terrarium Target 3D terrarium grid
+     * @param biomeName Biome identifier (e.g. DESERT, ALPINE, WETLAND, TEMPERATE)
+     */
+    public static int generateBiomeTerrain(Terrarium terrarium, String biomeName) {
+        if (terrarium == null) return 0;
+        TerrainGenerator terrainGen = new TerrainGenerator();
+        int groundLevel = terrarium.getDepth() - 10;
+        float roughness = 8f;
+        float scale = 0.03f;
+        String biome = biomeName != null ? biomeName.toUpperCase() : "TEMPERATE";
+        if (biome.contains("DESERT") || biome.contains("STEPPE") || biome.contains("ARID")) {
+            roughness = 4f;
+            scale = 0.02f;
+        } else if (biome.contains("ALPINE") || biome.contains("MOUNTAIN") || biome.contains("HILLS") || biome.contains("TAIGA")) {
+            roughness = 14f;
+            scale = 0.05f;
+        } else if (biome.contains("WETLAND") || biome.contains("SAVANNA")) {
+            roughness = 3f;
+            scale = 0.01f;
+        }
+        terrainGen.generate(terrarium, groundLevel, roughness, scale);
+        return groundLevel;
     }
 }

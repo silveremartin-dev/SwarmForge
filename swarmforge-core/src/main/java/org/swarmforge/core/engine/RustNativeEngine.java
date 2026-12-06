@@ -107,6 +107,8 @@ public class RustNativeEngine implements SimulationEngine {
 
             List<Path> candidatePaths = new ArrayList<>(List.of(
                     Path.of(libFileName),
+                    Path.of("native", "swarmforge-core-rust", "target", "release", libFileName),
+                    Path.of("..", "native", "swarmforge-core-rust", "target", "release", libFileName),
                     Path.of("target", "release", libFileName),
                     Path.of("crates", "swarmforge-core-rust", "target", "release", libFileName),
                     Path.of("crates", "swarmforge-core-rust", "target", "x86_64-pc-windows-msvc", "release", libFileName),

@@ -273,7 +273,7 @@ public class TrackedIndividualPane extends VBox {
         txtAntId = new TextField();
         txtAntId.promptTextProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.prompt"));
         txtAntId.tooltipProperty().bind(I18nManager.getInstance().createTooltipBinding("tracked_ant.prompt.tt"));
-        txtAntId.setStyle("-fx-background-color: #1e293b; -fx-text-fill: white; -fx-border-color: #334155; -fx-border-radius: 4; -fx-background-radius: 4; -fx-font-size: 11px;");
+        txtAntId.setStyle("-fx-font-size: 11px;");
         HBox.setHgrow(txtAntId, Priority.ALWAYS);
         txtAntId.setOnAction(e -> triggerSearch());
 
@@ -315,7 +315,7 @@ public class TrackedIndividualPane extends VBox {
             lblPos3D.setStyle("-fx-font-size: 11px; -fx-text-fill: #cbd5e1;");
             lblHeadingCargo.setStyle("-fx-font-size: 11px; -fx-text-fill: #cbd5e1;");
             lblChcGestalt.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8;");
-            txtAntId.setStyle("-fx-background-color: #1e293b; -fx-text-fill: white; -fx-border-color: #334155; -fx-border-radius: 4; -fx-background-radius: 4; -fx-font-size: 11px;");
+            txtAntId.setStyle("-fx-font-size: 11px;");
         } else {
             setStyle("-fx-background-color: rgba(255, 255, 255, 0.96); " +
                     "-fx-border-color: #0284c7; -fx-border-width: 1.5; " +

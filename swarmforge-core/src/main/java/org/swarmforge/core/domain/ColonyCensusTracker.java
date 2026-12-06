@@ -22,47 +22,89 @@ public class ColonyCensusTracker implements Serializable {
 
     public static int countByCaste(List<Individual> individuals, Individual.Caste caste) {
         if (individuals == null || caste == null) return 0;
-        return (int) individuals.stream()
-                .filter(i -> i.isAlive() && i.getCaste() == caste)
-                .count();
+        int count = 0;
+        synchronized (individuals) {
+            for (int i = 0, n = individuals.size(); i < n; i++) {
+                Individual ind = individuals.get(i);
+                if (ind != null && ind.isAlive() && ind.getCaste() == caste) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     public static float getAverageAgeByCaste(List<Individual> individuals, Individual.Caste caste) {
         if (individuals == null || caste == null) return 0f;
-        List<Individual> casteInds = individuals.stream()
-                .filter(i -> i.isAlive() && i.getCaste() == caste)
-                .toList();
-        if (casteInds.isEmpty()) return 0f;
-        double sum = casteInds.stream().mapToDouble(Individual::getAge).sum();
-        return (float) (sum / casteInds.size());
+        int count = 0;
+        double sum = 0.0;
+        synchronized (individuals) {
+            for (int i = 0, n = individuals.size(); i < n; i++) {
+                Individual ind = individuals.get(i);
+                if (ind != null && ind.isAlive() && ind.getCaste() == caste) {
+                    sum += ind.getAge();
+                    count++;
+                }
+            }
+        }
+        return count == 0 ? 0f : (float) (sum / count);
     }
 
     public static int getBroodCountByStage(List<Individual> individuals, Individual.LifeStage stage) {
         if (individuals == null || stage == null) return 0;
-        return (int) individuals.stream()
-                .filter(i -> i.isAlive() && i.getLifeStage() == stage)
-                .count();
+        int count = 0;
+        synchronized (individuals) {
+            for (int i = 0, n = individuals.size(); i < n; i++) {
+                Individual ind = individuals.get(i);
+                if (ind != null && ind.isAlive() && ind.getLifeStage() == stage) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     public static void recordDetailedSnapshot(Colony colony, ColonyStatistics statistics,
                                              long currentTick, float nestTemp, float nestCo2, float nestO2) {
         if (colony == null || statistics == null) return;
 
-        Map<Individual.Caste, Integer> casteMap = new HashMap<>();
-        Map<Individual.Caste, Float> ageMap = new HashMap<>();
-        for (Individual.Caste c : Individual.Caste.values()) {
-            int count = colony.countByCaste(c);
-            casteMap.put(c, count);
-            if (count > 0) {
-                ageMap.put(c, colony.getAverageAgeByCaste(c));
-            } else {
-                ageMap.put(c, 0f);
+        Individual.Caste[] castes = Individual.Caste.values();
+        Individual.LifeStage[] stages = Individual.LifeStage.values();
+        int[] casteCounts = new int[castes.length];
+        double[] casteAgeSums = new double[castes.length];
+        int[] stageCounts = new int[stages.length];
+
+        List<Individual> individuals = colony.getIndividuals();
+        if (individuals != null) {
+            synchronized (individuals) {
+                for (int i = 0, n = individuals.size(); i < n; i++) {
+                    Individual ind = individuals.get(i);
+                    if (ind == null || !ind.isAlive()) continue;
+                    Individual.Caste c = ind.getCaste();
+                    if (c != null) {
+                        int idx = c.ordinal();
+                        casteCounts[idx]++;
+                        casteAgeSums[idx] += ind.getAge();
+                    }
+                    Individual.LifeStage s = ind.getLifeStage();
+                    if (s != null) {
+                        stageCounts[s.ordinal()]++;
+                    }
+                }
             }
         }
 
-        Map<Individual.LifeStage, Integer> broodMap = new HashMap<>();
-        for (Individual.LifeStage s : Individual.LifeStage.values()) {
-            broodMap.put(s, colony.getBroodCountByStage(s));
+        Map<Individual.Caste, Integer> casteMap = new HashMap<>(castes.length * 2);
+        Map<Individual.Caste, Float> ageMap = new HashMap<>(castes.length * 2);
+        for (int i = 0; i < castes.length; i++) {
+            int count = casteCounts[i];
+            casteMap.put(castes[i], count);
+            ageMap.put(castes[i], count > 0 ? (float) (casteAgeSums[i] / count) : 0f);
+        }
+
+        Map<Individual.LifeStage, Integer> broodMap = new HashMap<>(stages.length * 2);
+        for (int i = 0; i < stages.length; i++) {
+            broodMap.put(stages[i], stageCounts[i]);
         }
 
         int chamberCount = (colony.getNest() != null && colony.getNest().getChambers() != null)

@@ -242,7 +242,9 @@ public final class IndividualActionAndPhysiologyHelper {
 
     static void tick(Individual self, float deltaSeconds) {
         if (!self.isAlive()) {
-            self.lotsTrait.decompositionAgeSeconds += deltaSeconds;
+            if (self.hasLotsTrait()) {
+                self.lotsTrait.decompositionAgeSeconds += deltaSeconds;
+            }
             return;
         }
         self.advanceAge(deltaSeconds);
@@ -321,25 +323,31 @@ public final class IndividualActionAndPhysiologyHelper {
             self.setOctopamine(self.getOctopamine() + (0.5f - self.getOctopamine()) * Math.min(1.0f, 0.05f * deltaSeconds));
         }
 
-        if (self.getChemicalDefenseTrait().isChemotacticallyBlind()) {
-            self.getChemicalDefenseTrait().decrementBlindnessTicks();
-        }
-        self.getChemicalDefenseTrait().refillFormicAcid(0.1f * deltaSeconds);
-
-        self.getCircadianTrait().advancePhase((float) ((2.0 * Math.PI / 86400.0) * deltaSeconds));
-        if (self.getCircadianTrait().isPolyphasicSleeping()) {
-            self.setEnergy(Math.min(self.getMaxEnergy(), self.getEnergy() + 2.0f * deltaSeconds));
-            self.setFatigue(Math.max(0.0f, self.getFatigue() - 4.0f * deltaSeconds));
+        if (self.hasChemicalDefenseTrait()) {
+            if (self.getChemicalDefenseTrait().isChemotacticallyBlind()) {
+                self.getChemicalDefenseTrait().decrementBlindnessTicks();
+            }
+            self.getChemicalDefenseTrait().refillFormicAcid(0.1f * deltaSeconds);
         }
 
-        if (self.lotsTrait.shiveringThermogenesis) {
-            self.consumeEnergy(0.3f * deltaSeconds);
-            self.lotsTrait.thoraxTemperatureC = Math.min(40.0f, self.lotsTrait.thoraxTemperatureC + 2.5f * deltaSeconds);
-        } else if (self.lotsTrait.wingFanning) {
-            self.consumeEnergy(0.15f * deltaSeconds);
-            self.lotsTrait.thoraxTemperatureC = Math.max(18.0f, self.lotsTrait.thoraxTemperatureC - 3.0f * deltaSeconds);
-        } else {
-            self.lotsTrait.thoraxTemperatureC += (25.0f - self.lotsTrait.thoraxTemperatureC) * 0.05f * deltaSeconds;
+        if (self.hasCircadianTrait()) {
+            self.getCircadianTrait().advancePhase((float) ((2.0 * Math.PI / 86400.0) * deltaSeconds));
+            if (self.getCircadianTrait().isPolyphasicSleeping()) {
+                self.setEnergy(Math.min(self.getMaxEnergy(), self.getEnergy() + 2.0f * deltaSeconds));
+                self.setFatigue(Math.max(0.0f, self.getFatigue() - 4.0f * deltaSeconds));
+            }
+        }
+
+        if (self.hasLotsTrait()) {
+            if (self.lotsTrait.shiveringThermogenesis) {
+                self.consumeEnergy(0.3f * deltaSeconds);
+                self.lotsTrait.thoraxTemperatureC = Math.min(40.0f, self.lotsTrait.thoraxTemperatureC + 2.5f * deltaSeconds);
+            } else if (self.lotsTrait.wingFanning) {
+                self.consumeEnergy(0.15f * deltaSeconds);
+                self.lotsTrait.thoraxTemperatureC = Math.max(18.0f, self.lotsTrait.thoraxTemperatureC - 3.0f * deltaSeconds);
+            } else {
+                self.lotsTrait.thoraxTemperatureC += (25.0f - self.lotsTrait.thoraxTemperatureC) * 0.05f * deltaSeconds;
+            }
         }
     }
 
@@ -357,7 +365,7 @@ public final class IndividualActionAndPhysiologyHelper {
 
     static boolean takeDamage(Individual self, float amount, String cause) {
         if (!self.isAlive()) return false;
-        float effectiveDamage = self.lotsTrait.phragmoticShieldActive ? amount * 0.20f : amount;
+        float effectiveDamage = (self.hasLotsTrait() && self.lotsTrait.phragmoticShieldActive) ? amount * 0.20f : amount;
         self.setHealthDirect(self.getHealth() - effectiveDamage);
         if (self.getHealth() <= 0) {
             self.setHealthDirect(0);

@@ -41,7 +41,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     private State currentState = State.IDLE;
-    private final Map<State, StateHandler> stateHandlers = new HashMap<>();
+    private static final Map<State, StateHandler> STATIC_HANDLERS = createStaticHandlers();
 
     private int stateTimeoutTicks = 200;
 
@@ -51,24 +51,27 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     public FSMArchitecture() {
-        initializeDefaultHandlers();
+        // Handlers are shared statically across all agents to avoid per-entity HashMap allocation
     }
 
-    private void initializeDefaultHandlers() {
-        stateHandlers.put(State.IDLE, this::handleIdle);
-        stateHandlers.put(State.EXPLORING, this::handleExploring);
-        stateHandlers.put(State.FORAGING, this::handleForaging);
-        stateHandlers.put(State.RETURNING_HOME, this::handleReturningHome);
-        stateHandlers.put(State.DEPOSITING, this::handleDepositing);
-        stateHandlers.put(State.ATTACKING, this::handleAttacking);
-        stateHandlers.put(State.FLEEING, this::handleFleeing);
-        stateHandlers.put(State.RESTING, this::handleResting);
-        stateHandlers.put(State.WAGGLE_DANCING, this::handleWaggleDancing);
-        stateHandlers.put(State.BIOSTRUCTURE_LOCKED, this::handleBiostructureLocked);
-        stateHandlers.put(State.NECROPHORE_TRANSPORT, this::handleNecrophoreTransport);
-        stateHandlers.put(State.THERMOREGULATING, this::handleThermoregulating);
-        stateHandlers.put(State.LARVAL_TROPHALLAXIS, this::handleLarvalTrophallaxis);
-        stateHandlers.put(State.TANDEM_RUNNING, this::handleTandemRunning);
+    private static Map<State, StateHandler> createStaticHandlers() {
+        Map<State, StateHandler> map = new java.util.EnumMap<>(State.class);
+        map.put(State.IDLE, (a, c, f) -> f.handleIdle(a, c, f));
+        map.put(State.EXPLORING, (a, c, f) -> f.handleExploring(a, c, f));
+        map.put(State.FORAGING, (a, c, f) -> f.handleForaging(a, c, f));
+        map.put(State.RETURNING_HOME, (a, c, f) -> f.handleReturningHome(a, c, f));
+        map.put(State.DEPOSITING, (a, c, f) -> f.handleDepositing(a, c, f));
+        map.put(State.ATTACKING, (a, c, f) -> f.handleAttacking(a, c, f));
+        map.put(State.FLEEING, (a, c, f) -> f.handleFleeing(a, c, f));
+        map.put(State.NURSING, (a, c, f) -> f.handleNursing(a, c, f));
+        map.put(State.RESTING, (a, c, f) -> f.handleResting(a, c, f));
+        map.put(State.WAGGLE_DANCING, (a, c, f) -> f.handleWaggleDancing(a, c, f));
+        map.put(State.BIOSTRUCTURE_LOCKED, (a, c, f) -> f.handleBiostructureLocked(a, c, f));
+        map.put(State.NECROPHORE_TRANSPORT, (a, c, f) -> f.handleNecrophoreTransport(a, c, f));
+        map.put(State.THERMOREGULATING, (a, c, f) -> f.handleThermoregulating(a, c, f));
+        map.put(State.LARVAL_TROPHALLAXIS, (a, c, f) -> f.handleLarvalTrophallaxis(a, c, f));
+        map.put(State.TANDEM_RUNNING, (a, c, f) -> f.handleTandemRunning(a, c, f));
+        return map;
     }
 
     @Override
@@ -95,7 +98,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
             return Action.abortAndReturn();
         }
 
-        StateHandler handler = stateHandlers.get(currentState);
+        StateHandler handler = STATIC_HANDLERS.get(currentState);
         if (handler != null) {
             return handler.handle(agent, context, this);
         }
@@ -133,28 +136,60 @@ public class FSMArchitecture implements ReasoningArchitecture {
         return currentState;
     }
 
-    private long context() {
-        return System.currentTimeMillis(); // Placeholder - should use simulation tick
-    }
-
     // === State Handlers ===
 
     private Action handleIdle(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        // Check hunger
-        if (agent.getEnergyLevel() < 0.3f) {
-            transitionTo(State.FORAGING);
-            return Action.forage();
-        }
-
-        // Check fatigue
-        if (agent.getEnergyLevel() < 0.1f) {
+        // Queens and drones remain inside the nest
+        if (agent.isQueen() || agent.isDrone()) {
+            if (!isNearHome(agent)) {
+                transitionTo(State.RETURNING_HOME);
+                return Action.returnHome();
+            }
             transitionTo(State.RESTING);
             return Action.rest();
         }
 
-        // Default: start exploring
+        // Nurses stay inside the nest tending brood
+        if (agent.isNurse() || (agent instanceof Individual ind && ind.getJob() == Individual.Job.NURSE)) {
+            if (!isNearHome(agent)) {
+                transitionTo(State.RETURNING_HOME);
+                return Action.returnHome();
+            }
+            transitionTo(State.NURSING);
+            return handleNursing(agent, ctx, fsm);
+        }
+
+        // Check severe fatigue first
+        if (agent.getEnergyLevel() < 0.15f) {
+            transitionTo(State.RESTING);
+            return Action.rest();
+        }
+
+        // Check hunger
+        if (agent.getEnergyLevel() < 0.35f) {
+            transitionTo(State.FORAGING);
+            return Action.forage();
+        }
+
+        // Default: start exploring / patrolling
         transitionTo(State.EXPLORING);
         return randomMove(agent);
+    }
+
+    private Action handleNursing(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
+        if (!isNearHome(agent)) {
+            transitionTo(State.RETURNING_HOME);
+            return Action.returnHome();
+        }
+        if (agent.getEnergyLevel() < 0.25f) {
+            transitionTo(State.RESTING);
+            return Action.rest();
+        }
+        if (agent instanceof Individual ind && ind.getSocialCropAmount() > 0.1f) {
+            transitionTo(State.LARVAL_TROPHALLAXIS);
+            return handleLarvalTrophallaxis(agent, ctx, fsm);
+        }
+        return Action.rest();
     }
 
     private Action handleExploring(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
@@ -204,11 +239,11 @@ public class FSMArchitecture implements ReasoningArchitecture {
                 // If close enough, pick it up
                 float dx = foodPos[0] - agent.getX();
                 float dy = foodPos[1] - agent.getY();
-                if (dx * dx + dy * dy < 1.0f) {
-                    // Pick up food
+                if (dx * dx + dy * dy < 2.25f) {
+                    // Pick up food by passing the FoodSource target to IndividualActionExecutor
                     org.swarmforge.core.domain.FoodSource food = ctx.getNearestFood(agent, types);
                     if (food != null) {
-                        return Action.forage();
+                        return new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f, food);
                     }
                 }
                 // Move towards food
@@ -232,11 +267,6 @@ public class FSMArchitecture implements ReasoningArchitecture {
             }
             transitionTo(State.RESTING);
             return Action.rest();
-        }
-
-        if (agent.isAtNest()) {
-            transitionTo(State.DEPOSITING);
-            return new Action(Action.ActionType.DEPOSIT_FOOD, 0, 0, 0, 1.0f, null);
         }
 
         if (agent instanceof Individual ind) {

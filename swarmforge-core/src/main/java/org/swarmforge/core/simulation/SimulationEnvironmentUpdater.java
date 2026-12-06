@@ -41,8 +41,17 @@ public class SimulationEnvironmentUpdater {
         Terrarium terrarium = simulation.getTerrarium();
         float simulationStepSeconds = simulation.getSimulationStepSeconds();
 
+        if (simulation.getPheromoneClimateSystem() != null) {
+            simulation.getPheromoneClimateSystem().tick();
+        }
         if (pheromoneGrid != null) {
             pheromoneGrid.tick();
+        }
+        if (simulation.getNestMicroclimateSystem() != null) {
+            simulation.getNestMicroclimateSystem().tick();
+        }
+        if (simulation.getSoilStructureSystem() != null) {
+            simulation.getSoilStructureSystem().tick();
         }
         if (pathfinder != null) {
             pathfinder.tick();
@@ -71,9 +80,11 @@ public class SimulationEnvironmentUpdater {
         }
 
         if (currentTick % 10 == 0 && simulation.getWaterGrid() != null) {
-            List<TunnelNetwork> tunnels = simulation.getColonies().stream()
-                    .map(Colony::getTunnelNetwork)
-                    .toList();
+            List<Colony> colonies = simulation.getColonies();
+            List<TunnelNetwork> tunnels = new java.util.ArrayList<>(colonies.size());
+            for (int i = 0, n = colonies.size(); i < n; i++) {
+                tunnels.add(colonies.get(i).getTunnelNetwork());
+            }
 
             WeatherSystem weather = simulation.getWeather();
             if (weather != null && weather.isRaining()) {
@@ -142,18 +153,24 @@ public class SimulationEnvironmentUpdater {
         Colony colony = new Colony(species, x, y, surfaceZ);
         if (terrarium != null) {
             colony.setTerrarium(terrarium);
+            colony.setMapBounds(terrarium.getWidth(), terrarium.getHeight());
         }
         if (simulation.getRandom() != null) {
             colony.setRandom(new java.util.Random(simulation.getRandom().nextLong()));
+        }
+        // Build and carve the subterranean nest BEFORE spawning any individuals so chambers exist and are passable
+        int targetPopulation = Math.max(1, queens + workers + soldiers + brood);
+        if (colony.getTunnelNetwork() != null) {
+            colony.getTunnelNetwork().rebuildForArchitecture(
+                    x, y, surfaceZ,
+                    species != null ? species.getNestType() : "BURROW_UNDERGROUND",
+                    colony, targetPopulation);
         }
         if (queens > 0) colony.createQueens(queens);
         if (workers > 0) colony.createWorkers(workers);
         if (soldiers > 0) colony.createSoldiers(soldiers);
         if (brood > 0) colony.createBrood(brood);
         colony.bootstrapDefaultResources();
-        if (colony.getTunnelNetwork() != null) {
-            colony.getTunnelNetwork().rebuildForArchitecture(x, y, surfaceZ, species != null ? species.getNestType() : "BURROW_UNDERGROUND", colony);
-        }
         simulation.addColony(colony);
         return colony;
     }
@@ -163,7 +180,10 @@ public class SimulationEnvironmentUpdater {
         if (terrarium == null) return;
         int width = terrarium.getWidth();
         int height = terrarium.getHeight();
-        int totalPopulation = simulation.getColonies().stream().mapToInt(Colony::getPopulation).sum();
+        int totalPopulation = 0;
+        for (Colony c : simulation.getColonies()) {
+            totalPopulation += c.getPopulation();
+        }
         int foodClusters = Math.max(8, totalPopulation / 20);
 
         var vegetationSystem = simulation.getVegetationSystem();
@@ -185,18 +205,23 @@ public class SimulationEnvironmentUpdater {
             for (int i = 0; i < foodClusters; i++) {
                 float fx = 5.0f + rng.nextFloat() * Math.max(1.0f, width - 10.0f);
                 float fy = 5.0f + rng.nextFloat() * Math.max(1.0f, height - 10.0f);
+                float fz = terrarium.getSurfaceElevation(fx, fy);
                 org.swarmforge.core.domain.ResourceType rType = types[i % types.length];
                 float qty = 300.0f + rng.nextFloat() * 700.0f;
-                simulation.addFoodSource(new org.swarmforge.core.domain.FoodSource(fx, fy, 0.0f, qty, rType));
+                simulation.addFoodSource(new org.swarmforge.core.domain.FoodSource(fx, fy, fz, qty, rType));
             }
         }
 
         var predatorManager = simulation.getPredatorManager();
         if (predatorManager != null && predatorManager.getPredatorCount() == 0) {
-            predatorManager.spawnPredator(org.swarmforge.core.domain.PredatorType.CATERPILLAR, width * 0.35f, height * 0.35f, 0.0f);
-            predatorManager.spawnPredator(org.swarmforge.core.domain.PredatorType.BEETLE, width * 0.65f, height * 0.40f, 0.0f);
-            predatorManager.spawnPredator(org.swarmforge.core.domain.PredatorType.SPIDER, width * 0.50f, height * 0.70f, 0.0f);
-            predatorManager.spawnPredator(org.swarmforge.core.domain.PredatorType.LADYBUG_LARVA, width * 0.25f, height * 0.60f, 0.0f);
+            float p1x = width * 0.35f, p1y = height * 0.35f;
+            float p2x = width * 0.65f, p2y = height * 0.40f;
+            float p3x = width * 0.50f, p3y = height * 0.70f;
+            float p4x = width * 0.25f, p4y = height * 0.60f;
+            predatorManager.spawnPredator(org.swarmforge.core.domain.PredatorType.CATERPILLAR, p1x, p1y, terrarium.getSurfaceElevation(p1x, p1y));
+            predatorManager.spawnPredator(org.swarmforge.core.domain.PredatorType.BEETLE, p2x, p2y, terrarium.getSurfaceElevation(p2x, p2y));
+            predatorManager.spawnPredator(org.swarmforge.core.domain.PredatorType.SPIDER, p3x, p3y, terrarium.getSurfaceElevation(p3x, p3y));
+            predatorManager.spawnPredator(org.swarmforge.core.domain.PredatorType.LADYBUG_LARVA, p4x, p4y, terrarium.getSurfaceElevation(p4x, p4y));
         }
     }
 }

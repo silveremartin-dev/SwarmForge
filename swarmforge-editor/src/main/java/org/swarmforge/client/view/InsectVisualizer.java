@@ -39,6 +39,8 @@ public class InsectVisualizer {
     private final AssetManager assetManager;
     private final Map<Individual.Caste, Mesh> meshCache = new EnumMap<>(Individual.Caste.class);
     private final Map<Individual.Caste, Material> matCache = new EnumMap<>(Individual.Caste.class);
+    private final Map<Individual.LifeStage, Mesh> immatureMeshCache = new EnumMap<>(Individual.LifeStage.class);
+    private final Map<Individual.LifeStage, Material> immatureMatCache = new EnumMap<>(Individual.LifeStage.class);
     private float visualScaleMultiplier = 1.0f;
 
     public void setVisualScaleMultiplier(float visualScaleMultiplier) {
@@ -92,8 +94,17 @@ public class InsectVisualizer {
     }
 
     public Geometry createImmatureGeometry(Individual.LifeStage stage) {
-        if (stage == Individual.LifeStage.EGG) {
-            // EGG: Baked oblong ellipsoid so uniform setLocalScale() preserves proportions
+        Individual.LifeStage key = (stage == Individual.LifeStage.EGG || stage == Individual.LifeStage.LARVA)
+                ? stage : Individual.LifeStage.PUPA;
+        Mesh cachedMesh = immatureMeshCache.get(key);
+        Material cachedMat = immatureMatCache.get(key);
+        if (cachedMesh != null && cachedMat != null) {
+            Geometry geom = new Geometry("Immature_" + key.name(), cachedMesh);
+            geom.setMaterial(cachedMat);
+            return geom;
+        }
+
+        if (key == Individual.LifeStage.EGG) {
             List<Vector3f> pos = new ArrayList<>();
             List<Vector3f> norm = new ArrayList<>();
             List<Integer> idx = new ArrayList<>();
@@ -103,23 +114,23 @@ public class InsectVisualizer {
             mesh.setBuffer(Type.Normal, 3, BufferUtils.createFloatBuffer(norm.toArray(new Vector3f[0])));
             mesh.setBuffer(Type.Index, 1, BufferUtils.createIntBuffer(idx.stream().mapToInt(i -> i).toArray()));
             mesh.updateBound();
-            Geometry geom = new Geometry("Immature_EGG", mesh);
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
             mat.setColor("Diffuse", new ColorRGBA(0.96f, 0.96f, 0.90f, 0.88f));
             mat.setColor("Ambient", new ColorRGBA(0.85f, 0.85f, 0.78f, 0.90f));
             mat.setColor("Specular", new ColorRGBA(0.60f, 0.60f, 0.60f, 1.0f));
             mat.setFloat("Shininess", 48.0f);
+            immatureMeshCache.put(key, mesh);
+            immatureMatCache.put(key, mat);
+            Geometry geom = new Geometry("Immature_EGG", mesh);
             geom.setMaterial(mat);
             return geom;
-        } else if (stage == Individual.LifeStage.LARVA) {
-            // LARVA: Segmented curved C-shaped translucent grub with distinct head capsule
+        } else if (key == Individual.LifeStage.LARVA) {
             List<Vector3f> pos = new ArrayList<>();
             List<Vector3f> norm = new ArrayList<>();
             List<Integer> idx = new ArrayList<>();
             int offset = 0;
 
-            // Curved body arc made of 5 articulated segmented spheres
             int segments = 5;
             for (int s = 0; s < segments; s++) {
                 float t = s / (float) (segments - 1);
@@ -129,8 +140,7 @@ public class InsectVisualizer {
                 float radius = 0.08f + FastMath.sin(t * FastMath.PI) * 0.06f;
                 offset = addEllipsoid(pos, norm, idx, offset, new Vector3f(0, ry, rx), radius, radius, radius, 8, 8);
             }
-            // Larval head capsule
-            offset = addEllipsoid(pos, norm, idx, offset, new Vector3f(0, 0.08f, 0.12f), 0.06f, 0.06f, 0.06f, 8, 8);
+            addEllipsoid(pos, norm, idx, offset, new Vector3f(0, 0.08f, 0.12f), 0.06f, 0.06f, 0.06f, 8, 8);
 
             Mesh mesh = new Mesh();
             mesh.setBuffer(Type.Position, 3, BufferUtils.createFloatBuffer(pos.toArray(new Vector3f[0])));
@@ -138,17 +148,18 @@ public class InsectVisualizer {
             mesh.setBuffer(Type.Index, 1, BufferUtils.createIntBuffer(idx.stream().mapToInt(i -> i).toArray()));
             mesh.updateBound();
 
-            Geometry geom = new Geometry("Immature_LARVA", mesh);
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
             mat.setColor("Diffuse", new ColorRGBA(0.92f, 0.90f, 0.78f, 0.92f));
             mat.setColor("Ambient", new ColorRGBA(0.80f, 0.78f, 0.65f, 0.92f));
             mat.setColor("Specular", new ColorRGBA(0.40f, 0.40f, 0.35f, 1.0f));
             mat.setFloat("Shininess", 24.0f);
+            immatureMeshCache.put(key, mesh);
+            immatureMatCache.put(key, mat);
+            Geometry geom = new Geometry("Immature_LARVA", mesh);
             geom.setMaterial(mat);
             return geom;
         } else {
-            // PUPA: Baked silk cocoon ellipsoid so uniform setLocalScale() preserves proportions
             List<Vector3f> pos = new ArrayList<>();
             List<Vector3f> norm = new ArrayList<>();
             List<Integer> idx = new ArrayList<>();
@@ -158,13 +169,15 @@ public class InsectVisualizer {
             mesh.setBuffer(Type.Normal, 3, BufferUtils.createFloatBuffer(norm.toArray(new Vector3f[0])));
             mesh.setBuffer(Type.Index, 1, BufferUtils.createIntBuffer(idx.stream().mapToInt(i -> i).toArray()));
             mesh.updateBound();
-            Geometry geom = new Geometry("Immature_PUPA", mesh);
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
             mat.setColor("Diffuse", new ColorRGBA(0.86f, 0.78f, 0.58f, 1.0f));
             mat.setColor("Ambient", new ColorRGBA(0.70f, 0.62f, 0.44f, 1.0f));
             mat.setColor("Specular", new ColorRGBA(0.35f, 0.35f, 0.30f, 1.0f));
             mat.setFloat("Shininess", 16.0f);
+            immatureMeshCache.put(key, mesh);
+            immatureMatCache.put(key, mat);
+            Geometry geom = new Geometry("Immature_PUPA", mesh);
             geom.setMaterial(mat);
             return geom;
         }

@@ -60,30 +60,7 @@ public class AiSystem extends IteratingSystem {
         PositionComponent pos = mPos.get(entityId);
         
         if (inv != null && inv.carriedItem == InventoryComponent.ItemType.FOOD) {
-            // Go Home
-            float hx = 50f, hy = 50f, hz = 0f;
-            if (mColony != null && mColony.has(entityId)) {
-                var col = org.swarmforge.core.ecs.ColonyRegistry.getColony(mColony.get(entityId).colonyId);
-                if (col != null) {
-                    hx = col.getNestX();
-                    hy = col.getNestY();
-                    hz = col.getNestZ();
-                }
-            }
-            float dx = hx - pos.x;
-            float dy = hy - pos.y;
-            float dz = hz - pos.z;
-            float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (dist < 1.0f) {
-                inv.carriedItem = InventoryComponent.ItemType.NONE; // Drop
-                vel.dx = 0;
-                vel.dy = 0;
-                vel.dz = 0;
-            } else {
-                vel.dx = (dx / dist) * vel.speed;
-                vel.dy = (dy / dist) * vel.speed;
-                vel.dz = (dz / dist) * vel.speed;
-            }
+            steerTowardsHome(entityId, pos, vel, inv);
         } else {
             // Random Walk on X/Y plane
             double angle = random.nextDouble() * Math.PI * 2;
@@ -150,27 +127,7 @@ public class AiSystem extends IteratingSystem {
                 vel.dx = 0;
                 vel.dy = 0;
             }
-            case RETURN_HOME -> {
-                PositionComponent pos = mPos.get(entityId);
-                float hx = 50f, hy = 50f, hz = 0f;
-                if (mColony != null && mColony.has(entityId)) {
-                    var col = org.swarmforge.core.ecs.ColonyRegistry.getColony(mColony.get(entityId).colonyId);
-                    if (col != null) {
-                        hx = col.getNestX();
-                        hy = col.getNestY();
-                        hz = col.getNestZ();
-                    }
-                }
-                float dx = hx - pos.x;
-                float dy = hy - pos.y;
-                float dz = hz - pos.z;
-                float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-                if (dist > 0.01f) {
-                    vel.dx = (dx / dist) * vel.speed;
-                    vel.dy = (dy / dist) * vel.speed;
-                    vel.dz = (dz / dist) * vel.speed;
-                }
-            }
+            case RETURN_HOME -> steerTowardsHome(entityId, mPos.get(entityId), vel, null);
             case DEPOSIT_FOOD -> {
                 InventoryComponent inv = mInv.get(entityId);
                 inv.carriedItem = InventoryComponent.ItemType.NONE;
@@ -215,5 +172,31 @@ public class AiSystem extends IteratingSystem {
         agentAdapter.setEntityId(entityId);
         org.swarmforge.core.behavior.ReasoningArchitecture.Action action = brain.decide(agentAdapter, null);
         applyAction(entityId, action);
+    }
+
+    private void steerTowardsHome(int entityId, PositionComponent pos, VelocityComponent vel, InventoryComponent inv) {
+        float hx = 50f, hy = 50f, hz = 0f;
+        if (mColony != null && mColony.has(entityId)) {
+            var col = org.swarmforge.core.ecs.ColonyRegistry.getColony(mColony.get(entityId).colonyId);
+            if (col != null) {
+                hx = col.getNestX();
+                hy = col.getNestY();
+                hz = col.getNestZ();
+            }
+        }
+        float dx = hx - pos.x;
+        float dy = hy - pos.y;
+        float dz = hz - pos.z;
+        float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (inv != null && dist < 1.0f) {
+            inv.carriedItem = InventoryComponent.ItemType.NONE;
+            vel.dx = 0;
+            vel.dy = 0;
+            vel.dz = 0;
+        } else if (dist > 0.01f) {
+            vel.dx = (dx / dist) * vel.speed;
+            vel.dy = (dy / dist) * vel.speed;
+            vel.dz = (dz / dist) * vel.speed;
+        }
     }
 }

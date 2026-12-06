@@ -80,7 +80,7 @@ public class PredatorManager {
      * Process all predators for one tick.
      */
     public void tick() {
-        tick(0.016666667f);
+        tick(org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS);
     }
 
     public void tick(float deltaSeconds) {
@@ -123,12 +123,13 @@ public class PredatorManager {
                 var terrarium = simulation.getTerrarium();
                 float maxX = Math.max(1.0f, terrarium.getWidth() - 1.0f);
                 float maxY = Math.max(1.0f, terrarium.getHeight() - 1.0f);
-                float maxDepth = Math.max(10.0f, (float) terrarium.getDepth());
-                float minZ = -maxDepth;
-                float maxZ = maxDepth;
+                float maxZ = Math.max(1.0f, (float) terrarium.getDepth() - 1.0f);
                 float cx = Math.max(0.0f, Math.min(maxX, predator.getX()));
                 float cy = Math.max(0.0f, Math.min(maxY, predator.getY()));
-                float cz = Math.max(minZ, Math.min(maxZ, predator.getZ()));
+                float surfZ = terrarium.getSurfaceElevation(cx, cy);
+                float cz = (predator.getType().getHuntingStyle() == PredatorType.HuntingStyle.SWOOP)
+                        ? Math.max(surfZ, Math.min(maxZ, predator.getZ()))
+                        : surfZ;
                 if (cx != predator.getX() || cy != predator.getY() || cz != predator.getZ()) {
                     predator.setPosition(cx, cy, cz);
                 }
@@ -189,7 +190,10 @@ public class PredatorManager {
         }
 
         // Count current active dangerous predators
-        long dangerousCount = predators.stream().filter(p -> isDangerousPredator(p.getType())).count();
+        int dangerousCount = 0;
+        for (Predator p : predators) {
+            if (isDangerousPredator(p.getType())) dangerousCount++;
+        }
 
         // 70% chance to select a harmless prey / accessory organism vs 30% for a dangerous hunter
         boolean spawnDangerous = (random.nextFloat() < 0.30f) && (totalColonyAnts >= 50) && (dangerousCount < 3);
@@ -340,7 +344,7 @@ public class PredatorManager {
     }
 
     public void setSpawnInterval(int ticks) {
-        this.spawnIntervalSeconds = ticks * 0.016666667f;
+        this.spawnIntervalSeconds = ticks * org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS;
     }
 
     public float getSpawnIntervalSeconds() {

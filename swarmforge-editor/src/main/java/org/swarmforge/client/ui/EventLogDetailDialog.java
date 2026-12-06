@@ -55,23 +55,24 @@ public final class EventLogDetailDialog {
         grid.setVgap(8);
         grid.setPadding(new Insets(10, 0, 0, 0));
 
+        org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
         int row = 0;
-        grid.add(new Label("Sequence No:"), 0, row);
+        grid.add(new Label(i18n.get("eventlog.detail.seq")), 0, row);
         Label seqLbl = new Label(String.format("EVT-%06d", event.getSequenceId()));
         seqLbl.getStyleClass().add("accent-text");
         grid.add(seqLbl, 1, row++);
 
-        grid.add(new Label("Timestamp:"), 0, row);
+        grid.add(new Label(i18n.get("eventlog.detail.timestamp")), 0, row);
         grid.add(new Label(event.getTimestamp() != null ? event.getTimestamp().toString() : "N/A"), 1, row++);
 
-        grid.add(new Label("Event Type:"), 0, row);
+        grid.add(new Label(i18n.get("eventlog.detail.type")), 0, row);
         grid.add(new Label(event.getType() != null ? formatTypeString(event.getType()) : "N/A"), 1, row++);
 
-        grid.add(new Label("Severity:"), 0, row);
+        grid.add(new Label(i18n.get("eventlog.detail.severity")), 0, row);
         grid.add(new Label(event.getSeverity() != null ? event.getSeverity().name() : "INFO"), 1, row++);
 
         if (event.getData() != null && !event.getData().isEmpty()) {
-            grid.add(new Label("Associated Data:"), 0, row++);
+            grid.add(new Label(i18n.get("eventlog.detail.data")), 0, row++);
             for (Map.Entry<String, Object> entry : event.getData().entrySet()) {
                 Label k = new Label("  • " + formatKey(entry.getKey()) + " (" + entry.getKey() + ") :");
                 k.getStyleClass().add("sub-title-gray");

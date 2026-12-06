@@ -54,7 +54,8 @@ public final class WorldEditorVoxelDrawingHelper {
             case 5 -> isSide ? Color.web("#854d0e") : Color.web("#ca8a04");
             case 6 -> isSide ? Color.web("#291605") : Color.web("#451a03");
             case 7 -> Color.web("#090d16", 0.92);
-            case 8 -> isTop ? Color.web("#0284c7") : Color.web("#1d4ed8");
+            case 8 -> isSide ? Color.web("#92400e") : Color.web("#b45309"); // Organic Litter (aligned with TerrainMaterialPalette)
+            case 9 -> isTop ? Color.web("#0284c7") : Color.web("#1d4ed8");  // Water
             default -> isSide ? Color.web("#451a03") : Color.web("#78350f");
         };
         if (isRightSide) baseCol = baseCol.darker();

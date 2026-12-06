@@ -39,9 +39,11 @@ public final class CompactDodEntityBuffer {
 
     public float[] health;
     public float[] energy;
+    public float[] heading;
 
     public byte[] caste;
     public byte[] job;
+    public byte[] alive;
 
     public long[] colonyMsb;
     public long[] colonyLsb;
@@ -75,9 +77,11 @@ public final class CompactDodEntityBuffer {
 
         health = (health == null) ? new float[newCap] : Arrays.copyOf(health, newCap);
         energy = (energy == null) ? new float[newCap] : Arrays.copyOf(energy, newCap);
+        heading = (heading == null) ? new float[newCap] : Arrays.copyOf(heading, newCap);
 
         caste = (caste == null) ? new byte[newCap] : Arrays.copyOf(caste, newCap);
         job = (job == null) ? new byte[newCap] : Arrays.copyOf(job, newCap);
+        alive = (alive == null) ? new byte[newCap] : Arrays.copyOf(alive, newCap);
 
         colonyMsb = (colonyMsb == null) ? new long[newCap] : Arrays.copyOf(colonyMsb, newCap);
         colonyLsb = (colonyLsb == null) ? new long[newCap] : Arrays.copyOf(colonyLsb, newCap);
@@ -94,6 +98,14 @@ public final class CompactDodEntityBuffer {
     public synchronized int spawn(UUID colonyId, Individual.Caste casteType, Individual.Job jobType,
                                   float x, float y, float z) {
         ensureCapacity(count + 1);
+        return spawnUnchecked(colonyId, casteType, jobType, x, y, z);
+    }
+
+    /**
+     * Lock-free entity spawn for batch synchronization when capacity is already ensured.
+     */
+    public int spawnUnchecked(UUID colonyId, Individual.Caste casteType, Individual.Job jobType,
+                              float x, float y, float z) {
         int idx = count;
 
         posX[idx] = x;
@@ -111,9 +123,11 @@ public final class CompactDodEntityBuffer {
 
         health[idx] = 100.0f;
         energy[idx] = 100.0f;
+        heading[idx] = 0.0f;
 
         caste[idx] = casteType != null ? (byte) casteType.ordinal() : 0;
         job[idx] = jobType != null ? (byte) jobType.ordinal() : 0;
+        alive[idx] = 1;
 
         if (colonyId != null) {
             colonyMsb[idx] = colonyId.getMostSignificantBits();
@@ -207,8 +221,12 @@ public final class CompactDodEntityBuffer {
             e[i] = Math.max(0.0f, e[i] - energyDecay);
         }
 
-        // Boundary reflection constraints and Morton 3D spatial indexing
+        // Boundary reflection constraints, starvation parity with Rust, and Morton 3D spatial indexing
+        final float[] h = health;
+        final byte[] al = alive;
+        final float starveDamage = 5.0f * dt;
         for (int i = start; i < end; i++) {
+            if (al[i] == 0) continue;
             float x = px[i];
             float y = py[i];
             float z = pz[i];
@@ -222,6 +240,13 @@ public final class CompactDodEntityBuffer {
             if (z < 0.0f) { pz[i] = 0.0f; vz[i] = -vz[i]; z = 0.0f; }
             else if (z > boundZ) { pz[i] = boundZ; vz[i] = -vz[i]; z = boundZ; }
 
+            if (e[i] <= 0.0f) {
+                h[i] = Math.max(0.0f, h[i] - starveDamage);
+                if (h[i] <= 0.0f) {
+                    al[i] = 0;
+                }
+            }
+
             m[i] = Morton3D.encode((int) x, (int) y, (int) z);
         }
     }
@@ -232,11 +257,9 @@ public final class CompactDodEntityBuffer {
      */
     public synchronized void sortSpatialCache() {
         if (count <= 1) return;
-        Integer[] indices = new Integer[count];
+        int[] indices = new int[count];
         for (int i = 0; i < count; i++) indices[i] = i;
-
-        final long[] m = this.mortonCodes;
-        Arrays.sort(indices, (a, b) -> Long.compare(m[a], m[b]));
+        quickSortIndicesByMorton(indices, this.mortonCodes, 0, count - 1);
 
         float[] newPx = new float[capacity];
         float[] newPy = new float[capacity];
@@ -246,8 +269,10 @@ public final class CompactDodEntityBuffer {
         float[] newVz = new float[capacity];
         float[] newHealth = new float[capacity];
         float[] newEnergy = new float[capacity];
+        float[] newHeading = new float[capacity];
         byte[] newCaste = new byte[capacity];
         byte[] newJob = new byte[capacity];
+        byte[] newAlive = new byte[capacity];
         long[] newMsb = new long[capacity];
         long[] newLsb = new long[capacity];
         long[] newMorton = new long[capacity];
@@ -262,8 +287,10 @@ public final class CompactDodEntityBuffer {
             newVz[dst] = velZ[src];
             newHealth[dst] = health[src];
             newEnergy[dst] = energy[src];
+            newHeading[dst] = heading[src];
             newCaste[dst] = caste[src];
             newJob[dst] = job[src];
+            newAlive[dst] = alive[src];
             newMsb[dst] = colonyMsb[src];
             newLsb[dst] = colonyLsb[src];
             newMorton[dst] = mortonCodes[src];
@@ -277,11 +304,29 @@ public final class CompactDodEntityBuffer {
         this.velZ = newVz;
         this.health = newHealth;
         this.energy = newEnergy;
+        this.heading = newHeading;
         this.caste = newCaste;
         this.job = newJob;
+        this.alive = newAlive;
         this.colonyMsb = newMsb;
         this.colonyLsb = newLsb;
         this.mortonCodes = newMorton;
+    }
+
+    private static void quickSortIndicesByMorton(int[] idx, long[] morton, int low, int high) {
+        if (low >= high) return;
+        long pivot = morton[idx[(low + high) >>> 1]];
+        int i = low, j = high;
+        while (i <= j) {
+            while (morton[idx[i]] < pivot) i++;
+            while (morton[idx[j]] > pivot) j--;
+            if (i <= j) {
+                int tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp;
+                i++; j--;
+            }
+        }
+        if (low < j) quickSortIndicesByMorton(idx, morton, low, j);
+        if (i < high) quickSortIndicesByMorton(idx, morton, i, high);
     }
 
     /**
@@ -327,5 +372,30 @@ public final class CompactDodEntityBuffer {
 
     public void clear() {
         this.count = 0;
+    }
+
+    /**
+     * Zero-allocation read-only flyweight cursor over SoA primitive arrays for UI and 3D render facades.
+     */
+    public EntityCursor createReadCursor() {
+        return new EntityCursor(this);
+    }
+
+    public static final class EntityCursor {
+        private final CompactDodEntityBuffer buf;
+        private int slot = -1;
+
+        private EntityCursor(CompactDodEntityBuffer buf) { this.buf = buf; }
+        public void bind(int slot) { this.slot = slot; }
+        public int getSlot() { return slot; }
+        public float getX() { return buf.posX[slot]; }
+        public float getY() { return buf.posY[slot]; }
+        public float getZ() { return buf.posZ[slot]; }
+        public float getHeading() { return buf.heading[slot]; }
+        public float getHealth() { return buf.health[slot]; }
+        public float getEnergy() { return buf.energy[slot]; }
+        public byte getCasteOrdinal() { return buf.caste[slot]; }
+        public byte getJobOrdinal() { return buf.job[slot]; }
+        public boolean isAlive() { return buf.alive[slot] != 0; }
     }
 }

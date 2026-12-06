@@ -65,6 +65,7 @@ public class WeatherVisualizer {
     private boolean showSnowCover = true;
 
     private float lightningFlashTime = 0f;
+    private com.jme3.light.PointLight activeFlashLight = null;
 
     public WeatherVisualizer(AssetManager assetManager, DirectionalLight sunLight) {
         this.assetManager = assetManager;
@@ -339,11 +340,15 @@ public class WeatherVisualizer {
             }
         }
 
-        // 8. Lightning Strobe Timer
+        // 8. Lightning Strobe Timer (100% jME render-thread safe, zero background mutation)
         if (lightningFlashTime > 0) {
             lightningFlashTime -= tpf;
             if (lightningFlashTime <= 0) {
                 lightningNode.detachAllChildren();
+                if (activeFlashLight != null) {
+                    rootNode.removeLight(activeFlashLight);
+                    activeFlashLight = null;
+                }
             }
         }
 
@@ -359,19 +364,17 @@ public class WeatherVisualizer {
         if (!showLightning) return;
         lightningFlashTime = 0.22f;
 
+        if (activeFlashLight != null) {
+            rootNode.removeLight(activeFlashLight);
+            activeFlashLight = null;
+        }
         com.jme3.light.PointLight flash = new com.jme3.light.PointLight();
         flash.setColor(ColorRGBA.White.mult(6.0f));
         flash.setPosition(new Vector3f((float) (Math.random() - 0.5) * 50 + 32f, 38, (float) (Math.random() - 0.5) * 50 + 32f));
         flash.setRadius(220f);
 
+        activeFlashLight = flash;
         rootNode.addLight(flash);
-
-        Thread.ofVirtual().start(() -> {
-            try {
-                Thread.sleep(160);
-                rootNode.removeLight(flash);
-            } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
-        });
     }
 
     public void setShowSun(boolean showSun) { this.showSun = showSun; }

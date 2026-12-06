@@ -104,7 +104,6 @@ public final class ComboBoxTooltipHelper {
         tt.setWrapText(true);
         tt.setShowDelay(Duration.millis(100));
         tt.setShowDuration(Duration.seconds(12));
-        tt.setStyle("-fx-font-size: 11px; -fx-font-family: 'Segoe UI', sans-serif; -fx-background-color: #0f172a; -fx-text-fill: #38bdf8; -fx-border-color: #0284c7; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.6), 8, 0, 0, 4);");
         return tt;
     }
 }

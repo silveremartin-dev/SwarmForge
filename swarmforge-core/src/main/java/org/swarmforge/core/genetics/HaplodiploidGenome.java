@@ -131,15 +131,7 @@ public class HaplodiploidGenome implements Serializable {
      */
     public static HaplodiploidGenome combineGametes(HaplodiploidGenome maternalEgg, HaplodiploidGenome paternalSperm,
                                                     float mutationRate, Random rng) {
-        int nextGen = Math.max(maternalEgg.generation, paternalSperm.generation) + 1;
-
-        GeneLocus cold = combineLocus(maternalEgg.coldResistanceLocus, paternalSperm.coldResistanceLocus, mutationRate, rng);
-        GeneLocus aggr = combineLocus(maternalEgg.aggressionLocus, paternalSperm.aggressionLocus, mutationRate, rng);
-        GeneLocus forage = combineLocus(maternalEgg.foragingEfficiencyLocus, paternalSperm.foragingEfficiencyLocus, mutationRate, rng);
-        GeneLocus heat = combineLocus(maternalEgg.heatToleranceLocus, paternalSperm.heatToleranceLocus, mutationRate, rng);
-        GeneLocus path = combineLocus(maternalEgg.pathogenResistanceLocus, paternalSperm.pathogenResistanceLocus, mutationRate, rng);
-
-        return new HaplodiploidGenome(Ploidy.DIPLOID_FEMALE, nextGen, cold, aggr, forage, heat, path);
+        return combineGametesWithPloidy(maternalEgg, paternalSperm, Ploidy.DIPLOID_FEMALE, mutationRate, rng);
     }
 
     /**
@@ -147,15 +139,18 @@ public class HaplodiploidGenome implements Serializable {
      */
     public static HaplodiploidGenome combineGametesMale(HaplodiploidGenome maternalEgg, HaplodiploidGenome paternalSperm,
                                                         float mutationRate, Random rng) {
-        int nextGen = Math.max(maternalEgg.generation, paternalSperm.generation) + 1;
+        return combineGametesWithPloidy(maternalEgg, paternalSperm, Ploidy.DIPLOID_MALE, mutationRate, rng);
+    }
 
+    private static HaplodiploidGenome combineGametesWithPloidy(HaplodiploidGenome maternalEgg, HaplodiploidGenome paternalSperm,
+                                                               Ploidy ploidy, float mutationRate, Random rng) {
+        int nextGen = Math.max(maternalEgg.generation, paternalSperm.generation) + 1;
         GeneLocus cold = combineLocus(maternalEgg.coldResistanceLocus, paternalSperm.coldResistanceLocus, mutationRate, rng);
         GeneLocus aggr = combineLocus(maternalEgg.aggressionLocus, paternalSperm.aggressionLocus, mutationRate, rng);
         GeneLocus forage = combineLocus(maternalEgg.foragingEfficiencyLocus, paternalSperm.foragingEfficiencyLocus, mutationRate, rng);
         GeneLocus heat = combineLocus(maternalEgg.heatToleranceLocus, paternalSperm.heatToleranceLocus, mutationRate, rng);
         GeneLocus path = combineLocus(maternalEgg.pathogenResistanceLocus, paternalSperm.pathogenResistanceLocus, mutationRate, rng);
-
-        return new HaplodiploidGenome(Ploidy.DIPLOID_MALE, nextGen, cold, aggr, forage, heat, path);
+        return new HaplodiploidGenome(ploidy, nextGen, cold, aggr, forage, heat, path);
     }
 
     /**

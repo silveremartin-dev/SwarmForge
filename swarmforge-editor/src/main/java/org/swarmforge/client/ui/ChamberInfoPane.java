@@ -68,15 +68,17 @@ public class ChamberInfoPane extends VBox {
         HBox headerBox = new HBox(8);
         headerBox.setAlignment(Pos.CENTER_LEFT);
 
-        titleLabel = new Label("🏛️ Chambre Souterraine");
-        titleLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
+        titleLabel = new Label(i18n.get("chamber.panel.title"));
+        titleLabel.getStyleClass().add("card-title");
+        titleLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold;");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         btnClose = new Button("✕");
-        btnClose.setTooltip(new Tooltip("Fermer le panneau de la chambre"));
-        btnClose.setStyle("-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
+        btnClose.setTooltip(new Tooltip(i18n.get("chamber.panel.close_tt")));
+        btnClose.setStyle("-fx-background-color: transparent; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
         btnClose.setOnAction(e -> {
             setVisible(false);
             if (onCloseHandler != null) {
@@ -93,14 +95,15 @@ public class ChamberInfoPane extends VBox {
         VBox telemetryBox = new VBox(5);
 
         // 0. Species & Colony Row
-        lblSpeciesColony = new Label("🧬 Espèce: - | 🏛️ Colonie: -");
-        lblSpeciesColony.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        lblSpeciesColony = new Label(i18n.get("chamber.panel.species_empty"));
+        lblSpeciesColony.getStyleClass().add("accent-title");
+        lblSpeciesColony.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
 
         // 1. Occupants Breakdown
         HBox occRow = new HBox(8);
         occRow.setAlignment(Pos.CENTER_LEFT);
-        lblOccupantsText = new Label("👥 Occupants : 0");
-        lblOccupantsText.setStyle("-fx-font-size: 11px; -fx-text-fill: #cbd5e1;");
+        lblOccupantsText = new Label(i18n.get("chamber.panel.occupants_zero"));
+        lblOccupantsText.setStyle("-fx-font-size: 11px;");
 
         Region occSpacer = new Region();
         HBox.setHgrow(occSpacer, Priority.ALWAYS);
@@ -108,48 +111,47 @@ public class ChamberInfoPane extends VBox {
         occupancyBar = new ProgressBar(0.0);
         occupancyBar.setPrefWidth(90);
         occupancyBar.setPrefHeight(10);
-        occupancyBar.setStyle("-fx-accent: #38bdf8;");
         occRow.getChildren().addAll(lblOccupantsText, occSpacer, occupancyBar);
 
         // 2. Resources & Radius
-        lblResourcesRadius = new Label("📦 Nourriture: 0.0 | Rayon: 0.0 m");
-        lblResourcesRadius.setStyle("-fx-font-size: 11px; -fx-text-fill: #22c55e;");
+        lblResourcesRadius = new Label(i18n.get("chamber.panel.resources_default"));
+        lblResourcesRadius.setStyle("-fx-font-size: 11px;");
 
         // 3. Specialty Function
-        lblSpecialty = new Label("🍄 Fonction : Standard");
-        lblSpecialty.setStyle("-fx-font-size: 11px; -fx-text-fill: #f59e0b;");
+        lblSpecialty = new Label(i18n.get("chamber.panel.specialty_default"));
+        lblSpecialty.setStyle("-fx-font-size: 11px;");
 
         // 4. Position & Depth
-        lblPositionDepth = new Label("📐 Position: X=0.0m, Y=0.0m, Profondeur: 0.0m");
-        lblPositionDepth.setStyle("-fx-font-size: 11px; -fx-text-fill: #e2e8f0;");
+        lblPositionDepth = new Label(i18n.get("chamber.panel.position_default"));
+        lblPositionDepth.setStyle("-fx-font-size: 11px;");
 
         // 5. Microclimate (Temp & Humidity)
-        lblClimate = new Label("🌡️ Température: 20.0°C | 💧 Humidité: 65%");
-        lblClimate.setStyle("-fx-font-size: 11px; -fx-text-fill: #38bdf8;");
+        lblClimate = new Label(i18n.get("chamber.panel.climate_default"));
+        lblClimate.setStyle("-fx-font-size: 11px;");
 
         // 6. Atmospheric Gases (CO2 & O2)
-        lblAtmosphere = new Label("💨 Gaz : CO₂: 420 ppm (0.042%) | O₂: 20.9%");
-        lblAtmosphere.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #4ade80;");
+        lblAtmosphere = new Label(i18n.get("chamber.panel.atmosphere_default"));
+        lblAtmosphere.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
 
         // 7. Ventilation & Sanitation Hygiene
-        lblVentilationHygiene = new Label("🌬️ Aération: 0.10 m/s | 🛡️ Salubrité: 98% (🟢 Saine)");
-        lblVentilationHygiene.setStyle("-fx-font-size: 11px; -fx-text-fill: #38bdf8;");
+        lblVentilationHygiene = new Label(i18n.get("chamber.panel.ventilation_default"));
+        lblVentilationHygiene.setStyle("-fx-font-size: 11px;");
 
         // 8. Architecture
-        lblArchitecture = new Label("🏛️ Type: Standard");
-        lblArchitecture.setStyle("-fx-font-size: 11px; -fx-text-fill: #a78bfa;");
+        lblArchitecture = new Label(i18n.get("chamber.panel.arch_default"));
+        lblArchitecture.setStyle("-fx-font-size: 11px;");
 
         // 9. Dimensions
-        lblDimensions = new Label("📏 Cavité: Rx=0.0m, Ry=0.0m, Rz=0.0m");
-        lblDimensions.setStyle("-fx-font-size: 11px; -fx-text-fill: #cbd5e1;");
+        lblDimensions = new Label(i18n.get("chamber.panel.dimensions_default"));
+        lblDimensions.setStyle("-fx-font-size: 11px;");
 
         // 10. Light & Pressure
-        lblLightPressure = new Label("🌑 Régime: Aphotique (0 lux) | 🌪️ Pression: 1013 hPa");
-        lblLightPressure.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8;");
+        lblLightPressure = new Label(i18n.get("chamber.panel.light_default"));
+        lblLightPressure.setStyle("-fx-font-size: 11px;");
 
         // 11. Stability & Status
-        lblStability = new Label("🟢 Qualité d'air optimale & Structure stable");
-        lblStability.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #4ade80;");
+        lblStability = new Label(i18n.get("chamber.panel.stability_default"));
+        lblStability.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
 
         telemetryBox.getChildren().addAll(
                 lblSpeciesColony,
@@ -181,7 +183,7 @@ public class ChamberInfoPane extends VBox {
         sep2.setStyle("-fx-background-color: rgba(56, 189, 248, 0.3);");
 
         // Actions: Center Viewport
-        btnCenter = new Button("🎯 Centrer la vue sur la chambre");
+        btnCenter = new Button(i18n.get("chamber.panel.btn_center"));
         btnCenter.setMaxWidth(Double.MAX_VALUE);
         btnCenter.setStyle("-fx-background-color: #059669; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 11px; -fx-cursor: hand; -fx-padding: 6 10; -fx-background-radius: 4;");
         btnCenter.setOnAction(e -> {
@@ -240,20 +242,21 @@ public class ChamberInfoPane extends VBox {
     public void setNoChamberSelectedState() {
         this.currentNode = null;
         this.currentColony = null;
-        titleLabel.setText("🏛️ Aucune chambre sélectionnée");
-        lblSpeciesColony.setText("🧬 Espèce: - | 🏛️ Colonie: -");
-        lblOccupantsText.setText("👥 Occupants : Aucun");
+        org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
+        titleLabel.setText(i18n.get("chamber.panel.none_selected"));
+        lblSpeciesColony.setText(i18n.get("chamber.panel.species_empty"));
+        lblOccupantsText.setText(i18n.get("chamber.panel.occupants_none"));
         occupancyBar.setProgress(0);
-        lblResourcesRadius.setText("📦 Réserves: -");
-        lblSpecialty.setText("🍄 Spécialité: -");
-        lblPositionDepth.setText("📐 Position: -");
-        lblClimate.setText("🌡️ Climat: -");
-        lblAtmosphere.setText("💨 Gaz: -");
-        lblVentilationHygiene.setText("🌬️ Aération: - | 🛡️ Salubrité: -");
-        lblArchitecture.setText("🏛️ Type: -");
-        lblDimensions.setText("📏 Cavité: -");
-        lblLightPressure.setText("🌑 Régime: - | 🌪️ Pression: -");
-        lblStability.setText("🟢 Structure Stable");
+        lblResourcesRadius.setText(i18n.get("chamber.panel.resources_empty"));
+        lblSpecialty.setText(i18n.get("chamber.panel.specialty_empty"));
+        lblPositionDepth.setText(i18n.get("chamber.panel.position_empty"));
+        lblClimate.setText(i18n.get("chamber.panel.climate_empty"));
+        lblAtmosphere.setText(i18n.get("chamber.panel.atmosphere_empty"));
+        lblVentilationHygiene.setText(i18n.get("chamber.panel.ventilation_empty"));
+        lblArchitecture.setText(i18n.get("chamber.panel.arch_empty"));
+        lblDimensions.setText(i18n.get("chamber.panel.dimensions_empty"));
+        lblLightPressure.setText(i18n.get("chamber.panel.light_empty"));
+        lblStability.setText(i18n.get("chamber.panel.stability_empty"));
         boolean isDark = org.swarmforge.client.util.ThemeManager.getInstance().isDarkMode();
         lblAtmosphere.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + (isDark ? "#4ade80;" : "#16a34a;"));
         lblStability.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + (isDark ? "#4ade80;" : "#16a34a;"));
@@ -391,7 +394,7 @@ public class ChamberInfoPane extends VBox {
             // GREEN: Optimal air quality
             String greenColor = isDark ? "#4ade80" : "#16a34a";
             lblAtmosphere.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + greenColor + ";");
-            lblStability.setText("🟢 Qualité d'air optimale & Structure stable");
+            lblStability.setText(org.swarmforge.client.util.I18nManager.getInstance().get("chamber.panel.stability_default"));
             lblStability.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + greenColor + ";");
         } else if (co2Ppm < 5000.0f && o2Pct >= 18.0f) {
             // ORANGE: Elevated CO2, active ventilation required

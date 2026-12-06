@@ -300,7 +300,7 @@ public class SimulationConfigGridBuilder {
         lblMaxTicks.textProperty().bind(i18n.createStringBinding("sim.step6.duration"));
         lblMaxTicks.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
         lblMaxTicks.getStyleClass().add("accent-title");
-        lblMaxTicks.setTooltip(new Tooltip("Maximum simulation duration. Select value and unit (Days by default, s, min, h, months, years, ticks, or unlimited)."));
+        lblMaxTicks.setTooltip(new Tooltip("Maximum simulation duration. Select value and metric unit (Days by default, s, min, h, months, years, or unlimited)."));
 
         panel.maxDurationSpinner.setPrefWidth(90);
         panel.maxDurationSpinner.setEditable(true);

@@ -23,6 +23,8 @@ public class Terrarium {
     private int height;
     private int depth;
     private ConcurrentHashMap<Long, TerrariumCell> cells;
+    private transient float[] surfaceHeightMap;
+    private transient boolean heightMapDirty = true;
 
     // Environmental parameters
     private double latitude;
@@ -50,6 +52,8 @@ public class Terrarium {
         this.width = width;
         this.height = height;
         this.depth = depth;
+        this.surfaceHeightMap = (width > 0 && height > 0) ? new float[width * height] : null;
+        this.heightMapDirty = true;
         this.ambientTemperature = 20f;
         this.ambientHumidity = 50f;
     }
@@ -74,7 +78,8 @@ public class Terrarium {
             return TerrariumCell.earth(x, y, z); // Out of bounds = rock
         }
         long key = Morton3D.encode(x, y, z);
-        return cells.getOrDefault(key, TerrariumCell.air(x, y, z));
+        TerrariumCell cell = cells.get(key);
+        return cell != null ? cell : TerrariumCell.air(x, y, z);
     }
 
     /**
@@ -83,6 +88,32 @@ public class Terrarium {
     public void setCell(TerrariumCell cell) {
         long key = Morton3D.encode(cell.x(), cell.y(), cell.z());
         cells.put(key, cell);
+        updateHeightMapColumn(cell.x(), cell.y(), cell.z(), cell.material());
+    }
+
+    private void updateHeightMapColumn(int x, int y, int z, TerrariumCell.Material mat) {
+        if (surfaceHeightMap == null || x < 0 || x >= width || y < 0 || y >= height) {
+            heightMapDirty = true;
+            return;
+        }
+        int idx = y * width + x;
+        float top = z + 0.5f;
+        if (mat != TerrariumCell.Material.AIR) {
+            if (top > surfaceHeightMap[idx]) {
+                surfaceHeightMap[idx] = top;
+            }
+        } else if (Math.abs(surfaceHeightMap[idx] - top) < 0.01f) {
+            // Recompute only this single column when its topmost solid voxel is carved
+            float newSurf = 0.0f;
+            for (int cz = z - 1; cz >= 0; cz--) {
+                TerrariumCell c = cells.get(Morton3D.encode(x, y, cz));
+                if (c != null && c.material() != TerrariumCell.Material.AIR) {
+                    newSurf = cz + 0.5f;
+                    break;
+                }
+            }
+            surfaceHeightMap[idx] = newSurf;
+        }
     }
 
     /**
@@ -107,7 +138,10 @@ public class Terrarium {
      * Check if the terrarium contains active water cells (rivers, lakes, streams).
      */
     public boolean hasWater() {
-        return cells.values().stream().anyMatch(c -> c.material() == TerrariumCell.Material.WATER);
+        for (TerrariumCell c : cells.values()) {
+            if (c.material() == TerrariumCell.Material.WATER) return true;
+        }
+        return false;
     }
 
     public boolean hasRiver() {
@@ -117,22 +151,42 @@ public class Terrarium {
     public void clear() {
         cells.clear();
         colonies.clear();
+        if (surfaceHeightMap != null) {
+            java.util.Arrays.fill(surfaceHeightMap, 0.0f);
+        }
+        heightMapDirty = false;
     }
 
     /**
-     * Computes the exact ground surface elevation Z at coordinates (x, y).
-     * Scans downwards from the sky to locate the topmost non-AIR solid voxel.
+     * Computes the exact ground surface elevation Z at coordinates (x, y) in O(1) via cached primitive heightmap.
      */
     public float getSurfaceElevation(float x, float y) {
+        if (width <= 0 || height <= 0) return 0.0f;
+        if (surfaceHeightMap == null || surfaceHeightMap.length != width * height) {
+            surfaceHeightMap = new float[width * height];
+            heightMapDirty = true;
+        }
+        if (heightMapDirty) {
+            rebuildHeightMap();
+        }
         int ix = Math.max(0, Math.min(width - 1, Math.round(x)));
         int iy = Math.max(0, Math.min(height - 1, Math.round(y)));
-        for (int z = depth - 1; z >= 0; z--) {
-            TerrariumCell cell = getCell(ix, iy, z);
-            if (cell != null && cell.material() != TerrariumCell.Material.AIR) {
-                return z + 0.5f; // Top surface boundary of highest solid cell
+        return surfaceHeightMap[iy * width + ix];
+    }
+
+    private void rebuildHeightMap() {
+        java.util.Arrays.fill(surfaceHeightMap, 0.0f);
+        for (TerrariumCell cell : cells.values()) {
+            if (cell != null && cell.material() != TerrariumCell.Material.AIR
+                    && cell.x() >= 0 && cell.x() < width && cell.y() >= 0 && cell.y() < height) {
+                int idx = cell.y() * width + cell.x();
+                float top = cell.z() + 0.5f;
+                if (top > surfaceHeightMap[idx]) {
+                    surfaceHeightMap[idx] = top;
+                }
             }
         }
-        return 0.0f; // Default planar ground elevation
+        heightMapDirty = false;
     }
 
     // === Continuous Physical Field Trilinear Interpolation ===

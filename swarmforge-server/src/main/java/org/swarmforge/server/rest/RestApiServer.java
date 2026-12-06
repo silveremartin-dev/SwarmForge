@@ -127,29 +127,31 @@ public class RestApiServer {
         }
     }
 
+    private boolean validateAuthorizedGet(HttpExchange exchange) throws IOException {
+        if ("OPTIONS".equals(exchange.getRequestMethod())) {
+            handleCors(exchange);
+            exchange.sendResponseHeaders(204, -1);
+            return false;
+        }
+        if (!"GET".equals(exchange.getRequestMethod())) {
+            sendError(exchange, 405, "Method not allowed");
+            return false;
+        }
+        if (!isAuthorized(exchange)) {
+            sendError(exchange, 401, "Unauthorized: Valid Bearer JWT token required");
+            return false;
+        }
+        if (simulation == null) {
+            sendError(exchange, 503, "Simulation not running");
+            return false;
+        }
+        return true;
+    }
+
     class ColoniesHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            if ("OPTIONS".equals(exchange.getRequestMethod())) {
-                handleCors(exchange);
-                exchange.sendResponseHeaders(204, -1);
-                return;
-            }
-
-            if (!"GET".equals(exchange.getRequestMethod())) {
-                sendError(exchange, 405, "Method not allowed");
-                return;
-            }
-
-            if (!isAuthorized(exchange)) {
-                sendError(exchange, 401, "Unauthorized: Valid Bearer JWT token required");
-                return;
-            }
-
-            if (simulation == null) {
-                sendError(exchange, 503, "Simulation not running");
-                return;
-            }
+            if (!validateAuthorizedGet(exchange)) return;
 
             List<Map<String, Object>> colonies = new ArrayList<>();
             for (var colony : simulation.getColonies()) {
@@ -239,26 +241,7 @@ public class RestApiServer {
     class WorldHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            if ("OPTIONS".equals(exchange.getRequestMethod())) {
-                handleCors(exchange);
-                exchange.sendResponseHeaders(204, -1);
-                return;
-            }
-
-            if (!"GET".equals(exchange.getRequestMethod())) {
-                sendError(exchange, 405, "Method not allowed");
-                return;
-            }
-
-            if (!isAuthorized(exchange)) {
-                sendError(exchange, 401, "Unauthorized: Valid Bearer JWT token required");
-                return;
-            }
-
-            if (simulation == null) {
-                sendError(exchange, 503, "Simulation not running");
-                return;
-            }
+            if (!validateAuthorizedGet(exchange)) return;
 
             var terrarium = simulation.getTerrarium();
             Map<String, Object> world = new HashMap<>();

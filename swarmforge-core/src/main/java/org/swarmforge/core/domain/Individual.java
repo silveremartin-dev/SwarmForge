@@ -34,8 +34,17 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     private Caste caste;
     private UUID colonyId;
 
-    private float x, y, z;
-    private float heading;
+    private float x, y, z, heading;
+    private transient org.swarmforge.core.engine.CompactDodEntityBuffer dodStore;
+    private transient int dodSlot = -1;
+
+    public void bindDodSlot(org.swarmforge.core.engine.CompactDodEntityBuffer store, int slot) {
+        this.dodStore = store; this.dodSlot = slot;
+        if (store != null && slot >= 0 && slot < store.getCapacity()) {
+            store.posX[slot] = x; store.posY[slot] = y; store.posZ[slot] = z; store.heading[slot] = heading;
+            store.health[slot] = health; store.energy[slot] = energy; store.alive[slot] = alive ? (byte) 1 : 0;
+        }
+    }
 
     private float health = 100f;
     private float maxEnergy = 100f;
@@ -97,32 +106,34 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     private float defense = 0f;
 
     // ==========================================
-    // Modular Biological Traits (Domain Traits)
+    // Modular Biological Traits (Lazily allocated on first access: 0 heap overhead per ant by default)
     // ==========================================
-    private final org.swarmforge.core.domain.traits.ChcProfileTrait chcTrait = new org.swarmforge.core.domain.traits.ChcProfileTrait();
-    private final org.swarmforge.core.domain.traits.SocialCropTrait socialCropTrait = new org.swarmforge.core.domain.traits.SocialCropTrait();
-    private final org.swarmforge.core.domain.traits.TandemRunningTrait tandemTrait = new org.swarmforge.core.domain.traits.TandemRunningTrait();
-    private final org.swarmforge.core.domain.traits.PathIntegrationTrait pathIntegrationTrait = new org.swarmforge.core.domain.traits.PathIntegrationTrait();
-    private final org.swarmforge.core.domain.traits.ChemicalDefenseTrait chemicalDefenseTrait = new org.swarmforge.core.domain.traits.ChemicalDefenseTrait();
-    private final org.swarmforge.core.domain.traits.CircadianClockTrait circadianTrait = new org.swarmforge.core.domain.traits.CircadianClockTrait();
-
-    final IndividualSpecializedLotsTrait lotsTrait = new IndividualSpecializedLotsTrait();
-    final IndividualEthologyWave1Trait wave1Trait = new IndividualEthologyWave1Trait();
-    final IndividualEthologyWave2Trait wave2Trait = new IndividualEthologyWave2Trait();
-    final IndividualEthologyWave3Trait wave3Trait = new IndividualEthologyWave3Trait();
+    private org.swarmforge.core.domain.traits.ChcProfileTrait chcTrait;
+    private org.swarmforge.core.domain.traits.SocialCropTrait socialCropTrait;
+    private org.swarmforge.core.domain.traits.TandemRunningTrait tandemTrait;
+    private org.swarmforge.core.domain.traits.PathIntegrationTrait pathIntegrationTrait;
+    private org.swarmforge.core.domain.traits.ChemicalDefenseTrait chemicalDefenseTrait;
+    private org.swarmforge.core.domain.traits.CircadianClockTrait circadianTrait;
+    IndividualSpecializedLotsTrait lotsTrait;
+    IndividualEthologyWave1Trait wave1Trait;
+    IndividualEthologyWave2Trait wave2Trait;
+    IndividualEthologyWave3Trait wave3Trait;
 
     @Override public Individual asIndividual() { return this; }
-    @Override public IndividualSpecializedLotsTrait getLotsTrait() { return lotsTrait; }
-    @Override public IndividualEthologyWave1Trait getWave1Trait() { return wave1Trait; }
-    @Override public IndividualEthologyWave2Trait getWave2Trait() { return wave2Trait; }
-    @Override public IndividualEthologyWave3Trait getWave3Trait() { return wave3Trait; }
+    @Override public IndividualSpecializedLotsTrait getLotsTrait() { return lotsTrait != null ? lotsTrait : (lotsTrait = new IndividualSpecializedLotsTrait()); }
+    @Override public IndividualEthologyWave1Trait getWave1Trait() { return wave1Trait != null ? wave1Trait : (wave1Trait = new IndividualEthologyWave1Trait()); }
+    @Override public IndividualEthologyWave2Trait getWave2Trait() { return wave2Trait != null ? wave2Trait : (wave2Trait = new IndividualEthologyWave2Trait()); }
+    @Override public IndividualEthologyWave3Trait getWave3Trait() { return wave3Trait != null ? wave3Trait : (wave3Trait = new IndividualEthologyWave3Trait()); }
 
-    public org.swarmforge.core.domain.traits.ChcProfileTrait getChcTrait() { return chcTrait; }
-    public org.swarmforge.core.domain.traits.SocialCropTrait getSocialCropTrait() { return socialCropTrait; }
-    public org.swarmforge.core.domain.traits.TandemRunningTrait getTandemTrait() { return tandemTrait; }
-    public org.swarmforge.core.domain.traits.PathIntegrationTrait getPathIntegrationTrait() { return pathIntegrationTrait; }
-    public org.swarmforge.core.domain.traits.ChemicalDefenseTrait getChemicalDefenseTrait() { return chemicalDefenseTrait; }
-    public org.swarmforge.core.domain.traits.CircadianClockTrait getCircadianTrait() { return circadianTrait; }
+    public org.swarmforge.core.domain.traits.ChcProfileTrait getChcTrait() { return chcTrait != null ? chcTrait : (chcTrait = new org.swarmforge.core.domain.traits.ChcProfileTrait()); }
+    public org.swarmforge.core.domain.traits.SocialCropTrait getSocialCropTrait() { return socialCropTrait != null ? socialCropTrait : (socialCropTrait = new org.swarmforge.core.domain.traits.SocialCropTrait()); }
+    public org.swarmforge.core.domain.traits.TandemRunningTrait getTandemTrait() { return tandemTrait != null ? tandemTrait : (tandemTrait = new org.swarmforge.core.domain.traits.TandemRunningTrait()); }
+    public org.swarmforge.core.domain.traits.PathIntegrationTrait getPathIntegrationTrait() { return pathIntegrationTrait != null ? pathIntegrationTrait : (pathIntegrationTrait = new org.swarmforge.core.domain.traits.PathIntegrationTrait()); }
+    public org.swarmforge.core.domain.traits.ChemicalDefenseTrait getChemicalDefenseTrait() { return chemicalDefenseTrait != null ? chemicalDefenseTrait : (chemicalDefenseTrait = new org.swarmforge.core.domain.traits.ChemicalDefenseTrait()); }
+    public org.swarmforge.core.domain.traits.CircadianClockTrait getCircadianTrait() { return circadianTrait != null ? circadianTrait : (circadianTrait = new org.swarmforge.core.domain.traits.CircadianClockTrait()); }
+    boolean hasChemicalDefenseTrait() { return chemicalDefenseTrait != null; }
+    boolean hasCircadianTrait() { return circadianTrait != null; }
+    boolean hasLotsTrait() { return lotsTrait != null; }
 
     public enum TandemRole { NONE, LEADER, FOLLOWER }
 
@@ -289,7 +300,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     }
 
     public void tick() {
-        tick(0.016666667f);
+        tick(org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS);
     }
 
     public void tick(float deltaSeconds) {
@@ -314,12 +325,12 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     public UUID getColonyId() { return colonyId; }
     public Caste getCaste() { return caste; }
     public void setCaste(Caste caste) { this.caste = caste; }
-    public float getX() { return x; }
-    public float getY() { return y; }
-    public float getZ() { return z; }
-    public float getHeading() { return heading; }
-    public float getHealth() { return health; }
-    public float getEnergy() { return energy; }
+    public float getX() { return (dodStore != null && dodSlot >= 0) ? dodStore.posX[dodSlot] : x; }
+    public float getY() { return (dodStore != null && dodSlot >= 0) ? dodStore.posY[dodSlot] : y; }
+    public float getZ() { return (dodStore != null && dodSlot >= 0) ? dodStore.posZ[dodSlot] : z; }
+    public float getHeading() { return (dodStore != null && dodSlot >= 0) ? dodStore.heading[dodSlot] : heading; }
+    public float getHealth() { return (dodStore != null && dodSlot >= 0) ? dodStore.health[dodSlot] : health; }
+    public float getEnergy() { return (dodStore != null && dodSlot >= 0) ? dodStore.energy[dodSlot] : energy; }
     public float getMaxEnergy() { return maxEnergy; }
     public float getAge() { return ageInSeconds; }
     public void setAge(float ageInSeconds) { this.ageInSeconds = Math.max(0f, ageInSeconds); this.age = this.ageInSeconds; }
@@ -355,18 +366,13 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     public String getAgentId() { return id.toString(); }
     public boolean isCarryingFood() { return carriedItem == CarriedItem.FOOD; }
 
-    public void setPosition(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
-    public void setX(float x) { this.x = x; }
-    public void setY(float y) { this.y = y; }
-    public void setZ(float z) { this.z = z; }
-    public void setHeading(float heading) { this.heading = heading; }
-
-    public void setHealth(float health) {
-        this.health = Math.max(0, Math.min(100, health));
-        if (this.health <= 0 && alive) die("Lethal Injuries / Physical Trauma");
-    }
-
-    public void setEnergy(float energy) { this.energy = Math.max(0, Math.min(maxEnergy, energy)); }
+    public void setPosition(float x, float y, float z) { this.x = x; this.y = y; this.z = z; if (dodStore != null && dodSlot >= 0) { dodStore.posX[dodSlot] = x; dodStore.posY[dodSlot] = y; dodStore.posZ[dodSlot] = z; } }
+    public void setX(float x) { this.x = x; if (dodStore != null && dodSlot >= 0) dodStore.posX[dodSlot] = x; }
+    public void setY(float y) { this.y = y; if (dodStore != null && dodSlot >= 0) dodStore.posY[dodSlot] = y; }
+    public void setZ(float z) { this.z = z; if (dodStore != null && dodSlot >= 0) dodStore.posZ[dodSlot] = z; }
+    public void setHeading(float heading) { this.heading = heading; if (dodStore != null && dodSlot >= 0) dodStore.heading[dodSlot] = heading; }
+    public void setHealth(float health) { this.health = Math.max(0, Math.min(100, health)); if (dodStore != null && dodSlot >= 0) dodStore.health[dodSlot] = this.health; if (this.health <= 0 && alive) die("Lethal Injuries / Physical Trauma"); }
+    public void setEnergy(float energy) { this.energy = Math.max(0, Math.min(maxEnergy, energy)); if (dodStore != null && dodSlot >= 0) dodStore.energy[dodSlot] = this.energy; }
     public void setMaxEnergy(float maxEnergy) { this.maxEnergy = maxEnergy; }
     public void setHunger(float hunger) { this.hunger = Math.max(0, Math.min(100, hunger)); }
     public void setThirst(float thirst) { this.thirst = Math.max(0, Math.min(100, thirst)); }
@@ -410,9 +416,9 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
 
     // Package-private internal accessors for IndividualActionAndPhysiologyHelper and traits
     void setColonyIdInternal(UUID id) { this.colonyId = id; }
-    void setHealthDirect(float h) { this.health = h; }
+    void setHealthDirect(float h) { this.health = h; if (dodStore != null && dodSlot >= 0) dodStore.health[dodSlot] = h; }
     void advanceAge(float deltaSeconds) { this.ageInSeconds += deltaSeconds; this.age = this.ageInSeconds; }
-    void consumeEnergyDirect(float amt) { this.energy -= amt; }
+    void consumeEnergyDirect(float amt) { this.energy -= amt; if (dodStore != null && dodSlot >= 0) dodStore.energy[dodSlot] = this.energy; }
     void addHungerDirect(float amt) { this.hunger += amt; }
     void addThirstDirect(float amt) { this.thirst += amt; }
     void advanceMandibleWear(float amt) { this.mandibleWear = Math.min(1.0f, this.mandibleWear + amt); }
@@ -443,7 +449,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
         tick(deltaSeconds);
     }
 
-    public void update(org.swarmforge.core.structure.ConstructionManager constructionManager) { update(constructionManager, 0.016666667f); }
+    public void update(org.swarmforge.core.structure.ConstructionManager constructionManager) { update(constructionManager, org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS); }
 
     public static String formatCasteFr(Caste c) {
         if (c == null) return "Individu";
@@ -461,6 +467,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
 
     public void die(String cause) {
         this.alive = false;
+        if (dodStore != null && dodSlot >= 0) dodStore.alive[dodSlot] = 0;
         if (this.causeOfDeath == null || "Inconnue".equals(this.causeOfDeath) || "UNKNOWN".equalsIgnoreCase(this.causeOfDeath)) {
             this.causeOfDeath = (cause != null && !cause.isBlank()) ? cause : "Old Age / Natural Exhaustion";
         }

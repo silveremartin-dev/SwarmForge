@@ -66,7 +66,7 @@ public class ServerBrowserPane extends BorderPane {
 
     public ServerBrowserPane() {
         setPadding(new Insets(16));
-        setStyle("-fx-background-color: #1e293b;");
+        getStyleClass().add("root-pane");
 
         // Top: Header & Quick Connect
         VBox topBox = createHeaderBox();
@@ -88,7 +88,7 @@ public class ServerBrowserPane extends BorderPane {
 
     private VBox createHeaderBox() {
         Label title = new Label("SwarmForge Multi-Node Server Browser & Megaterrarium Lobby");
-        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        title.getStyleClass().add("card-title");
 
         HBox connectBar = new HBox(10);
         connectBar.setAlignment(Pos.CENTER_LEFT);

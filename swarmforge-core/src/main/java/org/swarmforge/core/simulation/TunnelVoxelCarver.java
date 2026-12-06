@@ -33,7 +33,8 @@ public final class TunnelVoxelCarver {
     ) {
         if (terrarium == null || nodes == null) return;
 
-        int tunnelRadius = Math.max(1, Math.round(tunnelWidthSetting / 2.0f));
+        // Keep gallery cross-section proportional to rendered millimeter tunnels (avoid 3x3x3 cavern over-carving)
+        int tunnelRadius = Math.max(0, Math.round((tunnelWidthSetting - 1.0f) * 0.5f));
 
         // 1. Carve node chambers as 3D lenticular ellipsoids
         for (TunnelNode node : nodes.values()) {
@@ -116,7 +117,8 @@ public final class TunnelVoxelCarver {
             for (int rx = tx - tunnelRadius; rx <= tx + tunnelRadius; rx++) {
                 for (int ry = ty - tunnelRadius; ry <= ty + tunnelRadius; ry++) {
                     for (int rz = tz - tunnelRadius; rz <= tz + tunnelRadius; rz++) {
-                        if ((rx - tx) * (rx - tx) + (ry - ty) * (ry - ty) + (rz - tz) * (rz - tz) <= tunnelRadius * tunnelRadius + 1) {
+                        int dSq = (rx - tx) * (rx - tx) + (ry - ty) * (ry - ty) + (rz - tz) * (rz - tz);
+                        if (dSq <= tunnelRadius * tunnelRadius) {
                             if (terrarium.inBounds(rx, ry, rz)) {
                                 var existing = terrarium.getCell(rx, ry, rz);
                                 if (existing == null || existing.material() == TerrariumCell.Material.EARTH

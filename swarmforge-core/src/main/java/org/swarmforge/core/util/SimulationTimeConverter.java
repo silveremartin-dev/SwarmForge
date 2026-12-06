@@ -18,6 +18,7 @@ import java.util.Locale;
 public final class SimulationTimeConverter {
 
     public static final float DEFAULT_STEP_SECONDS = 1.0f; // 1 tick = 1s standard in SwarmForge
+    public static final float STEP_60HZ_SECONDS = 1.0f / 60.0f; // Canonical 60 Hz real-time step (16.67 ms)
 
     private SimulationTimeConverter() {
         // Utility class

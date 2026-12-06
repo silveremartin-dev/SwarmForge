@@ -124,7 +124,7 @@ public interface IndividualCoreTraitsBridge extends IndividualLotsBridge, Indivi
     }
     default float getEffectiveLocomotionSpeed() {
         Individual self = asIndividual();
-        return self.getWalkingSpeed() * (self.lotsTrait.stiltWalking ? 1.50f : 1.0f);
+        return self.getWalkingSpeed() * (self.hasLotsTrait() && self.getLotsTrait().stiltWalking ? 1.50f : 1.0f);
     }
     default boolean performFormicAcidBathGrooming() {
         var trait = asIndividual().getChemicalDefenseTrait();
@@ -140,12 +140,12 @@ public interface IndividualCoreTraitsBridge extends IndividualLotsBridge, Indivi
     default boolean canDifferentiateNewSoldier(float currentSoldierRatio) { return currentSoldierRatio < 0.15f; }
     default float getGeomagneticOrientationHeading(float ambientDeclinationRad) { return (float) ((ambientDeclinationRad + 2.0 * Math.PI) % (2.0 * Math.PI)); }
     default int getSeedsDeGermedCount() { return asIndividual().getDeGerminatedSeedsCount(); }
-    default boolean groomLeafPulpParasites(Individual forager) { return asIndividual().wave1Trait.ridingOnLeafForager && forager != null; }
+    default boolean groomLeafPulpParasites(Individual forager) { return asIndividual().wave1Trait != null && asIndividual().wave1Trait.ridingOnLeafForager && forager != null; }
     default float adjustDepletingTrailConcentration(float remainingFoodRatio) { return Math.max(0.05f, Math.min(1.0f, remainingFoodRatio)); }
-    default void whisperGuardShiftSignal() { asIndividual().lotsTrait.guardShiftWhispering = true; }
+    default void whisperGuardShiftSignal() { asIndividual().getLotsTrait().guardShiftWhispering = true; }
     default float engageDesertAntThermalTripodGait() {
         Individual self = asIndividual();
-        self.lotsTrait.stiltWalking = true;
+        self.getLotsTrait().stiltWalking = true;
         return getEffectiveLocomotionSpeed();
     }
     default int serializeGlobalEthologicalStateBitSet() { return 220; }

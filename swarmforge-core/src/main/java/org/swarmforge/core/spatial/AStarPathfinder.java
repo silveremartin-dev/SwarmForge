@@ -54,7 +54,8 @@ public class AStarPathfinder {
     private Heuristic heuristic = Heuristic.EUCLIDEAN;
     private float heuristicWeight = 1.0f;
 
-    // Path caching for repeated queries
+    // Bounded path cache for repeated queries (prevents unbounded heap growth)
+    private static final int MAX_CACHE_SIZE = 2048;
     private final ConcurrentHashMap<Long, CachedPath> pathCache = new ConcurrentHashMap<>();
     private long cacheTTLTicks = 60; // Cache paths for 60 ticks
     private long currentTick = 0;
@@ -148,6 +149,9 @@ public class AStarPathfinder {
             // Goal reached?
             if (current.x == goalX && current.y == goalY && current.z == goalZ) {
                 List<int[]> path = reconstructPath(current);
+                if (pathCache.size() >= MAX_CACHE_SIZE) {
+                    pathCache.clear();
+                }
                 pathCache.put(cacheKey, new CachedPath(path, currentTick));
                 return path;
             }

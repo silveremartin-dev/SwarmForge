@@ -57,7 +57,7 @@ public class IndividualEthologyWave3Trait implements Serializable {
     public boolean applyDominanceStingSmearTournament(Individual self, Individual rival) {
         if (rival == null) return false;
         this.dinoponeraGamergateDominanceStingSmear = true;
-        self.lotsTrait.gamergate = true;
+        self.getLotsTrait().gamergate = true;
         self.setCaste(Individual.Caste.QUEEN);
         return true;
     }
@@ -88,7 +88,7 @@ public class IndividualEthologyWave3Trait implements Serializable {
 
     public void baskInSolarMoundCollectorCluster(Individual self, int clusterSize) {
         this.formicaSolarHeatCollectorClusterCount = Math.max(0, clusterSize);
-        self.lotsTrait.thoraxTemperatureC = 36.0f;
+        self.getLotsTrait().thoraxTemperatureC = 36.0f;
     }
 
     public boolean evaluateUnicolonialChcAcceptance(Individual self, Individual alienAnt) {

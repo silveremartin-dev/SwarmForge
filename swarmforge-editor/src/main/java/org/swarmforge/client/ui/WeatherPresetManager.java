@@ -152,53 +152,10 @@ public class WeatherPresetManager {
 
         copy.put("builtIn", false);
         copy.put("revisionTimestamp", System.currentTimeMillis());
-
-        // Deterministic checksum
-        try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(copy.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder();
-            for (byte b : hash) hex.append(String.format("%02x", b));
-            copy.put("checksum", hex.toString().substring(0, 12));
-        } catch (Exception e) {
-            LOG.debug("Could not compute SHA-256 checksum for weather preset {}: {}", name, e.getMessage());
-        }
-
-        if (presets.containsKey(name)) {
-            Map<String, Object> existing = presets.get(name);
-            int ver = existing.containsKey("version") && existing.get("version") instanceof Number ? ((Number) existing.get("version")).intValue() + 1 : 2;
-            copy.put("version", ver);
-        } else {
-            copy.putIfAbsent("version", 1);
-        }
-
-        presets.put(name, copy);
-        persist();
+        PresetPersistenceHelper.savePreset(presets, name, copy, mapper, PRESETS_FILE, "weather", LOG);
     }
 
     public boolean delete(String name) {
-        if (presets.containsKey(name)) {
-            if (isBuiltIn(name)) {
-                return false; // Cannot delete reference built-in climate
-            }
-            presets.remove(name);
-            persist();
-            return true;
-        }
-        return false;
-    }
-
-    private void persist() {
-        try {
-            Map<String, Map<String, Object>> customOnly = new LinkedHashMap<>();
-            for (Map.Entry<String, Map<String, Object>> entry : presets.entrySet()) {
-                if (!Boolean.TRUE.equals(entry.getValue().get("builtIn"))) {
-                    customOnly.put(entry.getKey(), entry.getValue());
-                }
-            }
-            mapper.writerWithDefaultPrettyPrinter().writeValue(PRESETS_FILE, customOnly);
-        } catch (Exception ex) {
-            LOG.warn("Could not write weather presets to {}: {}", PRESETS_FILE, ex.getMessage());
-        }
+        return PresetPersistenceHelper.deletePreset(presets, name, isBuiltIn(name), mapper, PRESETS_FILE, "weather", LOG);
     }
 }

@@ -11,6 +11,7 @@ import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.event.SimulationEvent;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
@@ -33,14 +34,22 @@ public final class SimulationTickExecutor {
             SimulationEntityUpdater entityUpdater,
             SimulationTimeMachine timeMachine
     ) {
-        sim.getEcsWorldManager().step(simulationStepSeconds);
+        // Step Artemis ECS only when entities exist in the ECS world (avoids 16 empty system passes/tick)
+        if (sim.getEcsWorldManager() != null
+                && sim.getEcsWorldManager().getWorld().getAspectSubscriptionManager().get(com.artemis.Aspect.all()).getEntities().size() > 0) {
+            sim.getEcsWorldManager().step(simulationStepSeconds);
+        }
 
         // Pre-populate spatial index for individuals before brain decision processing
         sim.getSpatialIndex().clear();
         for (Colony colony : sim.getColonies()) {
-            for (Individual ind : colony.getIndividuals()) {
-                if (ind.isAlive()) {
-                    sim.getSpatialIndex().insert(ind, ind.getX(), ind.getY(), ind.getZ());
+            List<Individual> inds = colony.getIndividuals();
+            synchronized (inds) {
+                for (int i = 0; i < inds.size(); i++) {
+                    Individual ind = inds.get(i);
+                    if (ind.isAlive()) {
+                        sim.getSpatialIndex().insert(ind, ind.getX(), ind.getY(), ind.getZ());
+                    }
                 }
             }
         }
@@ -67,17 +76,22 @@ public final class SimulationTickExecutor {
             }
         }
 
-        // Use parallel streams with virtual thread executor for better scalability
+        // Reuse SimulationContext and avoid redundant per-tick spatial index rebuilds
         SimulationContext context = new SimulationContextImpl(sim);
         ConcurrentLinkedQueue<Individual> livingIndividuals = new ConcurrentLinkedQueue<>();
 
         for (Colony colony : sim.getColonies()) {
-            colony.getIndividuals().forEach(individual ->
+            List<Individual> inds = colony.getIndividuals();
+            synchronized (inds) {
+                for (int i = 0; i < inds.size(); i++) {
                     entityUpdater.updateIndividual(
-                            individual, colony, context, simulationStepSeconds, currentTick, eventQueue, livingIndividuals
-                    ));
+                            inds.get(i), colony, context, simulationStepSeconds, currentTick, eventQueue, livingIndividuals
+                    );
+                }
+            }
             colony.removeDeadIndividuals();
             colony.tick(); // Update internal state (Fungus Gardens, Consumption)
+            colony.syncDodBuffer();
             colony.tickPhysicalEngines(
                     sim.getWeather() != null ? sim.getWeather().getTemperature() : 20.0f,
                     org.swarmforge.core.domain.TerrariumCell.DEFAULT_CO2,
@@ -88,19 +102,18 @@ public final class SimulationTickExecutor {
             );
         }
 
-        // Re-insert moved living individuals into spatial index
-        sim.getSpatialIndex().clear();
-        Map<UUID, Individual> indMap = new HashMap<>();
-        for (Individual ind : livingIndividuals) {
-            sim.getSpatialIndex().insert(ind, ind.getX(), ind.getY(), ind.getZ());
-            indMap.put(ind.getId(), ind);
+        // Only allocate lookup maps when macro-foraging trips are actively in flight
+        if (sim.getMacroForagingSystem().getActiveForagersCount() > 0) {
+            Map<UUID, Individual> indMap = new HashMap<>(livingIndividuals.size() * 2);
+            for (Individual ind : livingIndividuals) {
+                indMap.put(ind.getId(), ind);
+            }
+            Map<UUID, Colony> colMap = new HashMap<>(sim.getColonies().size() * 2);
+            for (Colony col : sim.getColonies()) {
+                colMap.put(col.getId(), col);
+            }
+            sim.getMacroForagingSystem().update(simulationStepSeconds, indMap, colMap);
         }
-
-        Map<UUID, Colony> colMap = new HashMap<>();
-        for (Colony col : sim.getColonies()) {
-            colMap.put(col.getId(), col);
-        }
-        sim.getMacroForagingSystem().update(simulationStepSeconds, indMap, colMap);
         sim.getSymbiosisSystem().tick();
 
         while (eventQueue.size() > 1000) {

@@ -32,7 +32,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class SwarmForgeWebSocketServer extends WebSocketServer {
 
     private static final Logger LOG = LoggerFactory.getLogger(SwarmForgeWebSocketServer.class);
-    private static final Gson GSON = new Gson();
     private final SimulationManager simulationManager;
     private final Map<WebSocket, String> clientSubscriptions = new ConcurrentHashMap<>();
     private final Map<WebSocket, AtomicInteger> clientMessageCounters = new ConcurrentHashMap<>();
@@ -338,6 +337,7 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
                 sim.reset(0);
                 LOG.info("Simulation '{}' reset via remote control", simId);
             }
+            default -> LOG.warn("Ignored unknown remote control action '{}' for simulation '{}'", action, simId);
         }
     }
 

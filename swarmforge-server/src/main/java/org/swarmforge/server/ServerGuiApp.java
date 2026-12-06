@@ -52,12 +52,9 @@ public class ServerGuiApp extends Application {
             if (iconUrl != null) {
                 String urlStr = iconUrl.toExternalForm();
                 primaryStage.getIcons().clear();
-                primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr, 16, 16, true, true));
-                primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr, 32, 32, true, true));
-                primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr, 48, 48, true, true));
-                primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr, 64, 64, true, true));
-                primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr, 128, 128, true, true));
-                primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr, 256, 256, true, true));
+                for (int sz : new int[]{16, 32, 48, 64, 128, 256}) {
+                    primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr, sz, sz, true, true));
+                }
                 primaryStage.getIcons().add(new javafx.scene.image.Image(urlStr));
             }
         } catch (Exception e) {
@@ -152,31 +149,25 @@ public class ServerGuiApp extends Application {
         VBox grpcBox = new VBox(5);
         grpcBox.setAlignment(Pos.CENTER);
         grpcStatusIndicator = new Circle(12, Color.GRAY);
-        grpcBox.getChildren().addAll(grpcStatusIndicator, new Label("gRPC Server") {
-            {
-                setStyle("-fx-text-fill: white;");
-            }
-        });
+        Label grpcLbl = new Label("gRPC Server");
+        grpcLbl.setStyle("-fx-text-fill: white;");
+        grpcBox.getChildren().addAll(grpcStatusIndicator, grpcLbl);
 
         // Database Status
         VBox dbBox = new VBox(5);
         dbBox.setAlignment(Pos.CENTER);
         dbStatusIndicator = new Circle(12, Color.GRAY);
-        dbBox.getChildren().addAll(dbStatusIndicator, new Label("PostgreSQL") {
-            {
-                setStyle("-fx-text-fill: white;");
-            }
-        });
+        Label dbLbl = new Label("PostgreSQL");
+        dbLbl.setStyle("-fx-text-fill: white;");
+        dbBox.getChildren().addAll(dbStatusIndicator, dbLbl);
 
         // Redis Status
         VBox redisBox = new VBox(5);
         redisBox.setAlignment(Pos.CENTER);
         redisStatusIndicator = new Circle(12, Color.GRAY);
-        redisBox.getChildren().addAll(redisStatusIndicator, new Label("Redis") {
-            {
-                setStyle("-fx-text-fill: white;");
-            }
-        });
+        Label redisLbl = new Label("Redis");
+        redisLbl.setStyle("-fx-text-fill: white;");
+        redisBox.getChildren().addAll(redisStatusIndicator, redisLbl);
 
         statusRow.getChildren().addAll(grpcBox, dbBox, redisBox);
 
@@ -436,17 +427,6 @@ public class ServerGuiApp extends Application {
 
     public static void main(String[] args) {
         launch(args);
-    }
-
-    private javafx.scene.Node stat(String label, String value) {
-        VBox box = new VBox(2);
-        box.setAlignment(javafx.geometry.Pos.CENTER);
-        Label lbl = new Label(label);
-        lbl.setStyle("-fx-text-fill: #888; -fx-font-size: 10px;");
-        Label val = new Label(value);
-        val.setStyle("-fx-text-fill: #00d4ff; -fx-font-size: 14px; -fx-font-weight: bold;");
-        box.getChildren().addAll(lbl, val);
-        return box;
     }
 
     private Label label(String text) {

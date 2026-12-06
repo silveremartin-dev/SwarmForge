@@ -26,8 +26,6 @@ import java.util.logging.Logger;
  */
 public class DiapauseSystem implements SimulationSubsystem {
 
-    private static final Logger LOG = Logger.getLogger(DiapauseSystem.class.getName());
-
     private final Simulation simulation;
     private long lastDiapauseCheck = 0;
 

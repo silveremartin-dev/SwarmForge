@@ -325,22 +325,7 @@ public final class WebSocketScenarioManager {
                 }
             }
 
-            org.swarmforge.core.world.TerrainGenerator terrainGen = new org.swarmforge.core.world.TerrainGenerator();
-            int groundLevel = sim.getTerrarium().getDepth() - 10;
-            float roughness = 8f;
-            float scale = 0.03f;
-            String biome = target.getBiomeName() != null ? target.getBiomeName().toUpperCase() : "TEMPERATE";
-            if (biome.contains("DESERT") || biome.contains("STEPPE") || biome.contains("ARID")) {
-                roughness = 4f;
-                scale = 0.02f;
-            } else if (biome.contains("ALPINE") || biome.contains("MOUNTAIN") || biome.contains("HILLS") || biome.contains("TAIGA")) {
-                roughness = 14f;
-                scale = 0.05f;
-            } else if (biome.contains("WETLAND") || biome.contains("SAVANNA")) {
-                roughness = 3f;
-                scale = 0.01f;
-            }
-            terrainGen.generate(sim.getTerrarium(), groundLevel, roughness, scale);
+            int groundLevel = org.swarmforge.server.ServerWorldManager.generateBiomeTerrain(sim.getTerrarium(), target.getBiomeName());
 
             if (sim.getWeather() != null) {
                 if (target.getEmbeddedClimateConfig() != null && !target.getEmbeddedClimateConfig().isEmpty()) {

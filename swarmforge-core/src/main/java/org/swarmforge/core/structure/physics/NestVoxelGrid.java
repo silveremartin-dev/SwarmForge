@@ -149,4 +149,31 @@ public class NestVoxelGrid implements Serializable {
     public NestType getNestType() {
         return nestType;
     }
+
+    /**
+     * Synchronizes excavated chambers and tunnels from the canonical {@link org.swarmforge.core.simulation.TunnelNetwork}
+     * into this local physics voxel grid so ventilation, stability, and social immunity operate on live nest geometry.
+     */
+    public void syncFromTunnelNetwork(org.swarmforge.core.simulation.TunnelNetwork network,
+                                      float originX, float originY, float surfaceZ) {
+        if (network == null) return;
+        int halfW = width / 2;
+        int halfD = depth / 2;
+        for (org.swarmforge.core.simulation.TunnelNetwork.TunnelNode node : network.getNodes()) {
+            int lx = Math.round(node.x() - originX) + halfW;
+            int lz = Math.round(node.y() - originY) + halfD;
+            int depthBelowSurface = Math.max(0, Math.round(surfaceZ - node.z()));
+            int ly = Math.max(0, Math.min(height - 1, (height - 2) - depthBelowSurface));
+            int rad = Math.max(0, Math.min(2, Math.round(node.radius())));
+            for (int dx = -rad; dx <= rad; dx++) {
+                for (int dy = -rad; dy <= rad; dy++) {
+                    for (int dz = -rad; dz <= rad; dz++) {
+                        if (isValidCoord(lx + dx, ly + dy, lz + dz)) {
+                            voxels[lx + dx][ly + dy][lz + dz].setMaterial(VoxelMaterial.AIR);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

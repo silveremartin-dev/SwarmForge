@@ -58,18 +58,24 @@ public class ProceduralFloraBuilder {
             Material mat = geom.getMaterial();
             if (mat != null && mat.getMaterialDef().getMaterialParam("Diffuse") != null) {
                 String name = geom.getName() != null ? geom.getName().toLowerCase() : "";
-                boolean isFoliage = name.contains("leaf") || name.contains("leaves") || name.contains("foliage")
-                        || name.contains("bush") || name.contains("grass") || name.contains("crown");
+                boolean isWoodOrRock = name.contains("trunk") || name.contains("bark") || name.contains("stem")
+                        || name.contains("rock") || name.contains("stone") || name.contains("log") || name.contains("stump");
+                boolean isFoliage = !isWoodOrRock && (name.contains("leaf") || name.contains("leaves") || name.contains("foliage")
+                        || name.contains("bush") || name.contains("grass") || name.contains("crown")
+                        || name.startsWith("cube_") || name.startsWith("cylinder_") || name.startsWith("plane_"));
 
                 if (isFoliage && (season == Season.FALL || season == Season.WINTER)) {
                     ColorRGBA seasonalColor = getSeasonFoliageColor(season, biome);
                     if (seasonalColor != null) {
-                        if (mat.getMaterialDef().getMaterialParam("DiffuseMap") != null && mat.getParam("DiffuseMap") != null) {
-                            mat.setColor("Diffuse", ColorRGBA.White.mult(0.6f).add(seasonalColor.mult(0.4f)));
+                        // Clone material before mutating so shared asset instances are never corrupted
+                        Material cloned = mat.clone();
+                        if (cloned.getMaterialDef().getMaterialParam("DiffuseMap") != null && cloned.getParam("DiffuseMap") != null) {
+                            cloned.setColor("Diffuse", ColorRGBA.White.mult(0.6f).add(seasonalColor.mult(0.4f)));
                         } else {
-                            mat.setColor("Diffuse", seasonalColor);
+                            cloned.setColor("Diffuse", seasonalColor);
                         }
-                        mat.setColor("Ambient", seasonalColor.mult(0.4f));
+                        cloned.setColor("Ambient", seasonalColor.mult(0.4f));
+                        geom.setMaterial(cloned);
                     }
                 }
             }

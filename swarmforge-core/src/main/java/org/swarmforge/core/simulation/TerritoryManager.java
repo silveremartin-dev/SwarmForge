@@ -168,12 +168,18 @@ public class TerritoryManager {
      * Resolve a conflict between two colonies.
      */
     private void resolveConflict(Colony attacker, Colony defender, float conflictX, float conflictY) {
-        List<Individual> attackerSoldiers = attacker.getLivingIndividuals().stream()
-                .filter(i -> i.getCaste() == Individual.Caste.SOLDIER)
-                .toList();
-        List<Individual> defenderSoldiers = defender.getLivingIndividuals().stream()
-                .filter(i -> i.getCaste() == Individual.Caste.SOLDIER)
-                .toList();
+        List<Individual> attackerLiving = attacker.getLivingIndividuals();
+        List<Individual> attackerSoldiers = new ArrayList<>();
+        for (int i = 0, n = attackerLiving.size(); i < n; i++) {
+            Individual ind = attackerLiving.get(i);
+            if (ind.getCaste() == Individual.Caste.SOLDIER) attackerSoldiers.add(ind);
+        }
+        List<Individual> defenderLiving = defender.getLivingIndividuals();
+        List<Individual> defenderSoldiers = new ArrayList<>();
+        for (int i = 0, n = defenderLiving.size(); i < n; i++) {
+            Individual ind = defenderLiving.get(i);
+            if (ind.getCaste() == Individual.Caste.SOLDIER) defenderSoldiers.add(ind);
+        }
 
         if (attackerSoldiers.isEmpty() || defenderSoldiers.isEmpty())
             return;
@@ -223,17 +229,18 @@ public class TerritoryManager {
 
                 // Attack Queen (Regicide)
                 if (random.nextFloat() < 0.1f) { // 10% chance if reached nest
-                    defender.getLivingIndividuals().stream()
-                            .filter(i -> i.getCaste() == Individual.Caste.QUEEN)
-                            .findFirst()
-                            .ifPresent(queen -> {
-                                queen.die("Regicide / Nest Raid Assassination");
-                                queen.takeDamage(1000f); // Assassinate
-                                simulation.queueEvent(new SimulationEvent(
-                                        SimulationEvent.EventType.DEATH,
-                                        simulation.getTickCount(),
-                                        "QUEEN SLAIN! Colony " + defender.getSpeciesName() + " has fallen!"));
-                            });
+                    for (int i = 0, n = defenderLiving.size(); i < n; i++) {
+                        Individual queen = defenderLiving.get(i);
+                        if (queen.getCaste() == Individual.Caste.QUEEN && queen.isAlive()) {
+                            queen.die("Regicide / Nest Raid Assassination");
+                            queen.takeDamage(1000f); // Assassinate
+                            simulation.queueEvent(new SimulationEvent(
+                                    SimulationEvent.EventType.DEATH,
+                                    simulation.getTickCount(),
+                                    "QUEEN SLAIN! Colony " + defender.getSpeciesName() + " has fallen!"));
+                            break;
+                        }
+                    }
                 }
             }
         }
@@ -294,9 +301,11 @@ public class TerritoryManager {
     }
 
     public int getTerritoryCountForColony(UUID colonyId) {
-        return (int) territoryGrid.values().stream()
-                .filter(c -> c.ownerColonyId().equals(colonyId))
-                .count();
+        int count = 0;
+        for (TerritoryCell c : territoryGrid.values()) {
+            if (c.ownerColonyId().equals(colonyId)) count++;
+        }
+        return count;
     }
 
     // === Configuration ===

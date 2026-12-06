@@ -82,7 +82,7 @@ public class IndividualEthologyWave2Trait implements Serializable {
     public boolean engageRitualMandibularWrestling(Individual rival) {
         if (rival == null || !rival.isAlive()) return false;
         this.ritualMandibularWrestlingActive = true;
-        rival.wave2Trait.ritualMandibularWrestlingActive = true;
+        rival.getWave2Trait().ritualMandibularWrestlingActive = true;
         return true;
     }
 

@@ -71,9 +71,9 @@ public class BrainImportDialog extends Stage {
 
         VBox headerText = new VBox(2);
         Label title = new Label(i18n.get("species.brain.import_btn", "📥 Import Cognitive Brain Architecture"));
-        title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f4f4f5;");
-        Label subtitle = new Label("Load PyTorch/RLlib .ONNX models, compiled Java bytecode plugins, or .sfbrain behavior graphs.");
-        subtitle.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8;");
+        title.getStyleClass().add("card-title");
+        Label subtitle = new Label(i18n.get("brain.import.subtitle"));
+        subtitle.getStyleClass().add("card-subtitle");
         headerText.getChildren().addAll(title, subtitle);
         header.getChildren().addAll(headerIcon, headerText);
 
@@ -82,19 +82,19 @@ public class BrainImportDialog extends Stage {
         fileCard.setPadding(new Insets(12));
         fileCard.getStyleClass().add("card-pane");
 
-        Label lblFilePrompt = new Label("1. Select Brain Architecture File (.onnx, .jar, .class, .sfbrain, .json):");
-        lblFilePrompt.setStyle("-fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        Label lblFilePrompt = new Label(i18n.get("brain.import.step1"));
+        lblFilePrompt.getStyleClass().add("card-title");
 
         HBox filePickerRow = new HBox(10);
         filePickerRow.setAlignment(Pos.CENTER_LEFT);
 
-        Button btnBrowse = new Button("📂 Browse File...");
+        Button btnBrowse = new Button(i18n.get("brain.import.browse"));
         btnBrowse.setGraphic(new FontIcon(Feather.FOLDER));
         btnBrowse.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 4; -fx-padding: 6 12;");
         btnBrowse.setOnAction(e -> handleBrowse());
 
-        lblSelectedFile.setText("No file selected.");
-        lblSelectedFile.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 11px;");
+        lblSelectedFile.setText(i18n.get("brain.import.no_file"));
+        lblSelectedFile.getStyleClass().add("card-subtitle");
 
         filePickerRow.getChildren().addAll(btnBrowse, lblSelectedFile);
         fileCard.getChildren().addAll(lblFilePrompt, filePickerRow);
@@ -104,15 +104,15 @@ public class BrainImportDialog extends Stage {
         metaCard.setPadding(new Insets(12));
         metaCard.getStyleClass().add("card-pane");
 
-        Label lblMetaPrompt = new Label("2. Brain Customization & Metadata:");
-        lblMetaPrompt.setStyle("-fx-font-weight: bold; -fx-text-fill: #eab308;");
+        Label lblMetaPrompt = new Label(i18n.get("brain.import.step2"));
+        lblMetaPrompt.getStyleClass().add("card-title");
 
-        Label lblName = new Label("Display Name:");
-        txtName.setPromptText("e.g., Deep RL Forager PPO v2 or Leafcutter Army BT");
+        Label lblName = new Label(i18n.get("brain.import.name_label"));
+        txtName.setPromptText(i18n.get("brain.import.name_prompt"));
         txtName.setPrefWidth(450);
 
-        Label lblDesc = new Label("Description & Operational Rationale:");
-        txtDescription.setPromptText("Explain observation dimensions, action reward functions, or behavioral intent...");
+        Label lblDesc = new Label(i18n.get("brain.import.desc_label"));
+        txtDescription.setPromptText(i18n.get("brain.import.desc_prompt"));
         txtDescription.setPrefRowCount(2);
         txtDescription.setWrapText(true);
 
@@ -123,13 +123,13 @@ public class BrainImportDialog extends Stage {
         diagCard.setPadding(new Insets(10));
         diagCard.getStyleClass().add("card-pane");
 
-        lblValidationStatus.setText("🔍 Awaiting file selection...");
-        lblValidationStatus.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8; -fx-font-weight: bold;");
+        lblValidationStatus.setText(i18n.get("brain.import.awaiting"));
+        lblValidationStatus.getStyleClass().add("card-subtitle");
 
         txtMetadataPreview.setEditable(false);
         txtMetadataPreview.setPrefRowCount(4);
         txtMetadataPreview.setStyle("-fx-font-family: monospace; -fx-font-size: 10.5px;");
-        txtMetadataPreview.setPromptText("Validation logs and extracted tensor specs will appear here.");
+        txtMetadataPreview.setPromptText(i18n.get("brain.import.logs_prompt"));
 
         diagCard.getChildren().addAll(lblValidationStatus, txtMetadataPreview);
 
@@ -137,10 +137,10 @@ public class BrainImportDialog extends Stage {
         HBox actionsRow = new HBox(12);
         actionsRow.setAlignment(Pos.CENTER_RIGHT);
 
-        Button btnCancel = new Button("Cancel");
+        Button btnCancel = new Button(i18n.get("common.cancel", "Cancel"));
         btnCancel.setOnAction(e -> close());
 
-        btnImport.setText("📥 Validate & Register Brain");
+        btnImport.setText(i18n.get("brain.import.register"));
         btnImport.setGraphic(new FontIcon(Feather.CHECK));
         btnImport.setStyle("-fx-background-color: #22c55e; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 4; -fx-padding: 7 16;");
         btnImport.setDisable(true);
@@ -157,7 +157,7 @@ public class BrainImportDialog extends Stage {
 
     private void handleBrowse() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Select Cognitive Brain Architecture File");
+        chooser.setTitle(I18nManager.getInstance().get("brain.import.chooser_title"));
         chooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter("All Supported Brain Architectures (*.onnx, *.jar, *.sfbrain, *.json)", "*.onnx", "*.jar", "*.sfbrain", "*.json", "*.class"),
                 new FileChooser.ExtensionFilter("ONNX Deep Neural Network (*.onnx)", "*.onnx"),
@@ -188,32 +188,32 @@ public class BrainImportDialog extends Stage {
                 report.append("• Expected Observation Tensor Dimension: d_obs = 24 (local pheromones, food vector, internal state)\n");
                 report.append("• Action Output Dimension: d_act = 14 discrete actions\n");
                 report.append("• In-Process Engine: Microsoft ONNX Runtime (CPU/GPU acceleration)\n");
-                lblValidationStatus.setText("🟢 Valid ONNX Model Format");
+                lblValidationStatus.setText(I18nManager.getInstance().get("brain.import.valid_onnx"));
                 lblValidationStatus.setStyle("-fx-font-size: 11px; -fx-text-fill: #22c55e; -fx-font-weight: bold;");
                 btnImport.setDisable(false);
             } else if (name.endsWith(".jar") || name.endsWith(".class")) {
                 report.append("✅ Java Bytecode Plugin Detected\n");
                 report.append("• Target Interface: org.swarmforge.core.behavior.ReasoningArchitecture\n");
                 report.append("• Dynamic Loader: JavaBrainClassLoader\n");
-                lblValidationStatus.setText("🟢 Java Plugin Verified");
+                lblValidationStatus.setText(I18nManager.getInstance().get("brain.import.valid_java"));
                 lblValidationStatus.setStyle("-fx-font-size: 11px; -fx-text-fill: #22c55e; -fx-font-weight: bold;");
                 btnImport.setDisable(false);
             } else if (name.endsWith(".sfbrain") || name.endsWith(".json")) {
                 report.append("✅ Declarative Behavior Tree Graph Detected\n");
                 report.append("• Format: SwarmForge JSON Node Graph (.sfbrain)\n");
                 report.append("• Runtime: Zero-Allocation Fast Evaluator\n");
-                lblValidationStatus.setText("🟢 Declarative Behavior Tree Verified");
+                lblValidationStatus.setText(I18nManager.getInstance().get("brain.import.valid_bt"));
                 lblValidationStatus.setStyle("-fx-font-size: 11px; -fx-text-fill: #22c55e; -fx-font-weight: bold;");
                 btnImport.setDisable(false);
             } else {
                 report.append("❌ Unsupported file format.\n");
-                lblValidationStatus.setText("🔴 Invalid file format.");
+                lblValidationStatus.setText(I18nManager.getInstance().get("brain.import.invalid_format"));
                 lblValidationStatus.setStyle("-fx-font-size: 11px; -fx-text-fill: #ef4444; -fx-font-weight: bold;");
                 btnImport.setDisable(true);
             }
         } catch (Exception ex) {
             report.append("❌ Verification failed: ").append(ex.getMessage()).append("\n");
-            lblValidationStatus.setText("🔴 Verification Failed");
+            lblValidationStatus.setText(I18nManager.getInstance().get("brain.import.verify_failed"));
             lblValidationStatus.setStyle("-fx-font-size: 11px; -fx-text-fill: #ef4444; -fx-font-weight: bold;");
             btnImport.setDisable(true);
         }
@@ -257,8 +257,8 @@ public class BrainImportDialog extends Stage {
             }
         } catch (Exception e) {
             Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Import Error");
-            alert.setHeaderText("Failed to import cognitive architecture");
+            alert.setTitle(I18nManager.getInstance().get("brain.import.error_title"));
+            alert.setHeaderText(I18nManager.getInstance().get("brain.import.error_header"));
             alert.setContentText(e.getMessage());
             alert.showAndWait();
         }

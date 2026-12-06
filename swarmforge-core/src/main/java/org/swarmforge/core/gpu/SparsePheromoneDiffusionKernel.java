@@ -31,45 +31,54 @@ public final class SparsePheromoneDiffusionKernel {
 
             float surfaceZ = grid.getTerrarium() != null ? grid.getTerrarium().getSurfaceElevation(x, y) : 16.0f;
 
+            // Precompute 6-neighbor passability once per active cell instead of repeating 8x per pheromone channel
+            boolean pLeft  = grid.isPassable(x - 1, y, z, 0);
+            boolean pRight = grid.isPassable(x + 1, y, z, 0);
+            boolean pDown  = grid.isPassable(x, y - 1, z, 0);
+            boolean pUp    = grid.isPassable(x, y + 1, z, 0);
+            boolean pBelow = grid.isPassable(x, y, z - 1, 0);
+            boolean pAbove = grid.isPassable(x, y, z + 1, 0);
+            int passable = (pLeft ? 1 : 0) + (pRight ? 1 : 0) + (pDown ? 1 : 0)
+                    + (pUp ? 1 : 0) + (pBelow ? 1 : 0) + (pAbove ? 1 : 0);
+            if (passable == 0) {
+                return;
+            }
+
             for (int t = 0; t < SparsePheromoneGrid.PHEROMONE_TYPES; t++) {
                 float conc = grid.computeDecayInternal(entry.getConcentration(t), entry.getLastUpdatedTick(t), t, x, y, z);
                 if (conc < 0.001f)
-                    continue;
-
-                int passable = countPassableNeighbors(grid, x, y, z, t);
-                if (passable == 0)
                     continue;
 
                 float spreadAmount = conc * grid.getDiffusionRates()[t];
 
                 if (z >= surfaceZ && windSpeed > 0.01f) {
                     float advectionStrength = Math.min(0.6f, windSpeed * 0.08f);
-                    float wLeft  = grid.isPassable(x - 1, y, z, t) ? Math.max(0.05f, 1.0f - curWindVx * advectionStrength) : 0f;
-                    float wRight = grid.isPassable(x + 1, y, z, t) ? Math.max(0.05f, 1.0f + curWindVx * advectionStrength) : 0f;
-                    float wDown  = grid.isPassable(x, y - 1, z, t) ? Math.max(0.05f, 1.0f - curWindVy * advectionStrength) : 0f;
-                    float wUp    = grid.isPassable(x, y + 1, z, t) ? Math.max(0.05f, 1.0f + curWindVy * advectionStrength) : 0f;
-                    float wBelow = grid.isPassable(x, y, z - 1, t) ? 1.0f : 0f;
-                    float wAbove = grid.isPassable(x, y, z + 1, t) ? 1.0f : 0f;
+                    float wLeft  = pLeft  ? Math.max(0.05f, 1.0f - curWindVx * advectionStrength) : 0f;
+                    float wRight = pRight ? Math.max(0.05f, 1.0f + curWindVx * advectionStrength) : 0f;
+                    float wDown  = pDown  ? Math.max(0.05f, 1.0f - curWindVy * advectionStrength) : 0f;
+                    float wUp    = pUp    ? Math.max(0.05f, 1.0f + curWindVy * advectionStrength) : 0f;
+                    float wBelow = pBelow ? 1.0f : 0f;
+                    float wAbove = pAbove ? 1.0f : 0f;
 
                     float sumW = wLeft + wRight + wDown + wUp + wBelow + wAbove;
                     if (sumW > 0.0001f) {
-                        if (wLeft > 0f)  accumulateSpread(grid, deltas, x - 1, y, z, t, spreadAmount * (wLeft / sumW));
-                        if (wRight > 0f) accumulateSpread(grid, deltas, x + 1, y, z, t, spreadAmount * (wRight / sumW));
-                        if (wDown > 0f)  accumulateSpread(grid, deltas, x, y - 1, z, t, spreadAmount * (wDown / sumW));
-                        if (wUp > 0f)    accumulateSpread(grid, deltas, x, y + 1, z, t, spreadAmount * (wUp / sumW));
-                        if (wBelow > 0f) accumulateSpread(grid, deltas, x, y, z - 1, t, spreadAmount * (wBelow / sumW));
-                        if (wAbove > 0f) accumulateSpread(grid, deltas, x, y, z + 1, t, spreadAmount * (wAbove / sumW));
+                        if (wLeft > 0f)  accumulatePassable(deltas, x - 1, y, z, t, spreadAmount * (wLeft / sumW));
+                        if (wRight > 0f) accumulatePassable(deltas, x + 1, y, z, t, spreadAmount * (wRight / sumW));
+                        if (wDown > 0f)  accumulatePassable(deltas, x, y - 1, z, t, spreadAmount * (wDown / sumW));
+                        if (wUp > 0f)    accumulatePassable(deltas, x, y + 1, z, t, spreadAmount * (wUp / sumW));
+                        if (wBelow > 0f) accumulatePassable(deltas, x, y, z - 1, t, spreadAmount * (wBelow / sumW));
+                        if (wAbove > 0f) accumulatePassable(deltas, x, y, z + 1, t, spreadAmount * (wAbove / sumW));
                         entry.update(t, Math.max(0.0f, conc - spreadAmount), grid.getCurrentTick());
                     }
                 } else {
                     float amountPerNeighbor = spreadAmount / passable;
                     if (amountPerNeighbor >= 0.001f) {
-                        accumulateSpread(grid, deltas, x - 1, y, z, t, amountPerNeighbor);
-                        accumulateSpread(grid, deltas, x + 1, y, z, t, amountPerNeighbor);
-                        accumulateSpread(grid, deltas, x, y - 1, z, t, amountPerNeighbor);
-                        accumulateSpread(grid, deltas, x, y + 1, z, t, amountPerNeighbor);
-                        accumulateSpread(grid, deltas, x, y, z - 1, t, amountPerNeighbor);
-                        accumulateSpread(grid, deltas, x, y, z + 1, t, amountPerNeighbor);
+                        if (pLeft)  accumulatePassable(deltas, x - 1, y, z, t, amountPerNeighbor);
+                        if (pRight) accumulatePassable(deltas, x + 1, y, z, t, amountPerNeighbor);
+                        if (pDown)  accumulatePassable(deltas, x, y - 1, z, t, amountPerNeighbor);
+                        if (pUp)    accumulatePassable(deltas, x, y + 1, z, t, amountPerNeighbor);
+                        if (pBelow) accumulatePassable(deltas, x, y, z - 1, t, amountPerNeighbor);
+                        if (pAbove) accumulatePassable(deltas, x, y, z + 1, t, amountPerNeighbor);
                         entry.update(t, Math.max(0.0f, conc - spreadAmount), grid.getCurrentTick());
                     }
                 }
@@ -88,26 +97,13 @@ public final class SparsePheromoneDiffusionKernel {
         });
     }
 
-    private static void accumulateSpread(SparsePheromoneGrid grid, ConcurrentHashMap<Long, float[]> deltas, int x, int y, int z, int type, float amount) {
-        if (grid.isPassable(x, y, z, type)) {
-            long key = Morton3D.encode(x, y, z);
-            deltas.compute(key, (k, v) -> {
-                if (v == null)
-                    v = new float[SparsePheromoneGrid.PHEROMONE_TYPES];
-                v[type] += amount;
-                return v;
-            });
-        }
-    }
-
-    private static int countPassableNeighbors(SparsePheromoneGrid grid, int x, int y, int z, int type) {
-        int count = 0;
-        if (grid.isPassable(x - 1, y, z, type)) count++;
-        if (grid.isPassable(x + 1, y, z, type)) count++;
-        if (grid.isPassable(x, y - 1, z, type)) count++;
-        if (grid.isPassable(x, y + 1, z, type)) count++;
-        if (grid.isPassable(x, y, z - 1, type)) count++;
-        if (grid.isPassable(x, y, z + 1, type)) count++;
-        return count;
+    private static void accumulatePassable(ConcurrentHashMap<Long, float[]> deltas, int x, int y, int z, int type, float amount) {
+        long key = Morton3D.encode(x, y, z);
+        deltas.compute(key, (k, v) -> {
+            if (v == null)
+                v = new float[SparsePheromoneGrid.PHEROMONE_TYPES];
+            v[type] += amount;
+            return v;
+        });
     }
 }

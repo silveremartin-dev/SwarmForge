@@ -14,7 +14,6 @@ package org.swarmforge.core.gpu;
 public class GpuPheromoneRingBuffer {
 
     private static final int BUFFER_CAPACITY = 1 << 16; // 65,536 deposits per tick
-    private static final int BUFFER_MASK = BUFFER_CAPACITY - 1;
 
     private final int[] gridX = new int[BUFFER_CAPACITY];
     private final int[] gridY = new int[BUFFER_CAPACITY];

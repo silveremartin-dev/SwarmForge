@@ -17,7 +17,6 @@ import java.util.ArrayList;
  */
 public class SpatialChunkManager {
 
-    private static final float CHUNK_SIZE = 16.0f; // 16m x 16m x 16m chunks
     private final Map<Long, SpatialChunk> chunks = new ConcurrentHashMap<>();
     private final ForkJoinPool workerPool;
 

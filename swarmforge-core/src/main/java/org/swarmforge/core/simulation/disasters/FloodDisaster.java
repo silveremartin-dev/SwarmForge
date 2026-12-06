@@ -71,15 +71,13 @@ public class FloodDisaster implements DisasterEvent {
 
     @Override
     public String getSeverity() {
-        if (intensity > 0.8f) return "CATASTROPHIC";
-        if (intensity > 0.5f) return "MAJOR";
-        return "MINOR";
+        return intensity > 0.8f ? "CATASTROPHIC" : (intensity > 0.5f ? "MAJOR" : "MINOR");
     }
 
     @Override
     public void trigger(Simulation simulation, Terrarium terrarium) {
-        LOG.warn("DISASTER TRIGGER: {} (Severity: {} | Duration: {} ticks)", getName(), getSeverity(), durationTicks);
         this.remainingTicks = durationTicks;
+        LOG.warn("FLOOD DISASTER ACTIVE: {} [{} | {} ticks]", getName(), getSeverity(), durationTicks);
         tick(simulation, terrarium);
     }
 

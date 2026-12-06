@@ -263,19 +263,23 @@ public class SimulationContextImpl implements SimulationContext {
         return 0.1f; // Night
     }
 
+    private org.swarmforge.core.domain.TerrariumCell getClampedCell(float x, float y, float z) {
+        org.swarmforge.core.domain.Terrarium t = simulation.getTerrarium();
+        if (t == null) return null;
+        int ix = Math.max(0, Math.min(t.getWidth() - 1, Math.round(x)));
+        int iy = Math.max(0, Math.min(t.getHeight() - 1, Math.round(y)));
+        int iz = Math.max(0, Math.min(t.getDepth() - 1, Math.round(z)));
+        return t.getCell(ix, iy, iz);
+    }
+
     @Override
     public float getWaterLevel(float x, float y, float z) {
         float dynamicWater = simulation.getWaterGrid().getWaterAt(x, y, z);
         if (dynamicWater > 0.1f) return dynamicWater;
 
-        if (simulation.getTerrarium() != null) {
-            int ix = Math.max(0, Math.min(simulation.getTerrarium().getWidth() - 1, Math.round(x)));
-            int iy = Math.max(0, Math.min(simulation.getTerrarium().getHeight() - 1, Math.round(y)));
-            int iz = Math.max(0, Math.min(simulation.getTerrarium().getDepth() - 1, Math.round(z)));
-            org.swarmforge.core.domain.TerrariumCell cell = simulation.getTerrarium().getCell(ix, iy, iz);
-            if (cell != null && cell.material() == org.swarmforge.core.domain.TerrariumCell.Material.WATER) {
-                return 1.0f;
-            }
+        org.swarmforge.core.domain.TerrariumCell cell = getClampedCell(x, y, z);
+        if (cell != null && cell.material() == org.swarmforge.core.domain.TerrariumCell.Material.WATER) {
+            return 1.0f;
         }
         return dynamicWater;
     }
@@ -292,16 +296,8 @@ public class SimulationContextImpl implements SimulationContext {
 
     @Override
     public float getCo2Ppm(float x, float y, float z) {
-        if (simulation.getTerrarium() != null) {
-            int ix = Math.max(0, Math.min(simulation.getTerrarium().getWidth() - 1, Math.round(x)));
-            int iy = Math.max(0, Math.min(simulation.getTerrarium().getHeight() - 1, Math.round(y)));
-            int iz = Math.max(0, Math.min(simulation.getTerrarium().getDepth() - 1, Math.round(z)));
-            org.swarmforge.core.domain.TerrariumCell cell = simulation.getTerrarium().getCell(ix, iy, iz);
-            if (cell != null) {
-                return cell.co2();
-            }
-        }
-        return 400.0f;
+        org.swarmforge.core.domain.TerrariumCell cell = getClampedCell(x, y, z);
+        return cell != null ? cell.co2() : 400.0f;
     }
 
     @Override

@@ -169,6 +169,20 @@ public class TunnelNetwork implements java.io.Serializable {
         rebuildForArchitecture(nx, ny, nz, architectureType, colony, maxDepthSetting, tunnelWidthSetting, scaleFactorSetting);
     }
 
+    public void rebuildForArchitecture(float nx, float ny, float nz, String architectureType, Colony colony, int targetPopulation) {
+        if (colony != null) {
+            colony.setNestPosition(nx, ny, nz);
+        }
+        int pop = Math.max(1, targetPopulation);
+        rebuildForArchitecture(nx, ny, nz, architectureType, colony != null ? colony.getNest() : null, pop);
+        if (colony != null && colony.getTerrarium() != null) {
+            carveIntoTerrarium(colony.getTerrarium());
+        }
+        if (colony != null && colony.getNestVoxelGrid() != null) {
+            colony.getNestVoxelGrid().syncFromTunnelNetwork(this, nx, ny, nz);
+        }
+    }
+
     public void rebuildForArchitecture(float nx, float ny, float nz, String architectureType, Colony colony, float maxDepth, float tunnelWidth, float scaleFactor) {
         this.maxDepthSetting = maxDepth;
         this.tunnelWidthSetting = tunnelWidth;
@@ -180,6 +194,9 @@ public class TunnelNetwork implements java.io.Serializable {
         rebuildForArchitecture(nx, ny, nz, architectureType, colony != null ? colony.getNest() : null, pop);
         if (colony != null && colony.getTerrarium() != null) {
             carveIntoTerrarium(colony.getTerrarium());
+        }
+        if (colony != null && colony.getNestVoxelGrid() != null) {
+            colony.getNestVoxelGrid().syncFromTunnelNetwork(this, nx, ny, nz);
         }
     }
 
@@ -300,18 +317,18 @@ public class TunnelNetwork implements java.io.Serializable {
     UUID createNode(float x, float y, float z, ChamberType type, float rx, float ry, float rz) {
         UUID id = UUID.randomUUID();
         // Bedrock & Water Table safety constraints:
-        // Queen, Brood, and Fungus chambers must strictly stay ABOVE water table & bedrock
+        // Queen, Brood, and Fungus chambers must strictly stay above floor (z >= 1.0f) and above bedrock/water table
         if (type == ChamberType.QUEEN_CHAMBER || type == ChamberType.BROOD_CHAMBER || type == ChamberType.FUNGUS_GARDEN) {
-            float minZ = Math.max(-waterTableDepth + 1.5f, -bedrockDepth + 1.5f);
+            float minZ = 1.5f;
             if (z < minZ) {
                 z = minZ;
             }
         }
 
         // Calculate microclimate based on depth
-        float depthFactor = Math.abs(z) / Math.max(1.0f, maxDepthSetting);
+        float depthFactor = Math.min(1.0f, Math.abs(z) / Math.max(1.0f, maxDepthSetting));
         float temp = 20f - (5f * depthFactor);
-        float hum = (z < -waterTableDepth) ? 100.0f : (50f + (30f * depthFactor));
+        float hum = (z < 1.5f) ? 95.0f : (50f + (30f * depthFactor));
 
         TunnelNode node = new TunnelNode(id, x, y, z, type, temp, hum, rx, ry, rz);
         nodes.put(id, node);

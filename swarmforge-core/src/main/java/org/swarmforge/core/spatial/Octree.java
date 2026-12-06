@@ -138,17 +138,7 @@ public class Octree<T> implements SpatialPartition<T> {
 
         void insert(Entry<T> entry, int capacity, int maxDepth) {
             if (children != null) {
-                // Interior node
-                int index = getOctant(entry.x, entry.y, entry.z);
-                if (children[index] == null) {
-                    float half = size / 2;
-                    float nx = x + (index & 1) * half;
-                    float ny = y + ((index & 2) >> 1) * half;
-                    float nz = z + ((index & 4) >> 2) * half;
-                    children[index] = new Node<>(nx, ny, nz, half, depth + 1);
-                }
-                children[index].insert(entry, capacity, maxDepth);
-                count++;
+                insertIntoChild(entry, capacity, maxDepth);
             } else {
                 // Leaf node
                 entries.add(entry);
@@ -159,6 +149,19 @@ public class Octree<T> implements SpatialPartition<T> {
             }
         }
 
+        private void insertIntoChild(Entry<T> entry, int capacity, int maxDepth) {
+            int index = getOctant(entry.x, entry.y, entry.z);
+            if (children[index] == null) {
+                float half = size / 2;
+                float nx = x + (index & 1) * half;
+                float ny = y + ((index & 2) >> 1) * half;
+                float nz = z + ((index & 4) >> 2) * half;
+                children[index] = new Node<>(nx, ny, nz, half, depth + 1);
+            }
+            children[index].insert(entry, capacity, maxDepth);
+            count++;
+        }
+
         @SuppressWarnings("unchecked")
         void split(int capacity, int maxDepth) {
             // Safe cast because array is only populated with Node<T>
@@ -167,22 +170,10 @@ public class Octree<T> implements SpatialPartition<T> {
             List<Entry<T>> oldEntries = new ArrayList<>(entries);
             entries = null; // Mark as interior
 
-            // We need to adjust count because we are re-inserting.
-            // But we can just reset count and let insert() handle it.
-            int entriesToMove = oldEntries.size();
-            count -= entriesToMove;
+            count -= oldEntries.size();
 
             for (Entry<T> entry : oldEntries) {
-                int index = getOctant(entry.x, entry.y, entry.z);
-                if (children[index] == null) {
-                    float half = size / 2;
-                    float nx = x + (index & 1) * half;
-                    float ny = y + ((index & 2) >> 1) * half;
-                    float nz = z + ((index & 4) >> 2) * half;
-                    children[index] = new Node<>(nx, ny, nz, half, depth + 1);
-                }
-                children[index].insert(entry, capacity, maxDepth);
-                count++;
+                insertIntoChild(entry, capacity, maxDepth);
             }
         }
 

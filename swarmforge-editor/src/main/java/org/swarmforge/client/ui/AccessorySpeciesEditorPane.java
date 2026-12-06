@@ -193,8 +193,9 @@ public class AccessorySpeciesEditorPane extends VBox {
                     Alert.AlertType.CONFIRMATION,
                     "Warning: You have unsaved changes in the current accessory species.\n\nDo you really want to load preset '" + sel + "' and discard changes?"
                 );
-                alert.setTitle("Unsaved Changes");
-                alert.setHeaderText("Accessory Preset Change");
+                org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
+                alert.setTitle(i18n.get("accessory.unsaved.title"));
+                alert.setHeaderText(i18n.get("accessory.preset_change.header"));
                 java.util.Optional<ButtonType> res = alert.showAndWait();
                 if (res.isEmpty() || res.get() != ButtonType.OK) {
                     isUpdatingFields = true;

@@ -88,20 +88,19 @@ public class PheromoneOverlay extends VBox {
     public VBox createControlsPane() {
         VBox box = new VBox(8);
         box.setPadding(new Insets(10));
-        box.setStyle("-fx-background-color: rgba(15,23,42,0.85); -fx-padding: 10; -fx-background-radius: 8; -fx-border-color: rgba(148,163,184,0.2); -fx-border-radius: 8;");
+        box.getStyleClass().add("card-pane");
 
-        Label lblHeader = new Label("🧪 " + I18nManager.getInstance().get("pheromone.overlay_title", "Pheromone Visualization"));
-        lblHeader.setStyle("-fx-text-fill: #a78bfa; -fx-font-weight: bold; -fx-font-size: 12px;");
+        Label lblHeader = new Label("🧪 " + I18nManager.getInstance().get("pheromone.overlay_title"));
+        lblHeader.getStyleClass().add("card-title");
 
         // Overlay type selector (Combo Box)
         Label lblType = new Label("📡 Channel / Pheromone Type:");
-        lblType.setStyle("-fx-text-fill: #cbd5e1; -fx-font-size: 10px; -fx-font-weight: bold;");
+        lblType.getStyleClass().add("card-subtitle");
 
         ComboBox<String> typeCombo = new ComboBox<>();
         typeCombo.getItems().addAll(OVERLAY_NAMES);
         typeCombo.getSelectionModel().select(selectedType);
         typeCombo.setMaxWidth(Double.MAX_VALUE);
-        typeCombo.setStyle("-fx-font-size: 10px; -fx-background-color: #1e293b; -fx-text-fill: #f8fafc;");
         typeCombo.setOnAction(e -> {
             selectedType = typeCombo.getSelectionModel().getSelectedIndex();
             redraw();
@@ -109,7 +108,7 @@ public class PheromoneOverlay extends VBox {
 
         // Opacity slider
         Label lblOpacityVal = new Label(String.format("Opacity: %d%%", (int)(opacity * 100)));
-        lblOpacityVal.setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold; -fx-font-size: 10px; -fx-min-width: 75;");
+        lblOpacityVal.setMinWidth(75);
 
         Slider opacitySlider = new Slider(0.1, 1.0, opacity);
         opacitySlider.setPrefWidth(120);

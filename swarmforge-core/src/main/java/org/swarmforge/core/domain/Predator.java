@@ -127,7 +127,7 @@ public class Predator {
      * Process one simulation tick.
      */
     public void tick() {
-        tick(0.016666667f);
+        tick(org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS);
     }
 
     public void tick(float deltaSeconds) {

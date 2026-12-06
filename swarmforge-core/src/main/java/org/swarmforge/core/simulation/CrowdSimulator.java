@@ -38,7 +38,7 @@ public class CrowdSimulator {
     private int capacity;
     private int count;
     private long stepCounter = 0;
-    private float simulationStepSeconds = 0.016666667f;
+    private float simulationStepSeconds = org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS;
 
     public float getSimulationStepSeconds() { return simulationStepSeconds; }
     public void setSimulationStepSeconds(float stepSeconds) { this.simulationStepSeconds = Math.max(0.0001f, stepSeconds); }
@@ -138,7 +138,7 @@ public class CrowdSimulator {
 
         stepCounter++;
         int sampleInterval = Math.max(1, count > 10000 ? 5 : (count > 2000 ? 3 : 1));
-        float depositAmount = 0.5f * (simulationStepSeconds / 0.016666667f) * sampleInterval;
+        float depositAmount = 0.5f * (simulationStepSeconds / org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS) * sampleInterval;
 
         // Boids parameters tuned for realistic ant behavior
         final float NEIGHBOR_RADIUS = 10.0f;
@@ -306,7 +306,7 @@ public class CrowdSimulator {
 
             // Realistic metabolic energy consumption per tick (scaled per individual and dt in seconds)
             float individualMetabolism = metabolisms[i] > 0.001f ? metabolisms[i] : 1.0f;
-            energies[i] -= 0.0001f * individualMetabolism * (simulationStepSeconds / 0.016666667f);
+            energies[i] -= 0.0001f * individualMetabolism * (simulationStepSeconds / org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS);
             if (energies[i] <= 0f) {
                 energies[i] = 0f;
                 alive[i] = false;

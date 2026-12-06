@@ -177,7 +177,7 @@ public final class WorldEditorViewLayoutBuilder {
         pane.sideMinimapsBox.setPadding(new Insets(6));
         pane.sideMinimapsBox.setPrefWidth(206);
         pane.sideMinimapsBox.setMinWidth(206);
-        pane.sideMinimapsBox.setStyle("-fx-background-color: rgba(15, 23, 42, 0.85); -fx-background-radius: 8; -fx-border-color: rgba(56, 189, 248, 0.4); -fx-border-width: 1; -fx-border-radius: 8;");
+        pane.sideMinimapsBox.getStyleClass().add("card-pane");
         pane.sideMinimapsBox.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         pane.sideMinimapsBox.setPickOnBounds(false);
         StackPane.setAlignment(pane.sideMinimapsBox, Pos.TOP_RIGHT);

@@ -143,13 +143,6 @@ public final class ServerLifecycleHelper {
     }
 
     static boolean isPortOpen(String host, int port) {
-        if (host == null || host.trim().isEmpty() || port <= 0) return false;
-        String targetHost = ("0.0.0.0".equals(host.trim()) || host.trim().isEmpty()) ? "localhost" : host.trim();
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(targetHost, port), 600);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        return ServerInfrastructureBootstrap.isPortOpen(host, port);
     }
 }

@@ -76,11 +76,23 @@ public final class VoxelTerrainMeshBuilder {
                         topTile = VoxelTextureAtlas.TILE_COBBLE;
                         sideTile = VoxelTextureAtlas.TILE_COBBLE;
                         botTile = VoxelTextureAtlas.TILE_COBBLE;
-                    } else if (mat == TerrariumCell.Material.PEAT) {
+                    } else if (mat == TerrariumCell.Material.PEAT || mat == TerrariumCell.Material.ORGANIC || mat == TerrariumCell.Material.LEAF_LITTER) {
                         topTile = VoxelTextureAtlas.TILE_PEAT;
                         sideTile = VoxelTextureAtlas.TILE_PEAT;
                         botTile = VoxelTextureAtlas.TILE_PEAT;
-                    } else if (mat == TerrariumCell.Material.TREE_TRUNK || mat == TerrariumCell.Material.DEAD_WOOD) {
+                    } else if (mat == TerrariumCell.Material.SILT) {
+                        topTile = VoxelTextureAtlas.TILE_SAND;
+                        sideTile = VoxelTextureAtlas.TILE_CLAY;
+                        botTile = VoxelTextureAtlas.TILE_CLAY;
+                    } else if (mat == TerrariumCell.Material.MUD || mat == TerrariumCell.Material.NEST_WALL) {
+                        topTile = VoxelTextureAtlas.TILE_CLAY;
+                        sideTile = VoxelTextureAtlas.TILE_DIRT;
+                        botTile = VoxelTextureAtlas.TILE_DIRT;
+                    } else if (mat == TerrariumCell.Material.SNOW || mat == TerrariumCell.Material.ICE) {
+                        topTile = VoxelTextureAtlas.TILE_SNOW_TOP;
+                        sideTile = VoxelTextureAtlas.TILE_SNOW_SIDE;
+                        botTile = VoxelTextureAtlas.TILE_SNOW_TOP;
+                    } else if (mat == TerrariumCell.Material.TREE_TRUNK || mat == TerrariumCell.Material.DEAD_WOOD || mat == TerrariumCell.Material.ROOT) {
                         topTile = VoxelTextureAtlas.TILE_OAK_TOP;
                         sideTile = VoxelTextureAtlas.TILE_OAK_SIDE;
                         botTile = VoxelTextureAtlas.TILE_OAK_TOP;

@@ -314,14 +314,15 @@ public class IndividualSpecializedLotsTrait implements Serializable {
         if (rival == null || !rival.isAlive() || rival.getColonyId() != self.getColonyId()) return false;
         if (self.getHealth() >= rival.getHealth()) {
             this.dominanceScore += 2;
-            rival.lotsTrait.dominanceScore = Math.max(0, rival.lotsTrait.dominanceScore - 1);
+            IndividualSpecializedLotsTrait rivalLots = rival.getLotsTrait();
+            rivalLots.dominanceScore = Math.max(0, rivalLots.dominanceScore - 1);
             if (this.dominanceScore >= 10 && !this.gamergate) {
                 this.gamergate = true;
                 self.setCaste(Individual.Caste.QUEEN);
             }
             return true;
         } else {
-            rival.lotsTrait.dominanceScore += 2;
+            rival.getLotsTrait().dominanceScore += 2;
             this.dominanceScore = Math.max(0, this.dominanceScore - 1);
             return false;
         }

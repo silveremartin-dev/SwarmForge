@@ -281,6 +281,14 @@ public class TerrainMeshGenerator {
                     r = 0.85f; g = 0.78f; b = 0.45f;
                 } else if (cellA.material() == TerrariumCell.Material.PEAT) {
                     r = 0.22f; g = 0.15f; b = 0.09f;
+                } else if (cellA.material() == TerrariumCell.Material.WATER) {
+                    r = 0.15f; g = 0.48f; b = 0.78f;
+                } else if (cellA.material() == TerrariumCell.Material.SILT) {
+                    r = 0.62f; g = 0.56f; b = 0.44f;
+                } else if (cellA.material() == TerrariumCell.Material.ORGANIC) {
+                    r = 0.24f; g = 0.17f; b = 0.10f;
+                } else if (cellA.material() == TerrariumCell.Material.LEAF_LITTER) {
+                    r = 0.36f; g = 0.24f; b = 0.11f;
                 } else if (depthFromSurface <= 0.28f) {
                     r = 0.20f; g = 0.14f; b = 0.08f;
                 } else if (depthFromSurface <= 1.0f) {

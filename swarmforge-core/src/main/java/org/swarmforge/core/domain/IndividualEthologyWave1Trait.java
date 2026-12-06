@@ -107,8 +107,9 @@ public class IndividualEthologyWave1Trait implements Serializable {
 
     public void performEvaporativeCoolingFanning(Individual self, float waterDropMl) {
         this.evaporativeCoolingActive = true;
-        self.lotsTrait.wingFanning = true;
-        self.lotsTrait.thoraxTemperatureC = Math.max(22.0f, self.lotsTrait.thoraxTemperatureC - waterDropMl * 15.0f);
+        IndividualSpecializedLotsTrait lots = self.getLotsTrait();
+        lots.wingFanning = true;
+        lots.thoraxTemperatureC = Math.max(22.0f, lots.thoraxTemperatureC - waterDropMl * 15.0f);
     }
 
     public boolean allogroomPartner(Individual self, Individual partner) {
@@ -119,8 +120,9 @@ public class IndividualEthologyWave1Trait implements Serializable {
 
     public void incubateBroodThoracicHeat(Individual self, Individual brood) {
         this.thoracicIncubationActive = true;
-        self.lotsTrait.shiveringThermogenesis = true;
-        self.lotsTrait.thoraxTemperatureC = 39.5f;
+        IndividualSpecializedLotsTrait lots = self.getLotsTrait();
+        lots.shiveringThermogenesis = true;
+        lots.thoraxTemperatureC = 39.5f;
         if (brood != null) {
             brood.setAge(brood.getAge() + 15.0f);
         }
@@ -129,7 +131,7 @@ public class IndividualEthologyWave1Trait implements Serializable {
     public boolean engageRitualJoustingDisplay(Individual self, Individual rival) {
         if (rival == null || !rival.isAlive() || self.getColonyId().equals(rival.getColonyId())) return false;
         this.ritualJoustingActive = true;
-        rival.wave1Trait.ritualJoustingActive = true;
+        rival.getWave1Trait().ritualJoustingActive = true;
         return true;
     }
 
@@ -183,12 +185,13 @@ public class IndividualEthologyWave1Trait implements Serializable {
 
     public void excavateThermoregulatedConduits(Individual self, int count) {
         this.thermoregulatedConduitsCount += Math.max(0, count);
-        self.lotsTrait.dualConduitsActive = true;
+        self.getLotsTrait().dualConduitsActive = true;
     }
 
     public void applySoilDustCamouflage(Individual self) {
         this.soilDustCamouflageApplied = true;
-        self.lotsTrait.plantCuticularCamouflagePercent = Math.min(100.0f, self.lotsTrait.plantCuticularCamouflagePercent + 60.0f);
+        IndividualSpecializedLotsTrait lots = self.getLotsTrait();
+        lots.plantCuticularCamouflagePercent = Math.min(100.0f, lots.plantCuticularCamouflagePercent + 60.0f);
     }
 
     public boolean linkMandibleBroodChain(Individual self, Individual larva) {

@@ -31,7 +31,6 @@ import java.util.logging.Logger;
 public class JsonBrainArchitecture implements ReasoningArchitecture, Serializable {
 
     private static final long serialVersionUID = 1L;
-    private static final Logger LOG = Logger.getLogger(JsonBrainArchitecture.class.getName());
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public enum NodeType {

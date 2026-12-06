@@ -165,16 +165,15 @@ public class JavaEcsEngine implements SimulationEngine {
             worldManager.step(deltaSeconds);
         }
 
-        long endNanos = System.nanoTime();
-        double durationMs = (endNanos - startNanos) / 1_000_000.0;
+        recordTickMetrics(startNanos, deltaSeconds);
+    }
 
+    private void recordTickMetrics(long startNanos, float deltaSeconds) {
+        double durationMs = (System.nanoTime() - startNanos) / 1_000_000.0;
         this.lastTickDurationMs = durationMs;
-        if (this.rollingAvgTickDurationMs == 0.0) {
-            this.rollingAvgTickDurationMs = durationMs;
-        } else {
-            this.rollingAvgTickDurationMs = (EMA_ALPHA * durationMs) + ((1.0 - EMA_ALPHA) * this.rollingAvgTickDurationMs);
-        }
-
+        this.rollingAvgTickDurationMs = (this.rollingAvgTickDurationMs == 0.0)
+                ? durationMs
+                : (EMA_ALPHA * durationMs) + ((1.0 - EMA_ALPHA) * this.rollingAvgTickDurationMs);
         this.globalTickCount++;
         this.accumulatedSimTimeSec += deltaSeconds;
     }

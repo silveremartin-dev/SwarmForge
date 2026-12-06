@@ -1,14 +1,26 @@
 //! C Foreign Function Interface (FFI) bindings for Java 21 Project Panama.
 
-use crate::entity::InsectEntity;
 use crate::pheromone::PheromoneGrid;
 use crate::spatial::SpatialGrid;
 
+/// Structure-of-Arrays (SoA) Data-Oriented Design (DOD) native engine
+/// maintaining 1:1 field and physics parity with Java's CompactDodEntityBuffer.
 pub struct NativeSimulationEngine {
     pub width: f32,
     pub depth: f32,
     pub height: f32,
-    pub entities: Vec<Option<InsectEntity>>,
+    // Contiguous SoA primitive arrays (zero per-entity heap fragmentation, auto-SIMD)
+    pub pos_x: Vec<f32>,
+    pub pos_y: Vec<f32>,
+    pub pos_z: Vec<f32>,
+    pub vel_x: Vec<f32>,
+    pub vel_y: Vec<f32>,
+    pub vel_z: Vec<f32>,
+    pub heading: Vec<f32>,
+    pub health: Vec<f32>,
+    pub energy: Vec<f32>,
+    pub caste: Vec<u8>,
+    pub alive: Vec<u8>,
     pub active_count: usize,
     pub next_id: u32,
     pub spatial: SpatialGrid,
@@ -20,11 +32,22 @@ pub struct NativeSimulationEngine {
 
 impl NativeSimulationEngine {
     pub fn new(w: i32, d: i32, h: i32) -> Self {
+        let cap = 16384;
         Self {
             width: w as f32,
             depth: d as f32,
             height: h as f32,
-            entities: Vec::with_capacity(16384),
+            pos_x: Vec::with_capacity(cap),
+            pos_y: Vec::with_capacity(cap),
+            pos_z: Vec::with_capacity(cap),
+            vel_x: Vec::with_capacity(cap),
+            vel_y: Vec::with_capacity(cap),
+            vel_z: Vec::with_capacity(cap),
+            heading: Vec::with_capacity(cap),
+            health: Vec::with_capacity(cap),
+            energy: Vec::with_capacity(cap),
+            caste: Vec::with_capacity(cap),
+            alive: Vec::with_capacity(cap),
             active_count: 0,
             next_id: 0,
             spatial: SpatialGrid::new(),
@@ -42,14 +65,33 @@ impl NativeSimulationEngine {
         let w = self.width;
         let d = self.depth;
         let h = self.height;
+        let energy_decay = 0.01 * dt;
+        let starve_damage = 5.0 * dt;
+        let n = self.alive.len();
 
-        for opt in self.entities.iter_mut() {
-            if let Some(agent) = opt {
-                if agent.is_alive {
-                    agent.update_kinematics(dt, w, d, h);
-                    self.spatial.insert(agent.id, agent.x, agent.y, agent.z);
+        for i in 0..n {
+            if self.alive[i] == 0 {
+                continue;
+            }
+            let nx = (self.pos_x[i] + self.vel_x[i] * dt).clamp(0.0, w);
+            let ny = (self.pos_y[i] + self.vel_y[i] * dt).clamp(0.0, d);
+            let nz = (self.pos_z[i] + self.vel_z[i] * dt).clamp(0.0, h);
+            self.pos_x[i] = nx;
+            self.pos_y[i] = ny;
+            self.pos_z[i] = nz;
+
+            let ne = (self.energy[i] - energy_decay).max(0.0);
+            self.energy[i] = ne;
+            if ne <= 0.0 {
+                let nh = (self.health[i] - starve_damage).max(0.0);
+                self.health[i] = nh;
+                if nh <= 0.0 {
+                    self.alive[i] = 0;
+                    self.active_count = self.active_count.saturating_sub(1);
+                    continue;
                 }
             }
+            self.spatial.insert(i as u32, nx, ny, nz);
         }
     }
 }
@@ -90,13 +132,20 @@ pub extern "C" fn swarmforge_engine_spawn_entity(
     if let Some(engine) = unsafe { ptr.as_mut() } {
         let id = engine.next_id;
         engine.next_id += 1;
-        let agent = InsectEntity::new(id, x, y, z, (caste & 0xFF) as u8, energy);
-
-        if (id as usize) < engine.entities.len() {
-            engine.entities[id as usize] = Some(agent);
-        } else {
-            engine.entities.push(Some(agent));
-        }
+        let idx = id as usize;
+        let vx = ((idx as f32 * 0.137).sin()) * 0.2;
+        let vy = ((idx as f32 * 0.173).cos()) * 0.2;
+        engine.pos_x.push(x);
+        engine.pos_y.push(y);
+        engine.pos_z.push(z);
+        engine.vel_x.push(vx);
+        engine.vel_y.push(vy);
+        engine.vel_z.push(0.0);
+        engine.heading.push(0.0);
+        engine.health.push(100.0);
+        engine.energy.push(energy);
+        engine.caste.push((caste & 0xFF) as u8);
+        engine.alive.push(1);
         engine.active_count += 1;
         engine.spatial.insert(id, x, y, z);
         id as i32
@@ -112,15 +161,10 @@ pub extern "C" fn swarmforge_engine_despawn_entity(ptr: *mut NativeSimulationEng
     }
     if let Some(engine) = unsafe { ptr.as_mut() } {
         let idx = entity_id as usize;
-        if idx < engine.entities.len() {
-            if let Some(ref mut agent) = engine.entities[idx] {
-                if agent.is_alive {
-                    agent.is_alive = false;
-                    engine.entities[idx] = None;
-                    engine.active_count = engine.active_count.saturating_sub(1);
-                    return 1;
-                }
-            }
+        if idx < engine.alive.len() && engine.alive[idx] != 0 {
+            engine.alive[idx] = 0;
+            engine.active_count = engine.active_count.saturating_sub(1);
+            return 1;
         }
     }
     0
@@ -146,17 +190,13 @@ pub extern "C" fn swarmforge_engine_get_entity_pos(
     }
     if let Some(engine) = unsafe { ptr.as_ref() } {
         let idx = entity_id as usize;
-        if idx < engine.entities.len() {
-            if let Some(ref agent) = engine.entities[idx] {
-                if agent.is_alive {
-                    unsafe {
-                        *out_xyz.offset(0) = agent.x;
-                        *out_xyz.offset(1) = agent.y;
-                        *out_xyz.offset(2) = agent.z;
-                    }
-                    return 1;
-                }
+        if idx < engine.alive.len() && engine.alive[idx] != 0 {
+            unsafe {
+                *out_xyz.offset(0) = engine.pos_x[idx];
+                *out_xyz.offset(1) = engine.pos_y[idx];
+                *out_xyz.offset(2) = engine.pos_z[idx];
             }
+            return 1;
         }
     }
     0

@@ -121,7 +121,8 @@ public class ClientViewportSidebarBuilder {
         client.simulationInactiveOverlay.getStyleClass().add("simulation-inactive-overlay");
         client.simulationInactiveOverlay.setMaxSize(360, 50);
 
-        Label lblInactiveTitle = new Label("🎬 3D View Ready — Waiting for Launch");
+        Label lblInactiveTitle = new Label();
+        lblInactiveTitle.textProperty().bind(i18n.createStringBinding("viewport.overlay.ready"));
         lblInactiveTitle.getStyleClass().add("simulation-inactive-title");
 
         client.simulationInactiveOverlay.setMouseTransparent(true);
@@ -130,7 +131,8 @@ public class ClientViewportSidebarBuilder {
         client.simulationInactiveOverlay.setManaged(false);
         client.simulationInactiveOverlay.getChildren().addAll(lblInactiveTitle);
 
-        Button btnExitFullscreen = new Button("❌ Exit Fullscreen (ESC)");
+        Button btnExitFullscreen = new Button();
+        btnExitFullscreen.textProperty().bind(i18n.createStringBinding("viewport.btn.exit_fullscreen"));
         btnExitFullscreen.getStyleClass().add("fullscreen-exit-button");
         btnExitFullscreen.setVisible(false);
         btnExitFullscreen.setManaged(false);

@@ -144,10 +144,10 @@ public class SocialImmunityManager implements Serializable {
                 }
             }
 
-            // Environmental voxel infection transmission
-            int vx = Math.max(0, Math.min(grid.getWidth() - 1, (int) Math.floor(ind.getX())));
-            int vy = Math.max(0, Math.min(grid.getHeight() - 1, (int) Math.floor(ind.getY())));
-            int vz = Math.max(0, Math.min(grid.getDepth() - 1, (int) Math.floor(ind.getZ())));
+            // Environmental voxel infection transmission (map into local NestVoxelGrid coordinates)
+            int vx = Math.max(0, Math.min(grid.getWidth() - 1, (int) Math.floor(ind.getX() - ind.getHomeX() + grid.getWidth() * 0.5f)));
+            int vy = Math.max(0, Math.min(grid.getHeight() - 1, (int) Math.floor(ind.getY() - ind.getHomeY() + grid.getHeight() * 0.5f)));
+            int vz = Math.max(0, Math.min(grid.getDepth() - 1, (int) Math.floor(Math.abs(ind.getZ()))));
 
             NestVoxelGrid.VoxelCell cell = grid.getVoxel(vx, vy, vz);
             if (cell != null && cell.getFungalSporeLoad() > 0.1f) {

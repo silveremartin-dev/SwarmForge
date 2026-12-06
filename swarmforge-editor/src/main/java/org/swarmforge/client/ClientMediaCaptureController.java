@@ -96,7 +96,7 @@ public class ClientMediaCaptureController {
             } else if (!isSimRunning) {
                 isVideoArmed = true;
                 btnRecVideo.textProperty().unbind();
-                btnRecVideo.setText("⏳ REC Armé (En attente)");
+                btnRecVideo.setText(i18n.get("media.rec.armed"));
                 setButtonState(btnRecVideo, "media-button-processing");
             } else {
                 startVideoRecordingInternal();
@@ -128,7 +128,7 @@ public class ClientMediaCaptureController {
             File screenshotFile = MediaCaptureUtil.takeScreenshot(captureNode, scName);
             LOG.info("[SwarmForge] Screenshot HD enregistré: " + screenshotFile.getAbsolutePath());
 
-            btnPhoto.setText("✓ Screenshot Saved!");
+            btnPhoto.setText(i18n.get("media.screenshot.saved"));
             setButtonState(btnPhoto, "media-button-success");
 
             PauseTransition pt = new PauseTransition(Duration.seconds(3));
@@ -260,7 +260,7 @@ public class ClientMediaCaptureController {
                     File videoFile = MediaCaptureUtil.exportMp4VideoClip(framesToExport, pcmAudioData, scName, 10);
                     Platform.runLater(() -> {
                         LOG.info("[SwarmForge] Vidéo 3D MP4 exportée: " + videoFile.getAbsolutePath());
-                        btnRecVideo.setText("✓ Video Recorded!");
+                        btnRecVideo.setText(i18n.get("media.video.saved"));
                         setButtonState(btnRecVideo, "media-button-success");
 
                         PauseTransition pt = new PauseTransition(Duration.seconds(3));
@@ -276,7 +276,7 @@ public class ClientMediaCaptureController {
                         File videoFile = MediaCaptureUtil.exportGifVideoClip(framesToExport, scName, 100);
                         Platform.runLater(() -> {
                             LOG.info("[SwarmForge] Vidéo 3D GIF exportée: " + videoFile.getAbsolutePath());
-                            btnRecVideo.setText("✓ Video Recorded!");
+                            btnRecVideo.setText(i18n.get("media.video.saved"));
                             setButtonState(btnRecVideo, "media-button-success");
 
                             PauseTransition pt = new PauseTransition(Duration.seconds(3));

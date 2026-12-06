@@ -55,15 +55,28 @@ public final class ColonyPopulationHelper {
     }
 
     public static int removeDeadIndividuals(Colony colony, List<Individual> individuals, List<ColonyListener> listeners) {
-        List<Individual> dead = new ArrayList<>();
-        for (Individual ind : individuals) {
-            if (!ind.isAlive()) {
-                dead.add(ind);
+        List<Individual> dead = null;
+        synchronized (individuals) {
+            int writeIdx = 0;
+            int n = individuals.size();
+            for (int i = 0; i < n; i++) {
+                Individual ind = individuals.get(i);
+                if (ind.isAlive()) {
+                    if (writeIdx != i) {
+                        individuals.set(writeIdx, ind);
+                    }
+                    writeIdx++;
+                } else {
+                    if (dead == null) dead = new ArrayList<>();
+                    dead.add(ind);
+                }
+            }
+            if (writeIdx < n) {
+                individuals.subList(writeIdx, n).clear();
             }
         }
-        if (dead.isEmpty()) return 0;
+        if (dead == null || dead.isEmpty()) return 0;
 
-        individuals.removeAll(dead);
         colony.addTotalDied(dead.size());
         for (Individual ind : dead) {
             for (ColonyListener l : listeners) {
@@ -71,5 +84,26 @@ public final class ColonyPopulationHelper {
             }
         }
         return dead.size();
+    }
+
+    /**
+     * Synchronizes living entity transforms, health, energy, caste, and job into the contiguous
+     * primitive SoA arrays of {@link org.swarmforge.core.engine.CompactDodEntityBuffer} lock-free per slot.
+     */
+    public static void syncDodBuffer(java.util.UUID colonyId, List<Individual> individuals,
+                                     org.swarmforge.core.engine.CompactDodEntityBuffer dodBuffer) {
+        synchronized (individuals) {
+            int n = individuals.size();
+            dodBuffer.clear();
+            if (n == 0) return;
+            dodBuffer.ensureCapacity(n);
+            for (int i = 0; i < n; i++) {
+                Individual ind = individuals.get(i);
+                if (ind != null && ind.isAlive()) {
+                    int slot = dodBuffer.spawnUnchecked(colonyId, ind.getCaste(), ind.getJob(), ind.getX(), ind.getY(), ind.getZ());
+                    ind.bindDodSlot(dodBuffer, slot);
+                }
+            }
+        }
     }
 }

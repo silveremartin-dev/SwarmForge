@@ -46,14 +46,14 @@ public class PopulationGraphPane extends VBox {
 
     public PopulationGraphPane() {
         setSpacing(10);
-        setPadding(new Insets(10));
-        setStyle("-fx-background-color: #1a1a2e; -fx-padding: 12;");
+        setPadding(new Insets(12));
+        getStyleClass().add("card-pane");
 
         // Header Title
         HBox header = new HBox(8);
         header.setAlignment(Pos.CENTER_LEFT);
         Label titleLabel = new Label(I18nManager.getInstance().get("graph.pop_title"));
-        titleLabel.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        titleLabel.getStyleClass().add("card-title");
         titleLabel.setTooltip(new Tooltip(I18nManager.getInstance().get("graph.pop_title.tt")));
         header.getChildren().add(titleLabel);
 

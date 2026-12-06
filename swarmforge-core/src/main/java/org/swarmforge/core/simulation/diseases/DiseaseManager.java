@@ -29,8 +29,9 @@ public class DiseaseManager {
     private final Simulation simulation;
     private final Random random;
 
-    // Track infections: Individual ID -> (Disease, ticks infected)
+    // Track infections: Individual ID -> (Disease, ticks infected, direct Individual ref for O(1) lookup)
     private final Map<String, InfectionRecord> infections = new ConcurrentHashMap<>();
+    private final Map<String, Individual> infectedRefs = new ConcurrentHashMap<>();
 
     // Available diseases
     private final List<Disease> diseases = new ArrayList<>();
@@ -60,7 +61,7 @@ public class DiseaseManager {
      * Process all infections for one tick.
      */
     public void tick() {
-        tick(0.016666667f);
+        tick(org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS);
     }
 
     public void tick(float deltaSeconds) {
@@ -71,8 +72,12 @@ public class DiseaseManager {
             String individualId = entry.getKey();
             InfectionRecord record = entry.getValue();
 
-            // Find the individual
-            Individual individual = findIndividual(individualId);
+            // O(1) lookup via cached reference, fallback only if absent
+            Individual individual = infectedRefs.get(individualId);
+            if (individual == null) {
+                individual = findIndividual(individualId);
+                if (individual != null) infectedRefs.put(individualId, individual);
+            }
 
             if (individual == null || !individual.isAlive()) {
                 died.add(individualId);
@@ -97,10 +102,12 @@ public class DiseaseManager {
         // Remove cured/dead
         for (String id : cured) {
             infections.remove(id);
+            infectedRefs.remove(id);
             totalRecoveries++;
         }
         for (String id : died) {
             infections.remove(id);
+            infectedRefs.remove(id);
             totalDeaths++;
         }
 
@@ -123,7 +130,8 @@ public class DiseaseManager {
                 continue;
             }
 
-            Individual source = findIndividual(sourceId);
+            Individual source = infectedRefs.get(sourceId);
+            if (source == null) source = findIndividual(sourceId);
             if (source == null || !source.isAlive())
                 continue;
 
@@ -170,8 +178,10 @@ public class DiseaseManager {
         if (isInfected(individual.getId().toString()))
             return;
 
-        infections.put(individual.getId().toString(), new InfectionRecord(
+        String idStr = individual.getId().toString();
+        infections.put(idStr, new InfectionRecord(
                 disease, 0, simulation.getTickCount()));
+        infectedRefs.put(idStr, individual);
         totalInfections++;
 
         simulation.queueEvent(new SimulationEvent(SimulationEvent.EventType.INFO,
@@ -214,7 +224,9 @@ public class DiseaseManager {
      * Cure an individual.
      */
     public boolean cure(Individual individual) {
-        if (infections.remove(individual.getId().toString()) != null) {
+        String idStr = individual.getId().toString();
+        if (infections.remove(idStr) != null) {
+            infectedRefs.remove(idStr);
             totalRecoveries++;
             simulation.queueEvent(new SimulationEvent(SimulationEvent.EventType.INFO,
                     simulation.getTickCount(),

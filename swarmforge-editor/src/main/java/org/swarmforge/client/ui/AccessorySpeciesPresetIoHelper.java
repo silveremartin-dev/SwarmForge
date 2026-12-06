@@ -43,8 +43,9 @@ public final class AccessorySpeciesPresetIoHelper {
             "You have unsaved changes in the Accessory Species Editor.\n"
             + (hasCurrentPreset ? "Current preset: \"" + currentName + "\"" : "No preset selected.")
         );
-        alert.setTitle("Unsaved Changes");
-        alert.setHeaderText("Exit Accessory Species Editor?");
+        I18nManager i18n = I18nManager.getInstance();
+        alert.setTitle(i18n.get("accessory.unsaved.title"));
+        alert.setHeaderText(i18n.get("accessory.unsaved.header"));
 
         ButtonType btnUpdate = hasCurrentPreset
             ? new ButtonType("💾 Update \"" + currentName + "\"", ButtonBar.ButtonData.OK_DONE)
@@ -71,9 +72,9 @@ public final class AccessorySpeciesPresetIoHelper {
         }
         if (result.get() == btnSaveAs) {
             TextInputDialog dlg = new TextInputDialog(currentName.isEmpty() ? "nouveau-preset" : currentName + " (copie)");
-            dlg.setTitle("Save As");
-            dlg.setHeaderText("New accessory species preset name:");
-            dlg.setContentText("Name:");
+            dlg.setTitle(i18n.get("accessory.save_as.title"));
+            dlg.setHeaderText(i18n.get("accessory.save_as.header"));
+            dlg.setContentText(i18n.get("accessory.save_as.label"));
             ThemeManager.getInstance().applyTheme(dlg.getDialogPane().getScene());
             Optional<String> nameResult = dlg.showAndWait();
             if (nameResult.isPresent() && !nameResult.get().trim().isEmpty()) {

@@ -6,9 +6,10 @@
  */
 package org.swarmforge.core.domain;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Tracks historical statistics for a colony.
@@ -19,8 +20,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class ColonyStatistics implements java.io.Serializable {
     private static final long serialVersionUID = 1L;
 
-    private final List<DataPoint> history = new CopyOnWriteArrayList<>();
-    private final List<DetailedDataPoint> detailedHistory = new CopyOnWriteArrayList<>();
+    private final Deque<DataPoint> history = new ArrayDeque<>(MAX_HISTORY_SIZE + 1);
+    private final Deque<DetailedDataPoint> detailedHistory = new ArrayDeque<>(MAX_HISTORY_SIZE + 1);
     private static final int MAX_HISTORY_SIZE = 1000; // Keep last 1000 points
 
     public record DataPoint(long tick, int population, float food, float water, int deaths, int births)
@@ -47,35 +48,35 @@ public class ColonyStatistics implements java.io.Serializable {
     ) implements java.io.Serializable {
     }
 
-    public void record(long tick, int population, float food, float water, int deaths, int births) {
-        history.add(new DataPoint(tick, population, food, water, deaths, births));
+    public synchronized void record(long tick, int population, float food, float water, int deaths, int births) {
+        history.addLast(new DataPoint(tick, population, food, water, deaths, births));
         if (history.size() > MAX_HISTORY_SIZE) {
-            history.remove(0);
+            history.removeFirst();
         }
     }
 
-    public void recordDetailed(DetailedDataPoint point) {
-        detailedHistory.add(point);
+    public synchronized void recordDetailed(DetailedDataPoint point) {
+        detailedHistory.addLast(point);
         record(point.tick(), point.totalPopulation(), point.foodStored(), point.waterStored(), point.totalDied(), point.totalBorn());
         if (detailedHistory.size() > MAX_HISTORY_SIZE) {
-            detailedHistory.remove(0);
+            detailedHistory.removeFirst();
         }
     }
 
-    public List<DataPoint> getHistory() {
-        return new ArrayList<>(history); // Return copy to avoid concurrent mod exceptions during iteration
+    public synchronized List<DataPoint> getHistory() {
+        return new ArrayList<>(history);
     }
 
-    public List<DetailedDataPoint> getDetailedHistory() {
+    public synchronized List<DetailedDataPoint> getDetailedHistory() {
         return new ArrayList<>(detailedHistory);
     }
 
-    public void truncateAfter(long targetTick) {
+    public synchronized void truncateAfter(long targetTick) {
         history.removeIf(p -> p.tick() > targetTick);
         detailedHistory.removeIf(p -> p.tick() > targetTick);
     }
 
-    public void clear() {
+    public synchronized void clear() {
         history.clear();
         detailedHistory.clear();
     }

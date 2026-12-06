@@ -185,15 +185,23 @@ public final class I18nManager {
             } catch (MissingResourceException ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("I18nManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
         if (pattern == null) {
+            if (args != null && args.length == 1 && args[0] instanceof String fallback) {
+                return fallback;
+            }
             return key != null ? key : "";
         }
         if (args == null || args.length == 0) {
             return pattern;
         }
-        if (pattern.contains("%s") || pattern.contains("%d") || pattern.contains("%.") || pattern.contains("%f")) {
+        boolean hasPrintf = pattern.indexOf('%') >= 0
+                && (pattern.contains("%s") || pattern.contains("%d") || pattern.contains("%.") || pattern.contains("%f"));
+        if (hasPrintf) {
             try {
                 return String.format(locale.get(), pattern, args);
             } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("I18nManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+        }
+        if (pattern.indexOf('{') < 0) {
+            return pattern;
         }
         try {
             String msgPattern = pattern;

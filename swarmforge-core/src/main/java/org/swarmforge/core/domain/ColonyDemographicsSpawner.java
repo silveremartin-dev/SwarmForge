@@ -77,6 +77,7 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
         for (int i = 0; i < count; i++) {
             float[] pos = getSpawningCoordinates(Individual.Caste.QUEEN, Individual.Job.NONE, i);
             Individual ind = new Individual(colony.getId(), Individual.Caste.QUEEN, pos[0], pos[1], pos[2]);
+            ind.setHomePosition(colony.getNestX(), colony.getNestY(), colony.getNestZ());
             ind.setSpecies(colony.getSpecies());
             ind.setBrain(new FSMArchitecture());
             if (getRandom() != null) {
@@ -219,8 +220,9 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
         float nestZ = colony.getNestZ();
 
         var broodChamber = tunnelNetwork != null ? tunnelNetwork.getNearestChamber(TunnelNetwork.ChamberType.BROOD_CHAMBER, nestX, nestY, nestZ) : null;
-        float surfaceZ = terrarium != null ? terrarium.getSurfaceElevation(nestX, nestY) : 16.0f;
-        float defaultUndergroundZ = Math.max(1.0f, surfaceZ - Math.max(1.0f, Math.abs(colony.getDynamicQueenChamberDepth() * 0.5f)));
+        float surfaceZ = terrarium != null ? terrarium.getSurfaceElevation(nestX, nestY) : Math.max(6.0f, nestZ);
+        float relativeDepth = Math.max(1.5f, Math.min(4.0f, surfaceZ * 0.25f));
+        float defaultUndergroundZ = Math.max(1.0f, surfaceZ - relativeDepth);
         if (broodChamber == null && tunnelNetwork != null) {
             broodChamber = tunnelNetwork.getNearestChamber(TunnelNetwork.ChamberType.QUEEN_CHAMBER, nestX, nestY, nestZ);
         }
@@ -263,18 +265,22 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
                 sz = broodChamber.z();
             }
 
-            float antSurfaceZ = terrarium != null ? terrarium.getSurfaceElevation(sx, sy) : 16.0f;
+            float antSurfaceZ = terrarium != null ? terrarium.getSurfaceElevation(sx, sy) : Math.max(6.0f, nestZ);
             if (sz >= antSurfaceZ) {
-                sz = Math.max(1.0f, antSurfaceZ - Math.max(1.0f, Math.abs(colony.getDynamicQueenChamberDepth() * 0.5f)));
+                sz = Math.max(1.0f, antSurfaceZ - relativeDepth);
             }
 
-            sx = Math.max(1.0f, Math.min(colony.getMapWidth() - 1.0f, sx));
-            sy = Math.max(1.0f, Math.min(colony.getMapHeight() - 1.0f, sy));
+            float boundW = terrarium != null ? terrarium.getWidth() : colony.getMapWidth();
+            float boundH = terrarium != null ? terrarium.getHeight() : colony.getMapHeight();
+            sx = Math.max(1.0f, Math.min(boundW - 1.0f, sx));
+            sy = Math.max(1.0f, Math.min(boundH - 1.0f, sy));
             sz = Math.max(1.0f, Math.min(terrarium != null ? terrarium.getDepth() - 1 : 63, sz));
 
             Individual ind = new Individual(colony.getId(), Individual.Caste.WORKER, sx, sy, sz);
+            ind.setHomePosition(nestX, nestY, nestZ);
             ind.setSpecies(colony.getSpecies());
             ind.setJob(Individual.Job.NONE);
+            ind.setBrain(new FSMArchitecture());
             applyGaussianHealth(ind, false);
 
             double r = getRandom().nextDouble();
@@ -311,6 +317,39 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
         return batch;
     }
 
+    /**
+     * Lays a single newly-fertilized or unfertilized egg strictly inside the queen or brood chamber
+     * with age 0 and proper egg maturation threshold.
+     */
+    public Individual layEgg(Individual.Caste caste) {
+        float[] pos = ColonySpawnPositionLocator.computeSubterraneanChamberPos(colony, Individual.Caste.QUEEN, 0);
+        // Prefer active living queen's subterranean position if inside the nest
+        for (Individual ind : colony.getIndividuals()) {
+            if (ind.isAlive() && ind.getCaste() == Individual.Caste.QUEEN) {
+                float surfZ = colony.getSurfaceZAt(ind.getX(), ind.getY());
+                if (ind.getZ() < surfZ) {
+                    pos[0] = ind.getX();
+                    pos[1] = ind.getY();
+                    pos[2] = ind.getZ();
+                }
+                break;
+            }
+        }
+        Individual egg = new Individual(colony.getId(), caste, pos[0], pos[1], pos[2]);
+        egg.setHomePosition(colony.getNestX(), colony.getNestY(), colony.getNestZ());
+        egg.setSpecies(colony.getSpecies());
+        egg.setJob(Individual.Job.NONE);
+        egg.setBrain(new FSMArchitecture());
+        egg.setLifeStage(Individual.LifeStage.EGG);
+        egg.setAgeInSeconds(0.0f);
+        var species = colony.getSpecies();
+        float eggDur = species != null ? species.getEggStageDuration() : 300f;
+        if (eggDur <= 30f) eggDur *= 60.0f;
+        egg.setMaturationThreshold(eggDur);
+        colony.addIndividual(egg);
+        return egg;
+    }
+
     public Individual spawnUnit(CasteTemplate template) {
         if (colony.getProteinStored() >= template.getProteinCost() &&
                 colony.getCarbohydrateStored() >= template.getCarbohydrateCost() &&
@@ -320,7 +359,9 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
             colony.setCarbohydrateStored(colony.getCarbohydrateStored() - template.getCarbohydrateCost());
             colony.setWaterStored(colony.getWaterStored() - template.getWaterCost());
 
-            Individual ind = new Individual(colony.getId(), template, colony.getNestX(), colony.getNestY(), colony.getNestZ());
+            float[] pos = getSpawningCoordinates(Individual.Caste.WORKER, Individual.Job.NONE, 0);
+            Individual ind = new Individual(colony.getId(), template, pos[0], pos[1], pos[2]);
+            ind.setHomePosition(colony.getNestX(), colony.getNestY(), colony.getNestZ());
             ind.setSpecies(colony.getSpecies());
             if (template != null && template.getDecisionArchitectureType() != null) {
                 ind.setBrain(ReasoningArchitecture.create(template.getDecisionArchitectureType()));

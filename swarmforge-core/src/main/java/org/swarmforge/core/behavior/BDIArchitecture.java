@@ -153,11 +153,14 @@ public class BDIArchitecture implements ReasoningArchitecture {
             if (agent.canFly() && context.isAdverseWeatherForFlight() && agent.getZ() >= 4.0f) {
                 beliefs.perceivedThreatLevel = 0.9f;
                 desireWeights.put(DesireType.REST, 1.0f);
+                desireWeights.put(DesireType.DEFENSE, 0.2f);
             } else if (context.hasEnemyNearby(agent)) {
                 beliefs.perceivedThreatLevel = 1.0f;
+                desireWeights.put(DesireType.REST, 0.1f);
                 desireWeights.put(DesireType.DEFENSE, 0.95f);
             } else {
                 beliefs.perceivedThreatLevel = 0.0f;
+                desireWeights.put(DesireType.REST, energy < 0.2f ? 0.85f : 0.1f);
                 desireWeights.put(DesireType.DEFENSE, 0.2f);
             }
             beliefs.lastPheromoneSignal = context.getFoodPheromone(agent.getX(), agent.getY(), agent.getZ());
@@ -184,9 +187,9 @@ public class BDIArchitecture implements ReasoningArchitecture {
             return IntentionType.RETURN_TO_NEST;
         }
         return switch (desire) {
-            case DEFENSE -> IntentionType.ATTACK_ENEMY;
+            case DEFENSE -> agent.isSoldier() ? IntentionType.ATTACK_ENEMY : IntentionType.RETURN_TO_NEST;
             case SURVIVAL_HUNGER -> agent.isAtNest() ? IntentionType.REST_AND_RECOVER : IntentionType.RETURN_TO_NEST;
-            case COLONY_NUTRITION -> IntentionType.GO_FORAGING;
+            case COLONY_NUTRITION -> (agent.isQueen() || agent.isNurse()) ? IntentionType.REST_AND_RECOVER : IntentionType.GO_FORAGING;
             case REST -> IntentionType.REST_AND_RECOVER;
             case GROOMING_HYGIENE -> IntentionType.CLEAN_SELF;
             default -> IntentionType.GO_FORAGING;
@@ -197,9 +200,24 @@ public class BDIArchitecture implements ReasoningArchitecture {
         return switch (intention) {
             case DEPOSIT_RESOURCES -> new Action(Action.ActionType.DEPOSIT_FOOD, 0, 0, 0, 1.0f, null);
             case RETURN_TO_NEST -> Action.returnHome();
-            case GO_FORAGING -> Action.forage();
+            case GO_FORAGING -> {
+                if (context != null) {
+                    var food = context.getNearestFood(agent, agent.getForagingTypes());
+                    if (food != null) {
+                        float dx = food.getX() - agent.getX();
+                        float dy = food.getY() - agent.getY();
+                        float distSq = dx * dx + dy * dy;
+                        if (distSq <= 2.25f) {
+                            yield new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f, food);
+                        }
+                        float dist = (float) Math.sqrt(distSq);
+                        yield Action.move(dx / dist, dy / dist, 0);
+                    }
+                }
+                yield Action.forage();
+            }
             case ATTACK_ENEMY -> {
-                var enemy = context != null ? context.getNearestEnemy(agent) : null;
+                var enemy = context != null ? context.getNearestEnemyTarget(agent) : null;
                 yield Action.attack(enemy);
             }
             case REST_AND_RECOVER, CLEAN_SELF -> Action.rest();

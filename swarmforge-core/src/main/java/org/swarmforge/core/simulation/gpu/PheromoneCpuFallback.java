@@ -30,49 +30,40 @@ public class PheromoneCpuFallback {
                                float[] pheromones, float[] newPheromones,
                                float diffusionRate, float evaporationRate) {
         int totalCells = width * height * depth;
+        int layerCells = width * height;
+        int strideY = width * pheromoneTypes;
+        int strideZ = layerCells * pheromoneTypes;
+        float retainFactor = 1.0f - diffusionRate;
 
-        IntStream.range(0, totalCells).parallel().forEach(i -> {
-            int tmp = i;
-            int x = tmp % width;
-            tmp /= width;
-            int y = tmp % height;
-            int z = tmp / height;
+        IntStream.range(0, totalCells).parallel().forEach(cellIdx -> {
+            int x = cellIdx % width;
+            int y = (cellIdx / width) % height;
+            int z = cellIdx / layerCells;
+            int base = cellIdx * pheromoneTypes;
+
+            boolean hasXm = x > 0;
+            boolean hasXp = x < width - 1;
+            boolean hasYm = y > 0;
+            boolean hasYp = y < height - 1;
+            boolean hasZm = z > 0;
+            boolean hasZp = z < depth - 1;
+            int count = (hasXm ? 1 : 0) + (hasXp ? 1 : 0)
+                    + (hasYm ? 1 : 0) + (hasYp ? 1 : 0)
+                    + (hasZm ? 1 : 0) + (hasZp ? 1 : 0);
+            float invCount = count > 0 ? (1.0f / count) : 0.0f;
 
             for (int t = 0; t < pheromoneTypes; t++) {
-                int index = (i * pheromoneTypes) + t;
-                float currentVal = pheromones[index];
+                int idx = base + t;
+                float sum = 0.0f;
+                if (hasXm) sum += pheromones[idx - pheromoneTypes];
+                if (hasXp) sum += pheromones[idx + pheromoneTypes];
+                if (hasYm) sum += pheromones[idx - strideY];
+                if (hasYp) sum += pheromones[idx + strideY];
+                if (hasZm) sum += pheromones[idx - strideZ];
+                if (hasZp) sum += pheromones[idx + strideZ];
 
-                float sum = 0;
-                int count = 0;
-
-                if (x > 0) {
-                    sum += pheromones[((i - 1) * pheromoneTypes) + t];
-                    count++;
-                }
-                if (x < width - 1) {
-                    sum += pheromones[((i + 1) * pheromoneTypes) + t];
-                    count++;
-                }
-                if (y > 0) {
-                    sum += pheromones[((i - width) * pheromoneTypes) + t];
-                    count++;
-                }
-                if (y < height - 1) {
-                    sum += pheromones[((i + width) * pheromoneTypes) + t];
-                    count++;
-                }
-                if (z > 0) {
-                    sum += pheromones[((i - width * height) * pheromoneTypes) + t];
-                    count++;
-                }
-                if (z < depth - 1) {
-                    sum += pheromones[((i + width * height) * pheromoneTypes) + t];
-                    count++;
-                }
-
-                float avg = (count > 0) ? sum / count : 0;
-                float diffused = (1.0f - diffusionRate) * currentVal + diffusionRate * avg;
-                newPheromones[index] = Math.max(0.0f, diffused - evaporationRate);
+                float diffused = retainFactor * pheromones[idx] + diffusionRate * (sum * invCount);
+                newPheromones[idx] = Math.max(0.0f, diffused - evaporationRate);
             }
         });
     }

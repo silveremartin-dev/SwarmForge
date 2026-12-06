@@ -270,7 +270,8 @@ public class WorldSubterraneanGallery3DRenderer {
                                 dynamicFrostDepth = sTemp < 0.0f ? Math.min(2.5f, 0.4f + Math.abs(sTemp) * 0.10f) : 0.5f;
                             }
 
-                            boolean isNodeFrozen = isWinter && (n1.z() >= -dynamicFrostDepth || n1.type() == TunnelNetwork.ChamberType.ENTRANCE);
+                            float sElevCheck = activeSimulation.getTerrarium().getSurfaceElevation(n1.x(), n1.y());
+                            boolean isNodeFrozen = isWinter && (n1.z() >= (sElevCheck - dynamicFrostDepth) || n1.type() == TunnelNetwork.ChamberType.ENTRANCE);
                             Color tunnelCol = isNodeFrozen ? Color.web("#e0f2fe", 0.85) : Color.web("#f59e0b", 0.70);
 
                             gc3D.setStroke(tunnelCol);

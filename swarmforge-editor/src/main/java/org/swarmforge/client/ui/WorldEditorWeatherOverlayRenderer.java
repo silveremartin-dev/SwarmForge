@@ -43,8 +43,11 @@ public final class WorldEditorWeatherOverlayRenderer {
                 simMinute = (int) (pane.activeSimulation.getDayNightCycle().getPhase() * 24.0 * 60.0) % 60;
             }
 
-            double latRad = Math.toRadians(48.8);
-            int dayOfYear = 80;
+            double latDeg = (pane.activeSimulation != null && pane.activeSimulation.getTerrarium() != null)
+                    ? pane.activeSimulation.getTerrarium().getLatitude() : 48.8;
+            double latRad = Math.toRadians(latDeg);
+            int dayOfYear = (pane.activeSimulation != null && pane.activeSimulation.getSeasonManager() != null)
+                    ? pane.activeSimulation.getSeasonManager().getDayOfYear() : 80;
             double declinationRad = Math.toRadians(23.45 * Math.sin(Math.toRadians(360.0 / 365.0 * (dayOfYear - 81))));
             double tanProduct = -Math.tan(latRad) * Math.tan(declinationRad);
             double dayHours = 12.0;

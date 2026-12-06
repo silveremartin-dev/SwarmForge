@@ -35,9 +35,9 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
     }
 
     private long getKey(float x, float y, float z) {
-        int cx = (int) (x / cellSize);
-        int cy = (int) (y / cellSize);
-        int cz = (int) (z / cellSize);
+        int cx = (int) Math.floor(x / cellSize);
+        int cy = (int) Math.floor(y / cellSize);
+        int cz = (int) Math.floor(z / cellSize);
         return hash(cx, cy, cz);
     }
 
@@ -93,12 +93,12 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
     public synchronized List<T> queryRange(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
         List<T> results = new ArrayList<>();
 
-        int startX = (int) (minX / cellSize);
-        int endX = (int) (maxX / cellSize);
-        int startY = (int) (minY / cellSize);
-        int endY = (int) (maxY / cellSize);
-        int startZ = (int) (minZ / cellSize);
-        int endZ = (int) (maxZ / cellSize);
+        int startX = (int) Math.floor(minX / cellSize);
+        int endX = (int) Math.floor(maxX / cellSize);
+        int startY = (int) Math.floor(minY / cellSize);
+        int endY = (int) Math.floor(maxY / cellSize);
+        int startZ = (int) Math.floor(minZ / cellSize);
+        int endZ = (int) Math.floor(maxZ / cellSize);
 
         for (int x = startX; x <= endX; x++) {
             for (int y = startY; y <= endY; y++) {
@@ -130,12 +130,12 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
         float minY = y - radius, maxY = y + radius;
         float minZ = z - radius, maxZ = z + radius;
 
-        int startX = (int) (minX / cellSize);
-        int endX = (int) (maxX / cellSize);
-        int startY = (int) (minY / cellSize);
-        int endY = (int) (maxY / cellSize);
-        int startZ = (int) (minZ / cellSize);
-        int endZ = (int) (maxZ / cellSize);
+        int startX = (int) Math.floor(minX / cellSize);
+        int endX = (int) Math.floor(maxX / cellSize);
+        int startY = (int) Math.floor(minY / cellSize);
+        int endY = (int) Math.floor(maxY / cellSize);
+        int startZ = (int) Math.floor(minZ / cellSize);
+        int endZ = (int) Math.floor(maxZ / cellSize);
 
         for (int ix = startX; ix <= endX; ix++) {
             for (int iy = startY; iy <= endY; iy++) {

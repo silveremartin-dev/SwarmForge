@@ -98,6 +98,8 @@ public final class EventBus {
         return diskLoggingEnabled;
     }
 
+    private int pendingDiskLines = 0;
+
     private void writeEventToDiskAsync(SimulationEvent event) {
         if (!diskLoggingEnabled) return;
         diskExecutor.submit(() -> {
@@ -112,7 +114,13 @@ public final class EventBus {
                             event.getType(), event.getSeverity(),
                             event.getMessage() != null ? event.getMessage().replace("\"", "'") : "",
                             dataStr);
-                    diskWriter.flush();
+                    pendingDiskLines++;
+                    if (pendingDiskLines >= 32
+                            || event.getSeverity() == SimulationEvent.Severity.CRITICAL
+                            || event.getSeverity() == SimulationEvent.Severity.WARNING) {
+                        diskWriter.flush();
+                        pendingDiskLines = 0;
+                    }
                 }
             }
         });

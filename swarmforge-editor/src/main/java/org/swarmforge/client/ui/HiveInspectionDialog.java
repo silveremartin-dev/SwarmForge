@@ -85,13 +85,13 @@ public class HiveInspectionDialog extends Stage {
         statsBar.setAlignment(Pos.CENTER_LEFT);
         statsBar.getStyleClass().add("card-pane");
 
-        lblQueenStatus = new Label("👑 Reine : Présente & Féconde");
+        lblQueenStatus = new Label(i18n.get("hive.inspect.queen_ok"));
         lblQueenStatus.setStyle("-fx-font-weight: bold; -fx-text-fill: #10b981;");
 
-        lblHoneyTotal = new Label("🍯 Miel total : 14.8 kg");
+        lblHoneyTotal = new Label(i18n.get("hive.inspect.honey_default"));
         lblHoneyTotal.setStyle("-fx-font-weight: bold; -fx-text-fill: #f59e0b;");
 
-        lblVarroaLevel = new Label("🛡️ Varroa : Faible (< 1.2%)");
+        lblVarroaLevel = new Label(i18n.get("hive.inspect.varroa_low"));
         lblVarroaLevel.setStyle("-fx-font-weight: bold; -fx-text-fill: #38bdf8;");
 
         varroaBar = new ProgressBar(0.12);
@@ -139,20 +139,20 @@ public class HiveInspectionDialog extends Stage {
         HBox actions = new HBox(10);
         actions.setAlignment(Pos.CENTER_RIGHT);
 
-        Button btnHarvest = new Button("🍯 Récolter le Miel Mûr");
+        Button btnHarvest = new Button(i18n.get("hive.inspect.btn_harvest"));
         btnHarvest.setOnAction(e -> {
             NotificationOverlay.show(root, "🍯 Récolte effectuée : 3.5 kg de miel doré extrait avec succès !", NotificationOverlay.NotificationType.SUCCESS);
             updateFrameStats();
         });
 
-        Button btnTreat = new Button("🧪 Traitement Sanitaire Acide Oxalique");
+        Button btnTreat = new Button(i18n.get("hive.inspect.btn_treat"));
         btnTreat.setOnAction(e -> {
             NotificationOverlay.show(root, "🧪 Traitement flash appliqué : Taux de varroa abaissé à 0.2%", NotificationOverlay.NotificationType.SUCCESS);
             varroaBar.setProgress(0.02);
-            lblVarroaLevel.setText("🛡️ Varroa : Très Faible (0.2%)");
+            lblVarroaLevel.setText(i18n.get("hive.inspect.varroa_very_low"));
         });
 
-        Button btnClose = new Button("Fermer la Ruche");
+        Button btnClose = new Button(i18n.get("hive.inspect.btn_close"));
         btnClose.setOnAction(e -> close());
 
         actions.getChildren().addAll(btnHarvest, btnTreat, btnClose);

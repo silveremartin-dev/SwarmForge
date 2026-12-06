@@ -22,8 +22,6 @@ import java.util.logging.Logger;
  */
 public class SymbiosisSystem implements SimulationSubsystem {
 
-    private static final Logger LOG = Logger.getLogger(SymbiosisSystem.class.getName());
-
     private final Simulation simulation;
     private long lastSymbiosisTick = 0;
 
@@ -50,8 +48,13 @@ public class SymbiosisSystem implements SimulationSubsystem {
 
             // 1. Trophobiosis: Aphid honeydew harvesting linked to living plant vegetation & foragers
             if (colony.getSpecies().canFarmAphids()) {
-                boolean hasAphidHerd = simulation.getFoodSources().stream()
-                        .anyMatch(f -> f instanceof Aphid || f.getType() == org.swarmforge.core.domain.ResourceType.HONEYDEW);
+                boolean hasAphidHerd = false;
+                for (org.swarmforge.core.domain.FoodSource f : simulation.getFoodSources()) {
+                    if (f instanceof Aphid || f.getType() == org.swarmforge.core.domain.ResourceType.HONEYDEW) {
+                        hasAphidHerd = true;
+                        break;
+                    }
+                }
                 int foragers = colony.getPopulation();
                 if ((hasAphidHerd || plantCount > 0) && foragers > 0) {
                     // Sap conversion rate scaled by available flora and tending workforce (or direct aphid herd)

@@ -91,8 +91,8 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
         float dy = agent.getHomeY() - agent.getY();
         float dz = agent.getHomeZ() - agent.getZ();
         float distHome = agent.isAtNest() ? 0.0f : (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        inputs.put("home_close", trapezoid(distHome, 0, 0, 5, 15));
-        inputs.put("home_far", trapezoid(distHome, 10, 30, 100, 100));
+        inputs.put("home_close", trapezoid(distHome, 0, 0, 2.5f, 3.5f));
+        inputs.put("home_far", trapezoid(distHome, 3.0f, 10.0f, 100, 100));
 
         // Role
         inputs.put("is_soldier", agent.isSoldier() ? 1.0f : 0.0f);
@@ -158,7 +158,8 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
             case DEPOSIT_FOOD -> new Action(Action.ActionType.DEPOSIT_FOOD, 0, 0, 0, 1f, null);
             case REST -> Action.rest();
             case ATTACK -> Action.attack(context != null ? context.getNearestEnemy(agent) : null);
-            case FLEE, EXPLORE -> {
+            case FLEE -> Action.returnHome();
+            case EXPLORE -> {
                 java.util.Random rng = (agent instanceof org.swarmforge.core.domain.Individual ind && ind.getRandom() != null)
                         ? ind.getRandom()
                         : new java.util.Random(1337L);
@@ -201,10 +202,10 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
      * Trapezoid membership function.
      */
     private float trapezoid(float x, float a, float b, float c, float d) {
-        if (x <= a || x >= d)
-            return 0;
         if (x >= b && x <= c)
             return 1;
+        if (x <= a || x >= d)
+            return 0;
         if (x > a && x < b)
             return (x - a) / (b - a);
         return (d - x) / (d - c);

@@ -178,17 +178,6 @@ public class SparsePheromoneGrid {
             entry.update(type, Math.min(1.0f, decayed + amount), currentTick);
             return entry;
         });
-
-        if (terrarium != null) {
-            TerrariumCell cell = terrarium.getCell(x, y, z);
-            if (cell != null) {
-                float[] p = cell.pheromones();
-                if (p != null && type >= 0 && type < p.length) {
-                    p[type] = Math.min(1.0f, p[type] + amount);
-                    terrarium.setCell(cell);
-                }
-            }
-        }
     }
 
     public void depositBatch(java.util.Collection<PheromoneDeposit> deposits) {

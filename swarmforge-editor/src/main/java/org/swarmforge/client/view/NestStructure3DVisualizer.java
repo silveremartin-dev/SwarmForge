@@ -107,6 +107,10 @@ public class NestStructure3DVisualizer {
 
         Node nestNode = new Node("Nest_" + colony.getId() + "_" + arch);
         nestNode.setShadowMode(RenderQueue.ShadowMode.CastAndReceive);
+        float worldScale = (activeTerrarium != null && activeTerrarium.getWidth() > 0)
+                ? Math.max(0.5f, Math.min(2.5f, activeTerrarium.getWidth() / 64.0f))
+                : 1.0f;
+        nestNode.setLocalScale(worldScale);
 
         if (arch.contains("WOODEN_BEEHIVE") || spName.contains("bee") || spName.contains("abeille")) {
             buildWoodenBeehive(nestNode, x, surfY, y, mode);
@@ -308,7 +312,7 @@ public class NestStructure3DVisualizer {
     private void buildLivingBivouac(Node parent, float x, float y, float z, RenderMode mode) {
         Material antMat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
         antMat.setBoolean("UseMaterialColors", true);
-        ColorRGBA col = (mode == RenderMode.SCIENTIFIC) ? new ColorRGBA(0.40f, 0.20f, 0.80f, 0.85f) : new ColorRGBA(0.18f, 0.12f, 0.08f, 1.0f);
+        ColorRGBA col = new ColorRGBA(0.18f, 0.12f, 0.08f, 1.0f);
         antMat.setColor("Diffuse", col);
         antMat.setColor("Ambient", col.mult(0.6f));
 
