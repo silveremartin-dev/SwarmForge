@@ -57,11 +57,12 @@ SwarmForge is organized as a multi-module Maven project adhering to clear separa
 
 ## 3. Core Engine Architecture (`swarmforge-core`)
 
-### 3.1 Entity Component System (ECS) & Hybrid Domain Model (Zero Legacy Policy)
+### 3.1 Unified DOD SoA Engine & Hybrid Domain Model (Zero Legacy Policy)
 The core engine balances object-oriented domain richness with data-oriented performance:
-- **Zero Legacy Policy**: All legacy and obsolete individual models have been eliminated. The canonical domain entity `Individual` implements `AgentView` for zero-cost bridging to the Artemis ECS and rendering engines.
-- **ECS Engine**: `World`, `Entity`, `Component` (e.g., `PositionComponent`, `HealthComponent`, `AiComponent`, `EthologyComponent`), `System` (e.g., `MovementSystem`, `AiSystem`, `PheromoneSystem`, `SpatialPartitioningSystem`).
-- **Object Pooling**: Managed via `ObjectPool<T>` and `NodePool` to eliminate GC pauses during high-frequency entity spawning and recycling.
+- **Zero Legacy Policy**: Legacy Artemis-odb has been permanently removed. The canonical domain entity `Individual` binds directly to contiguous primitive SoA arrays in `CompactDodEntityBuffer` (`bindDodSlot` / `unbindDodSlot`) and exposes zero-allocation `EntityCursor` views.
+- **Live SoA Colony & Unified Nest**: `Colony` maintains a live-synced `CompactDodEntityBuffer` at birth, caste change, death, and migration (`O(1)` `getPopulation()`, zero-allocation SoA `hasQueen()` and `countByCaste()`), and `Nest` serves as the single aggregate root unifying semantic topology (`Chamber`s, `Tunnel`s, Morton 3D indexing) directly with its 3D physical `NestVoxelGrid`.
+- **Intra-Tick DAG / CSE Computation Graph**: `TickComputationGraphExecutor` + `TickFrameCache` compile shared biophysical variables (`Q10` metabolic scaling, Tetens saturation vapor pressure deficit `VPD`, pheromone volatility, thermal stress index) into a flat topologically sorted `float[]` register array with Common Subexpression Elimination (CSE), Dead-Code Elimination (DCE), Kahn scheduling, and cycle rejection — evaluated once per tick with zero heap allocations.
+- **Object Pooling**: Managed via `ObjectPool<T>` and `NodePool` to eliminate GC pauses during high-frequency entity spawning and pathfinding.
 
 ### 3.2 Spatial Indexing & Navigation
 - **Morton 3D (Z-Order Curve Coding)**: Maps 3D coordinates `(x, y, z)` into 64-bit integer Morton codes for $O(1)$ spatial hashing and cache-coherent cell grouping.
@@ -249,16 +250,16 @@ SwarmForge features a hot-swappable dual simulation engine architecture governed
                 │                                             │
    ┌────────────┴─────────────┐                 ┌─────────────┴────────────┐
    │      JavaEcsEngine       │                 │     RustNativeEngine     │
-   │  (Artemis-odb Java 21)   │                 │   (Project Panama FFM)   │
+   │  (Java 21 DOD SoA SIMD)  │                 │   (Project Panama FFM)   │
    ├──────────────────────────┤                 ├──────────────────────────┤
    │ • 100% Platform Portable │                 │ • SIMD / SoA Vectorized  │
-   │ • Morton3D Flat Spatial  │                 │ • Off-Heap Zero GC Pauses│
-   │ • Zero Steady-State Alloc│                 │ • Direct C ABI Bindings  │
+   │ • Morton3D + O(1) ID Map │                 │ • Off-Heap Zero GC Pauses│
+   │ • Zero Steady-State Alloc│                 │ • 9 Direct C ABI Symbols │
    └──────────────────────────┘                 └──────────────────────────┘
 ```
 
-- **`SimulationEngineFactory`**: Dynamic engine selection via `-Dswarmforge.engine=auto|java|rust` or `SWARMFORGE_ENGINE=auto|java|rust`. Defaults to `auto` (transparently links Rust SIMD if compiled binary is present, otherwise executes Pure Java Artemis ECS).
-- **Bit-to-Bit Deterministic Parity**: Validated by `DualEngineParityDeterminismTest`, ensuring IEEE 754 precision ($\Delta \le 10^{-5}\text{ m}$) across kinematics, basal metabolism ($E_{t+1} = E_t - 0.01 \Delta t$), spatial hash querying, and subterranean boundary conditions.
+- **`SimulationEngineFactory`**: Dynamic engine selection via `-Dswarmforge.engine=auto|java|rust` or `SWARMFORGE_ENGINE=auto|java|rust`. Defaults to `auto` (transparently links the native Rust FFM binary if present, otherwise executes Pure Java 21 DOD SoA SIMD via `CompactDodEntityBuffer`).
+- **Bit-for-Bit Deterministic Parity**: Validated by the 9-test `DualEngineParityDeterminismTest` suite, proving 1:1 convergence across kinematics, 6-wall boundary reflection (including across Morton 3D spatial compaction), basal metabolism ($E_{t+1} = E_t - 0.01 \Delta t$), starvation mortality timing, despawning, multi-radius 3D Euclidean spatial queries, lifecycle reset/re-init, and 2,000-entity stress runs.
 
 ### 11.2 GPU & WebGPU Compute Kernels
 1. **Subterranean Hydrology Kernel (`SubterraneanHydrologyKernel.java`)**: Aparapi / OpenCL / TornadoVM 3D finite-difference PDE solver for coupled soil moisture percolation and Fourier thermal inertia ($\frac{\partial T}{\partial t} = \alpha \nabla^2 T$, $\frac{\partial \theta}{\partial t} = K \nabla^2 \theta$).

@@ -64,10 +64,20 @@ Below is the summary of measured execution performance across species on standar
 To reproduce these benchmarks on your local machine:
 
 ```bash
-# Run JMH & Colony performance suite
+# Run JMH micro-benchmarks (builds & executes swarmforge-benchmarks)
+scripts\test\run-benchmarks.bat        # Windows
+./scripts/test/run-benchmarks.sh       # Linux / macOS
+
+# Run Java 21 DOD SoA vs Native Rust FFM dual-engine comparison
+mvn exec:java "-Dexec.mainClass=org.swarmforge.benchmarks.DualEngineBenchmark" "-Dexec.args=--scales=5000,20000,100000 --ticks=20" -pl swarmforge-benchmarks
+
+# Run full suite (multi-species, 3D scenarios, headless vs GUI, Markdown report)
 mvn exec:java "-Dexec.mainClass=org.swarmforge.benchmarks.BenchmarkSuiteRunner" -pl swarmforge-benchmarks
 
 # Run comparative multi-species benchmark
 mvn exec:java "-Dexec.mainClass=org.swarmforge.benchmarks.SpeciesComparisonBenchmark" -pl swarmforge-benchmarks
+
+# Run unified 60 Hz DOD SoA throughput benchmark
+mvn exec:java "-Dexec.mainClass=org.swarmforge.benchmarks.UnifiedEcsBenchmark" -pl swarmforge-benchmarks
 ```
 

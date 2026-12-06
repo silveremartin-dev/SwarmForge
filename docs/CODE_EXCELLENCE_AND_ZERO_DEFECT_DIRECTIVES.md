@@ -177,8 +177,8 @@ Represents biological domain state (`Individual`, `Colony`, `Species`, `Nest`, `
 1. **Systematic Use of Java 21 `record`** for all Data Transfer Objects (DTOs), immutable events, spatial keys, preset configurations, and evaluation results (`SpeciesConfigSnapshot`, `SimulationEngineInfo`, `TerrariumCell`, `Genome`).
 2. **Domain Model Uniqueness (Zero Legacy Policy)**:
    - Absolute prohibition against retaining two classes sharing the exact same name for the same concept (e.g. `org.swarmforge.core.domain.Genome` vs `org.swarmforge.core.genetics.Genome`).
-3. **Pure ECS Components (`*Component`)**:
-   - An Artemis/DOD `*Component` exclusively contains data fields (primitives or bitpacks like `EndocrineBitpackComponent`, `CompactPathogenBitmaskComponent`) and direct accessors/mutators, with zero orchestration logic.
+3. **Pure DOD / SoA Data Components (`*Component` / `*Buffer`)**:
+   - A DOD `*Component` or `*Buffer` exclusively contains data fields (contiguous primitive arrays or bitpacks) and direct accessors/mutators, with zero high-level orchestration logic.
 
 ---
 
