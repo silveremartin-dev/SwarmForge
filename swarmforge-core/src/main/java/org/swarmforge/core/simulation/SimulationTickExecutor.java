@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * Coordinates single-tick execution across spatial indexing, biological entity lifecycles,
@@ -74,22 +73,26 @@ public final class SimulationTickExecutor {
             }
         }
 
-        // Reuse SimulationContext and avoid redundant per-tick spatial index rebuilds
-        SimulationContext context = new SimulationContextImpl(sim);
-        ConcurrentLinkedQueue<Individual> livingIndividuals = new ConcurrentLinkedQueue<>();
+        // Reuse cached SimulationContext (zero per-tick allocation)
+        SimulationContext context = sim.getSharedContext();
+        Map<Colony, org.swarmforge.core.structure.ConstructionManager> cmMap = sim.getConstructionManagers();
 
         for (Colony colony : sim.getColonies()) {
+            org.swarmforge.core.structure.ConstructionManager cm = cmMap != null ? cmMap.get(colony) : null;
             List<Individual> inds = colony.getIndividuals();
             synchronized (inds) {
                 for (int i = 0; i < inds.size(); i++) {
                     entityUpdater.updateIndividual(
-                            inds.get(i), colony, context, simulationStepSeconds, currentTick, eventQueue, livingIndividuals
+                            inds.get(i), colony, cm, context, simulationStepSeconds, currentTick, eventQueue
                     );
                 }
             }
-            colony.removeDeadIndividuals();
+            int removed = colony.removeDeadIndividuals();
             colony.tick(); // Update internal state (Fungus Gardens, Consumption)
-            colony.syncDodBuffer();
+            // Compact SoA buffer only when dead entities were reaped (live writes already write-through)
+            if (removed > 0) {
+                colony.syncDodBuffer();
+            }
             colony.tickPhysicalEngines(
                     frame.getAmbientTemperatureC(),
                     frame.getAmbientCo2Ppm(),
@@ -102,13 +105,19 @@ public final class SimulationTickExecutor {
 
         // Only allocate lookup maps when macro-foraging trips are actively in flight
         if (sim.getMacroForagingSystem().getActiveForagersCount() > 0) {
-            Map<UUID, Individual> indMap = new HashMap<>(livingIndividuals.size() * 2);
-            for (Individual ind : livingIndividuals) {
-                indMap.put(ind.getId(), ind);
-            }
+            Map<UUID, Individual> indMap = new HashMap<>();
             Map<UUID, Colony> colMap = new HashMap<>(sim.getColonies().size() * 2);
             for (Colony col : sim.getColonies()) {
                 colMap.put(col.getId(), col);
+                List<Individual> inds = col.getIndividuals();
+                synchronized (inds) {
+                    for (int i = 0, n = inds.size(); i < n; i++) {
+                        Individual ind = inds.get(i);
+                        if (ind.isAlive()) {
+                            indMap.put(ind.getId(), ind);
+                        }
+                    }
+                }
             }
             sim.getMacroForagingSystem().update(simulationStepSeconds, indMap, colMap);
         }

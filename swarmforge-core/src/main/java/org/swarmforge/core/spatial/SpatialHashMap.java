@@ -7,112 +7,183 @@
 package org.swarmforge.core.spatial;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * A grid-based Spatial Hash Map implementation.
- * Better performance than Octree for uniform distributions and dynamic updates.
- * O(1) average case for insertion and lookup.
+ * Zero-boxing, flat primitive-array Spatial Hash Map implementation.
  *
- * @param <T> Type of element
+ * <p>Uses a power-of-two open-chained primitive bucket table ({@code int[] bucketHead} + {@code int[] next})
+ * paired with contiguous coordinate arrays ({@code xs}, {@code ys}, {@code zs}), eliminating
+ * {@code Long} autoboxing, per-cell {@code ArrayList} allocations, and {@code Entry} wrapper objects
+ * during high-frequency {@link #insert}, {@link #queryRange}, and {@link #queryRadius} calls.
+ *
+ * @param <T> Type of element stored in the spatial index.
  */
 public class SpatialHashMap<T> implements SpatialPartition<T> {
 
+    private static final int TABLE_BITS = 12;
+    private static final int TABLE_SIZE = 1 << TABLE_BITS; // 4096 buckets (16 KB, fits in L1 cache)
+    private static final int TABLE_MASK = TABLE_SIZE - 1;
+    private static final int INITIAL_CAPACITY = 256;
+
     private final float cellSize;
-    private final Map<Long, List<Entry<T>>> grid;
-    private final Map<T, Entry<T>> reverseLookup;
+    private final float invCellSize;
+    private final int[] bucketHead = new int[TABLE_SIZE];
+
+    private Object[] items = new Object[INITIAL_CAPACITY];
+    private float[] xs = new float[INITIAL_CAPACITY];
+    private float[] ys = new float[INITIAL_CAPACITY];
+    private float[] zs = new float[INITIAL_CAPACITY];
+    private int[] cellX = new int[INITIAL_CAPACITY];
+    private int[] cellY = new int[INITIAL_CAPACITY];
+    private int[] cellZ = new int[INITIAL_CAPACITY];
+    private int[] bucketOf = new int[INITIAL_CAPACITY];
+    private int[] next = new int[INITIAL_CAPACITY];
+    private int count = 0;
+
+    private final Map<T, Integer> reverseLookup = new HashMap<>(INITIAL_CAPACITY);
 
     public SpatialHashMap(float cellSize) {
-        this.cellSize = cellSize;
-        this.grid = new HashMap<>();
-        this.reverseLookup = new HashMap<>();
+        this.cellSize = Math.max(0.001f, cellSize);
+        this.invCellSize = 1.0f / this.cellSize;
+        Arrays.fill(this.bucketHead, -1);
     }
 
-    private long hash(int cx, int cy, int cz) {
-        return 73856093L * cx ^ 19349663L * cy ^ 83492791L * cz;
+    private static int bucketIndex(int cx, int cy, int cz) {
+        long h = (cx * 73856093L) ^ (cy * 19349663L) ^ (cz * 83492791L);
+        h ^= (h >>> 33);
+        h *= 0xff51afd7ed558ccdL;
+        return (int) (h >>> (64 - TABLE_BITS)) & TABLE_MASK;
     }
 
-    private long getKey(float x, float y, float z) {
-        int cx = (int) Math.floor(x / cellSize);
-        int cy = (int) Math.floor(y / cellSize);
-        int cz = (int) Math.floor(z / cellSize);
-        return hash(cx, cy, cz);
+    private void ensureCapacity(int minCap) {
+        if (minCap <= items.length) return;
+        int newCap = Math.max(minCap, items.length + (items.length >>> 1));
+        items = Arrays.copyOf(items, newCap);
+        xs = Arrays.copyOf(xs, newCap);
+        ys = Arrays.copyOf(ys, newCap);
+        zs = Arrays.copyOf(zs, newCap);
+        cellX = Arrays.copyOf(cellX, newCap);
+        cellY = Arrays.copyOf(cellY, newCap);
+        cellZ = Arrays.copyOf(cellZ, newCap);
+        bucketOf = Arrays.copyOf(bucketOf, newCap);
+        next = Arrays.copyOf(next, newCap);
     }
 
     @Override
     public synchronized void insert(T element, float x, float y, float z) {
-        if (reverseLookup.containsKey(element)) {
-            remove(element);
+        if (element == null) return;
+        Integer existing = reverseLookup.get(element);
+        if (existing != null) {
+            removeSlot(existing);
         }
-        long key = getKey(x, y, z);
-        Entry<T> entry = new Entry<>(element, x, y, z, key);
-        grid.computeIfAbsent(key, k -> new ArrayList<>()).add(entry);
-        reverseLookup.put(element, entry);
+        int slot = count++;
+        ensureCapacity(count);
+        int cx = (int) Math.floor(x * invCellSize);
+        int cy = (int) Math.floor(y * invCellSize);
+        int cz = (int) Math.floor(z * invCellSize);
+        int b = bucketIndex(cx, cy, cz);
+
+        items[slot] = element;
+        xs[slot] = x;
+        ys[slot] = y;
+        zs[slot] = z;
+        cellX[slot] = cx;
+        cellY[slot] = cy;
+        cellZ[slot] = cz;
+        bucketOf[slot] = b;
+        next[slot] = bucketHead[b];
+        bucketHead[b] = slot;
+        reverseLookup.put(element, slot);
+    }
+
+    private void removeSlot(int slot) {
+        int b = bucketOf[slot];
+        if (b < 0) return;
+        int cur = bucketHead[b];
+        int prev = -1;
+        while (cur != -1) {
+            if (cur == slot) {
+                if (prev == -1) {
+                    bucketHead[b] = next[cur];
+                } else {
+                    next[prev] = next[cur];
+                }
+                next[cur] = -1;
+                bucketOf[cur] = -1;
+                items[cur] = null;
+                return;
+            }
+            prev = cur;
+            cur = next[cur];
+        }
     }
 
     @Override
     public synchronized boolean remove(T element) {
-        Entry<T> entry = reverseLookup.remove(element);
-        if (entry != null) {
-            List<Entry<T>> list = grid.get(entry.key);
-            if (list != null) {
-                boolean removed = list.remove(entry);
-                if (list.isEmpty()) {
-                    grid.remove(entry.key);
-                }
-                return removed;
-            }
-        }
-        return false;
+        Integer slot = reverseLookup.remove(element);
+        if (slot == null) return false;
+        removeSlot(slot);
+        return true;
     }
 
     @Override
     public synchronized void update(T element, float oldX, float oldY, float oldZ, float newX, float newY, float newZ) {
-        // We can optimize by checking if cell changed
-        long oldKey = getKey(oldX, oldY, oldZ);
-        long newKey = getKey(newX, newY, newZ);
-
-        if (oldKey == newKey) {
-            // Update coordinates in entry but keep in same bucket
-            Entry<T> entry = reverseLookup.get(element);
-            if (entry != null) {
-                entry.x = newX;
-                entry.y = newY;
-                entry.z = newZ;
-            }
+        Integer slotObj = reverseLookup.get(element);
+        if (slotObj == null) {
+            insert(element, newX, newY, newZ);
             return;
         }
-
-        remove(element);
-        insert(element, newX, newY, newZ);
+        int slot = slotObj;
+        int ncx = (int) Math.floor(newX * invCellSize);
+        int ncy = (int) Math.floor(newY * invCellSize);
+        int ncz = (int) Math.floor(newZ * invCellSize);
+        if (ncx == cellX[slot] && ncy == cellY[slot] && ncz == cellZ[slot]) {
+            xs[slot] = newX;
+            ys[slot] = newY;
+            zs[slot] = newZ;
+            return;
+        }
+        removeSlot(slot);
+        int b = bucketIndex(ncx, ncy, ncz);
+        items[slot] = element;
+        xs[slot] = newX;
+        ys[slot] = newY;
+        zs[slot] = newZ;
+        cellX[slot] = ncx;
+        cellY[slot] = ncy;
+        cellZ[slot] = ncz;
+        bucketOf[slot] = b;
+        next[slot] = bucketHead[b];
+        bucketHead[b] = slot;
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public synchronized List<T> queryRange(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
         List<T> results = new ArrayList<>();
+        int startX = (int) Math.floor(minX * invCellSize);
+        int endX = (int) Math.floor(maxX * invCellSize);
+        int startY = (int) Math.floor(minY * invCellSize);
+        int endY = (int) Math.floor(maxY * invCellSize);
+        int startZ = (int) Math.floor(minZ * invCellSize);
+        int endZ = (int) Math.floor(maxZ * invCellSize);
 
-        int startX = (int) Math.floor(minX / cellSize);
-        int endX = (int) Math.floor(maxX / cellSize);
-        int startY = (int) Math.floor(minY / cellSize);
-        int endY = (int) Math.floor(maxY / cellSize);
-        int startZ = (int) Math.floor(minZ / cellSize);
-        int endZ = (int) Math.floor(maxZ / cellSize);
-
-        for (int x = startX; x <= endX; x++) {
-            for (int y = startY; y <= endY; y++) {
-                for (int z = startZ; z <= endZ; z++) {
-                    long key = hash(x, y, z);
-                    List<Entry<T>> cell = grid.get(key);
-                    if (cell != null) {
-                        for (Entry<T> entry : cell) {
-                            if (entry.x >= minX && entry.x <= maxX &&
-                                    entry.y >= minY && entry.y <= maxY &&
-                                    entry.z >= minZ && entry.z <= maxZ) {
-                                results.add(entry.item);
+        for (int ix = startX; ix <= endX; ix++) {
+            for (int iy = startY; iy <= endY; iy++) {
+                for (int iz = startZ; iz <= endZ; iz++) {
+                    int idx = bucketHead[bucketIndex(ix, iy, iz)];
+                    while (idx != -1) {
+                        if (cellX[idx] == ix && cellY[idx] == iy && cellZ[idx] == iz) {
+                            float ex = xs[idx], ey = ys[idx], ez = zs[idx];
+                            if (ex >= minX && ex <= maxX && ey >= minY && ey <= maxY && ez >= minZ && ez <= maxZ) {
+                                results.add((T) items[idx]);
                             }
                         }
+                        idx = next[idx];
                     }
                 }
             }
@@ -121,36 +192,31 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public synchronized List<T> queryRadius(float x, float y, float z, float radius) {
         List<T> results = new ArrayList<>();
         float rSq = radius * radius;
-
-        // Bounding box for cells
-        float minX = x - radius, maxX = x + radius;
-        float minY = y - radius, maxY = y + radius;
-        float minZ = z - radius, maxZ = z + radius;
-
-        int startX = (int) Math.floor(minX / cellSize);
-        int endX = (int) Math.floor(maxX / cellSize);
-        int startY = (int) Math.floor(minY / cellSize);
-        int endY = (int) Math.floor(maxY / cellSize);
-        int startZ = (int) Math.floor(minZ / cellSize);
-        int endZ = (int) Math.floor(maxZ / cellSize);
+        int startX = (int) Math.floor((x - radius) * invCellSize);
+        int endX = (int) Math.floor((x + radius) * invCellSize);
+        int startY = (int) Math.floor((y - radius) * invCellSize);
+        int endY = (int) Math.floor((y + radius) * invCellSize);
+        int startZ = (int) Math.floor((z - radius) * invCellSize);
+        int endZ = (int) Math.floor((z + radius) * invCellSize);
 
         for (int ix = startX; ix <= endX; ix++) {
             for (int iy = startY; iy <= endY; iy++) {
                 for (int iz = startZ; iz <= endZ; iz++) {
-                    long key = hash(ix, iy, iz);
-                    List<Entry<T>> cell = grid.get(key);
-                    if (cell != null) {
-                        for (Entry<T> entry : cell) {
-                            float dx = entry.x - x;
-                            float dy = entry.y - y;
-                            float dz = entry.z - z;
+                    int idx = bucketHead[bucketIndex(ix, iy, iz)];
+                    while (idx != -1) {
+                        if (cellX[idx] == ix && cellY[idx] == iy && cellZ[idx] == iz) {
+                            float dx = xs[idx] - x;
+                            float dy = ys[idx] - y;
+                            float dz = zs[idx] - z;
                             if (dx * dx + dy * dy + dz * dz <= rSq) {
-                                results.add(entry.item);
+                                results.add((T) items[idx]);
                             }
                         }
+                        idx = next[idx];
                     }
                 }
             }
@@ -160,26 +226,14 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
 
     @Override
     public synchronized void clear() {
-        grid.clear();
+        Arrays.fill(bucketHead, -1);
+        Arrays.fill(items, 0, count, null);
+        count = 0;
         reverseLookup.clear();
     }
 
     @Override
     public int size() {
         return reverseLookup.size();
-    }
-
-    private static class Entry<T> {
-        final T item;
-        float x, y, z;
-        final long key;
-
-        Entry(T item, float x, float y, float z, long key) {
-            this.item = item;
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.key = key;
-        }
     }
 }

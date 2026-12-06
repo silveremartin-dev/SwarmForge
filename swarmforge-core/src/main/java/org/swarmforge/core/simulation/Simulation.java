@@ -115,11 +115,11 @@ public class Simulation {
     private final java.util.List<org.swarmforge.core.simulation.disasters.DisasterEvent> activeDisasters = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final FlowFieldCacheManager flowFieldCache = new FlowFieldCacheManager();
     private final TickFrameCache tickFrameCache = new TickFrameCache();
+    private final SimulationContext sharedContext = new SimulationContextImpl(this);
     private final org.swarmforge.core.event.EventBus eventBus = org.swarmforge.core.event.EventBus.getInstance();
 
-    public TickFrameCache getTickFrameCache() {
-        return tickFrameCache;
-    }
+    public TickFrameCache getTickFrameCache() { return tickFrameCache; }
+    public SimulationContext getSharedContext() { return sharedContext; }
 
     public org.swarmforge.core.event.EventBus getEventBus() {
         return eventBus;

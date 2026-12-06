@@ -120,16 +120,34 @@ public final class ColonyPopulationHelper {
                                      org.swarmforge.core.engine.DodCognitiveStateBuffer cognitiveBuffer) {
         synchronized (individuals) {
             int n = individuals.size();
-            dodBuffer.clear();
-            if (n == 0) return;
-            dodBuffer.ensureCapacity(n);
-            if (cognitiveBuffer != null) cognitiveBuffer.ensureCapacity(n);
+            if (n == 0) {
+                dodBuffer.clear();
+                return;
+            }
+            // Snapshot live SoA values first so clearing/repacking never overwrites unread slots
+            float[] sx = new float[n];
+            float[] sy = new float[n];
+            float[] sz = new float[n];
+            Individual[] live = new Individual[n];
+            int liveCount = 0;
             for (int i = 0; i < n; i++) {
                 Individual ind = individuals.get(i);
                 if (ind != null && ind.isAlive()) {
-                    int slot = dodBuffer.spawnUnchecked(colonyId, ind.getCaste(), ind.getJob(), ind.getX(), ind.getY(), ind.getZ());
-                    ind.bindDodSlot(dodBuffer, cognitiveBuffer, slot);
+                    sx[liveCount] = ind.getX();
+                    sy[liveCount] = ind.getY();
+                    sz[liveCount] = ind.getZ();
+                    live[liveCount] = ind;
+                    liveCount++;
                 }
+            }
+            dodBuffer.clear();
+            if (liveCount == 0) return;
+            dodBuffer.ensureCapacity(liveCount);
+            if (cognitiveBuffer != null) cognitiveBuffer.ensureCapacity(liveCount);
+            for (int i = 0; i < liveCount; i++) {
+                Individual ind = live[i];
+                int slot = dodBuffer.spawnUnchecked(colonyId, ind.getCaste(), ind.getJob(), sx[i], sy[i], sz[i]);
+                ind.bindDodSlot(dodBuffer, cognitiveBuffer, slot);
             }
         }
     }

@@ -204,15 +204,13 @@ public final class CompactDodEntityBuffer {
         int threads = Math.min(numThreads, Runtime.getRuntime().availableProcessors());
         int chunkSize = (n + threads - 1) / threads;
 
-        java.util.concurrent.ForkJoinPool.commonPool().submit(() -> {
-            java.util.stream.IntStream.range(0, threads).parallel().forEach(t -> {
-                int start = t * chunkSize;
-                int end = Math.min(n, start + chunkSize);
-                if (start < end) {
-                    stepChunk(start, end, dt, boundX, boundY, boundZ);
-                }
-            });
-        }).join();
+        java.util.stream.IntStream.range(0, threads).parallel().forEach(t -> {
+            int start = t * chunkSize;
+            int end = Math.min(n, start + chunkSize);
+            if (start < end) {
+                stepChunk(start, end, dt, boundX, boundY, boundZ);
+            }
+        });
     }
 
     private static final VectorSpecies<Float> SPECIES = FloatVector.SPECIES_PREFERRED;
@@ -285,8 +283,6 @@ public final class CompactDodEntityBuffer {
                     deaths++;
                 }
             }
-
-            m[i] = Morton3D.encode((int) x, (int) y, (int) z);
         }
         if (deaths > 0) {
             aliveCount.addAndGet(-deaths);
@@ -299,9 +295,10 @@ public final class CompactDodEntityBuffer {
      */
     public synchronized void sortSpatialCache() {
         if (count <= 1) return;
-        int[] indices = new int[count];
-        for (int i = 0; i < count; i++) indices[i] = i;
-        quickSortIndicesByMorton(indices, this.mortonCodes, 0, count - 1);
+        for (int i = 0; i < count; i++) {
+            mortonCodes[i] = Morton3D.encode((int) Math.max(0, posX[i]), (int) Math.max(0, posY[i]), (int) Math.max(0, posZ[i]));
+        }
+        int[] indices = radixSortIndicesByMorton(this.mortonCodes, count);
 
         float[] newPx = new float[capacity];
         float[] newPy = new float[capacity];
@@ -360,20 +357,37 @@ public final class CompactDodEntityBuffer {
         this.slotToEntityId = newSlotToEntityId;
     }
 
-    private static void quickSortIndicesByMorton(int[] idx, long[] morton, int low, int high) {
-        if (low >= high) return;
-        long pivot = morton[idx[(low + high) >>> 1]];
-        int i = low, j = high;
-        while (i <= j) {
-            while (morton[idx[i]] < pivot) i++;
-            while (morton[idx[j]] > pivot) j--;
-            if (i <= j) {
-                int tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp;
-                i++; j--;
+    /**
+     * Deterministic O(N) LSB 8-bit Radix Sort on non-negative 64-bit Morton3D codes (zero worst-case O(N^2) risk).
+     */
+    private static int[] radixSortIndicesByMorton(long[] morton, int n) {
+        int[] src = new int[n];
+        int[] dst = new int[n];
+        for (int i = 0; i < n; i++) src[i] = i;
+        int[] counts = new int[256];
+        for (int shift = 0; shift < 64; shift += 8) {
+            Arrays.fill(counts, 0);
+            boolean allZero = true;
+            for (int i = 0; i < n; i++) {
+                int bucket = (int) ((morton[src[i]] >>> shift) & 0xFFL);
+                if (bucket != 0) allZero = false;
+                counts[bucket]++;
             }
+            if (allZero && shift > 0) break;
+            int sum = 0;
+            for (int b = 0; b < 256; b++) {
+                int c = counts[b];
+                counts[b] = sum;
+                sum += c;
+            }
+            for (int i = 0; i < n; i++) {
+                int idx = src[i];
+                int bucket = (int) ((morton[idx] >>> shift) & 0xFFL);
+                dst[counts[bucket]++] = idx;
+            }
+            int[] tmp = src; src = dst; dst = tmp;
         }
-        if (low < j) quickSortIndicesByMorton(idx, morton, low, j);
-        if (i < high) quickSortIndicesByMorton(idx, morton, i, high);
+        return src;
     }
 
     /**

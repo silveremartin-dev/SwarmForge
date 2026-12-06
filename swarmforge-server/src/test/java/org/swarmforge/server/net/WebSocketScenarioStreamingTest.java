@@ -44,31 +44,35 @@ public class WebSocketScenarioStreamingTest {
         wsServer.loadScenarioById(mainSim, "ACAD_01_LEVY_BROWNIAN");
         wsServer.start();
 
-        // Connect WebSocket client
+        // Connect WebSocket client (retry briefly while async wsServer.start() binds the TCP socket)
         URI serverUri = new URI("ws://localhost:" + port);
-        client = new WebSocketClient(serverUri) {
-            @Override
-            public void onOpen(ServerHandshake handshakedata) {
-            }
+        boolean connected = false;
+        for (int attempt = 0; attempt < 15 && !connected; attempt++) {
+            client = new WebSocketClient(serverUri) {
+                @Override
+                public void onOpen(ServerHandshake handshakedata) {}
 
-            @Override
-            public void onMessage(String message) {
-                try {
-                    JsonObject json = JsonParser.parseString(message).getAsJsonObject();
-                    receivedMessages.offer(json);
-                } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WebSocketScenarioStreamingTest").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
-            }
+                @Override
+                public void onMessage(String message) {
+                    try {
+                        JsonObject json = JsonParser.parseString(message).getAsJsonObject();
+                        receivedMessages.offer(json);
+                    } catch (Exception ignored) {
+                        org.slf4j.LoggerFactory.getLogger("WebSocketScenarioStreamingTest").debug("Suppressed diagnostic: {}", ignored.getMessage());
+                    }
+                }
 
-            @Override
-            public void onClose(int code, String reason, boolean remote) {
-            }
+                @Override
+                public void onClose(int code, String reason, boolean remote) {}
 
-            @Override
-            public void onError(Exception ex) {
+                @Override
+                public void onError(Exception ex) {}
+            };
+            connected = client.connectBlocking(2, TimeUnit.SECONDS);
+            if (!connected) {
+                Thread.sleep(60);
             }
-        };
-
-        boolean connected = client.connectBlocking(5, TimeUnit.SECONDS);
+        }
         assertTrue(connected, "WebSocket client should connect to server");
     }
 

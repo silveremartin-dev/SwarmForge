@@ -140,10 +140,11 @@ public class SimulationEntityUpdater {
     /**
      * Updates an individual ant's microclimate, life stage, decision loop, spatial constraints, and hazards.
      */
-    public void updateIndividual(Individual individual, Colony colony, SimulationContext context,
+    public void updateIndividual(Individual individual, Colony colony,
+                                 org.swarmforge.core.structure.ConstructionManager cm,
+                                 SimulationContext context,
                                  float simulationStepSeconds, long currentTick,
-                                 Queue<SimulationEvent> eventQueue,
-                                 ConcurrentLinkedQueue<Individual> livingIndividuals) {
+                                 Queue<SimulationEvent> eventQueue) {
         if (!individual.isAlive()) return;
 
         Terrarium terrarium = simulation.getTerrarium();
@@ -171,9 +172,6 @@ public class SimulationEntityUpdater {
             if (individual.getZ() >= surfaceZ) {
                 float chamberDepth = Math.max(1.5f, Math.min(4.0f, surfaceZ * 0.25f));
                 individual.setZ(Math.max(1.0f, surfaceZ - chamberDepth));
-            }
-            if (individual.isAlive()) {
-                livingIndividuals.add(individual);
             }
             return;
         }
@@ -216,18 +214,14 @@ public class SimulationEntityUpdater {
             simulation.getPredatorManager().removePredator(targetPred);
         }
 
-        // Coordinate boundary clamping
-        clampPosition(individual, terrarium);
-
-        // Update construction context
-        org.swarmforge.core.structure.ConstructionManager cm = simulation.getConstructionManagers().get(colony);
+        // Update construction context (hoisted once per colony)
         if (cm != null) {
             individual.update(cm, simulationStepSeconds);
         } else {
             individual.tick(simulationStepSeconds);
         }
 
-        // Collect living individuals and enforce spatial containment & environmental hazards
+        // Enforce spatial containment & environmental hazards
         if (individual.isAlive()) {
             clampPosition(individual, terrarium);
 
@@ -237,8 +231,6 @@ public class SimulationEntityUpdater {
                     individual.setZ(surfaceZ);
                 }
             }
-
-            livingIndividuals.add(individual);
 
             // Environmental hazards (floods, water drowning)
             checkWaterHazards(individual, context, terrarium, simulationStepSeconds, eventQueue);
@@ -303,8 +295,9 @@ public class SimulationEntityUpdater {
             }
             individual.setHealth(Math.max(0.0f, individual.getHealth() - drownDamage));
             if (!individual.isAlive()) {
-                eventQueue.offer(new SimulationEvent(SimulationEvent.EventType.DEATH,
-                        simulation.getTickCount(), "Noyade dans le cours d'eau"));
+                eventQueue.offer(SimulationEvent.obtain(SimulationEvent.EventType.DEATH,
+                        SimulationEvent.Severity.WARNING, simulation.getTickCount(),
+                        "Noyade dans le cours d'eau", null));
             }
         }
     }

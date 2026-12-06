@@ -174,7 +174,7 @@ public class SparsePheromoneGrid {
         grid.compute(key, (k, entry) -> {
             if (entry == null)
                 entry = new PheromoneEntry();
-            float decayed = computeDecay(entry.getConcentration(type), entry.getLastUpdatedTick(type), type);
+            float decayed = computeDecay(entry.getConcentration(type), entry.getLastUpdatedTick(type), type, x, y, z);
             entry.update(type, Math.min(1.0f, decayed + amount), currentTick);
             return entry;
         });
@@ -197,12 +197,14 @@ public class SparsePheromoneGrid {
         }
 
         grouped.forEach((key, typeMap) -> {
+            int[] pos = Morton3D.decode(key);
+            int bx = pos[0], by = pos[1], bz = pos[2];
             grid.compute(key, (k, entry) -> {
                 if (entry == null)
                     entry = new PheromoneEntry();
                 for (java.util.Map.Entry<Integer, Float> e : typeMap.entrySet()) {
                     int type = e.getKey();
-                    float decayed = computeDecay(entry.getConcentration(type), entry.getLastUpdatedTick(type), type);
+                    float decayed = computeDecay(entry.getConcentration(type), entry.getLastUpdatedTick(type), type, bx, by, bz);
                     entry.update(type, Math.min(1.0f, decayed + e.getValue()), currentTick);
                 }
                 return entry;
@@ -217,7 +219,7 @@ public class SparsePheromoneGrid {
         PheromoneEntry entry = grid.get(key);
         if (entry == null)
             return 0f;
-        return computeDecay(entry.getConcentration(type), entry.getLastUpdatedTick(type), type);
+        return computeDecay(entry.getConcentration(type), entry.getLastUpdatedTick(type), type, x, y, z);
     }
 
     public void clearAt(int x, int y, int z) {
@@ -244,7 +246,7 @@ public class SparsePheromoneGrid {
 
         float[] result = new float[PHEROMONE_TYPES];
         for (int t = 0; t < PHEROMONE_TYPES; t++) {
-            result[t] = computeDecay(entry.getConcentration(t), entry.getLastUpdatedTick(t), t);
+            result[t] = computeDecay(entry.getConcentration(t), entry.getLastUpdatedTick(t), t, x, y, z);
         }
         return result;
     }
@@ -294,7 +296,8 @@ public class SparsePheromoneGrid {
         currentTick++;
         if (currentTick % 100 == 0)
             prune();
-        syncToTerrarium();
+        if (currentTick % 10 == 0)
+            syncToTerrarium();
     }
 
     public void syncToTerrarium() {
