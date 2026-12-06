@@ -44,10 +44,10 @@ public class SimulationEntityUpdater {
                                   long currentTick,
                                   double accumulatedSimulationSeconds,
                                   Queue<SimulationEvent> eventQueue) {
-        foodIndex.clear();
         foodSources.removeIf(food -> {
             boolean depleted = food.isDepleted();
             if (depleted) {
+                foodIndex.remove(food);
                 String resName = (food.getType() != null) ? food.getType().name() : "Nourriture";
                 int xPos = (int) food.getX();
                 int yPos = (int) food.getY();
@@ -67,9 +67,16 @@ public class SimulationEntityUpdater {
             }
             return depleted;
         });
-        for (FoodSource food : foodSources) {
+        boolean needsIndexSync = foodIndex.size() != foodSources.size();
+        if (needsIndexSync) {
+            foodIndex.clear();
+        }
+        for (int i = 0, n = foodSources.size(); i < n; i++) {
+            FoodSource food = foodSources.get(i);
             food.tick();
-            foodIndex.insert(food, food.getX(), food.getY(), food.getZ());
+            if (needsIndexSync) {
+                foodIndex.insert(food, food.getX(), food.getY(), food.getZ());
+            }
         }
     }
 

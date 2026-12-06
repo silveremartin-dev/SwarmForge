@@ -23,7 +23,9 @@ public final class SparsePheromoneDiffusionKernel {
         final float curWindVy = grid.getWindVy();
         final float windSpeed = (float) Math.sqrt(curWindVx * curWindVx + curWindVy * curWindVy);
 
-        grid.getGrid().entrySet().parallelStream().forEach(e -> {
+        var activeEntries = grid.getGrid().entrySet();
+        if (activeEntries.isEmpty()) return;
+        java.util.function.Consumer<java.util.Map.Entry<Long, SparsePheromoneGrid.PheromoneEntry>> diffuseEntry = e -> {
             Long key = e.getKey();
             SparsePheromoneGrid.PheromoneEntry entry = e.getValue();
             int[] coords = Morton3D.decode(key);
@@ -83,18 +85,43 @@ public final class SparsePheromoneDiffusionKernel {
                     }
                 }
             }
-        });
+        };
+        if (activeEntries.size() > 2048) {
+            activeEntries.parallelStream().forEach(diffuseEntry);
+        } else {
+            for (var e : activeEntries) {
+                diffuseEntry.accept(e);
+            }
+        }
 
-        deltas.entrySet().parallelStream().forEach(e -> {
+        // Single batched compute per target voxel (merges all 8 channels under 1 lock instead of 8x deposit())
+        long tick = grid.getCurrentTick();
+        var backingGrid = grid.getGrid();
+        java.util.function.Consumer<java.util.Map.Entry<Long, float[]>> applyDelta = e -> {
             long key = e.getKey();
             float[] amounts = e.getValue();
             int[] pos = Morton3D.decode(key);
-            for (int t = 0; t < SparsePheromoneGrid.PHEROMONE_TYPES; t++) {
-                if (amounts[t] > 0) {
-                    grid.deposit(pos[0], pos[1], pos[2], t, amounts[t]);
+            int x = pos[0], y = pos[1], z = pos[2];
+            backingGrid.compute(key, (k, entry) -> {
+                if (entry == null) {
+                    entry = new SparsePheromoneGrid.PheromoneEntry();
                 }
+                for (int t = 0; t < SparsePheromoneGrid.PHEROMONE_TYPES; t++) {
+                    if (amounts[t] > 0f && grid.isPassable(x, y, z, t)) {
+                        float decayed = grid.computeDecayInternal(entry.getConcentration(t), entry.getLastUpdatedTick(t), t, x, y, z);
+                        entry.update(t, Math.min(1.0f, decayed + amounts[t]), tick);
+                    }
+                }
+                return entry;
+            });
+        };
+        if (deltas.size() > 2048) {
+            deltas.entrySet().parallelStream().forEach(applyDelta);
+        } else {
+            for (var e : deltas.entrySet()) {
+                applyDelta.accept(e);
             }
-        });
+        }
     }
 
     private static void accumulatePassable(ConcurrentHashMap<Long, float[]> deltas, int x, int y, int z, int type, float amount) {
