@@ -201,37 +201,13 @@ public class WorldSubterraneanGallery3DRenderer {
                         int iegy = (int) Math.max(0, Math.min(gridSize - 1, ePos[1]));
                         double zE = heightGrid[iegx][iegy] * 40.0;
                         double[] pExit = pane.project3DPoint(ePos[0], ePos[1], zE, cx, cy, scale, radAz, radEl);
-                        double dirtR = 7.0 * zSc;
-
-                        gc3D.setFill(Color.web("#9a3412", 0.80)); // Terracotta soil granule ring
-                        gc3D.fillOval(pExit[0] - dirtR, pExit[1] - dirtR * 0.5, dirtR * 2, dirtR * 1.0);
-                        gc3D.setFill(Color.web("#18181b")); // Entrance aperture
-                        gc3D.fillOval(pExit[0] - dirtR * 0.4, pExit[1] - dirtR * 0.25, dirtR * 0.8, dirtR * 0.5);
-
-                        if (isWinter) {
-                            gc3D.setFill(Color.web("#f1f5f9", 0.40));
-                            gc3D.fillOval(pExit[0] - dirtR * 1.1, pExit[1] - dirtR * 0.55, dirtR * 2.2, dirtR * 1.1);
-                            gc3D.setStroke(Color.web("#e0f2fe", 0.90));
-                            gc3D.setLineWidth(Math.max(1.2, 2.0 * zSc));
-                            gc3D.strokeOval(pExit[0] - dirtR * 1.1, pExit[1] - dirtR * 0.55, dirtR * 2.2, dirtR * 1.1);
-                        }
+                        drawEntranceAperture(gc3D, pExit, 7.0 * zSc, zSc, isWinter);
                     }
                 }
             } else {
                 double dirtR = 7.0 * zSc;
                 for (double[] pExit : new double[][]{pE1, pE2, pE3}) {
-                    gc3D.setFill(Color.web("#9a3412", 0.80));
-                    gc3D.fillOval(pExit[0] - dirtR, pExit[1] - dirtR * 0.5, dirtR * 2, dirtR * 1.0);
-                    gc3D.setFill(Color.web("#18181b"));
-                    gc3D.fillOval(pExit[0] - dirtR * 0.4, pExit[1] - dirtR * 0.25, dirtR * 0.8, dirtR * 0.5);
-
-                    if (isWinter) {
-                        gc3D.setFill(Color.web("#f1f5f9", 0.40));
-                        gc3D.fillOval(pExit[0] - dirtR * 1.1, pExit[1] - dirtR * 0.55, dirtR * 2.2, dirtR * 1.1);
-                        gc3D.setStroke(Color.web("#e0f2fe", 0.90));
-                        gc3D.setLineWidth(Math.max(1.2, 2.0 * zSc));
-                        gc3D.strokeOval(pExit[0] - dirtR * 1.1, pExit[1] - dirtR * 0.55, dirtR * 2.2, dirtR * 1.1);
-                    }
+                    drawEntranceAperture(gc3D, pExit, dirtR, zSc, isWinter);
                 }
             }
 
@@ -408,5 +384,19 @@ public class WorldSubterraneanGallery3DRenderer {
         gc3D.setFill(Color.web("#f8fafc")); gc3D.fillText(i18n.get("nest.chambers.entrance"), hx + 32, hy + 207);
         gc3D.setFill(Color.web("#4ade80")); gc3D.setFont(Font.font("System", 9));
         gc3D.fillText(i18n.get("nest.legend.matrix"), hx + 12, hy + 230);
+    }
+
+    private static void drawEntranceAperture(GraphicsContext gc3D, double[] pExit, double dirtR, double zSc, boolean isWinter) {
+        gc3D.setFill(Color.web("#9a3412", 0.80));
+        gc3D.fillOval(pExit[0] - dirtR, pExit[1] - dirtR * 0.5, dirtR * 2, dirtR * 1.0);
+        gc3D.setFill(Color.web("#18181b"));
+        gc3D.fillOval(pExit[0] - dirtR * 0.4, pExit[1] - dirtR * 0.25, dirtR * 0.8, dirtR * 0.5);
+        if (isWinter) {
+            gc3D.setFill(Color.web("#f1f5f9", 0.40));
+            gc3D.fillOval(pExit[0] - dirtR * 1.1, pExit[1] - dirtR * 0.55, dirtR * 2.2, dirtR * 1.1);
+            gc3D.setStroke(Color.web("#e0f2fe", 0.90));
+            gc3D.setLineWidth(Math.max(1.2, 2.0 * zSc));
+            gc3D.strokeOval(pExit[0] - dirtR * 1.1, pExit[1] - dirtR * 0.55, dirtR * 2.2, dirtR * 1.1);
+        }
     }
 }

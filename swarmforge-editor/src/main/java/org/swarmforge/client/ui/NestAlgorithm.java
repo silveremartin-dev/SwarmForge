@@ -349,19 +349,6 @@ public final class NestAlgorithm {
 
     private static void edge(NestGeneratorPane.GeneratedNest nest,
             NestGeneratorPane.NestNode from, NestGeneratorPane.NestNode to, Random rnd) {
-        List<double[]> pts = new ArrayList<>();
-        pts.add(new double[]{from.x, from.y, from.z});
-        int seg = 5;
-        double dx = (to.x - from.x) / seg, dy = (to.y - from.y) / seg, dz = (to.z - from.z) / seg;
-        double px = -dy, py = dx, len = Math.hypot(px, py);
-        if (len > 0.001) { px /= len; py /= len; }
-        for (int i = 1; i < seg; i++) {
-            double f = Math.sin((i / (double) seg) * Math.PI);
-            double off = (rnd.nextDouble() - 0.5) * 0.08 * f;
-            pts.add(new double[]{from.x + dx * i + px * off, from.y + dy * i + py * off,
-                from.z + dz * i + (rnd.nextDouble() - 0.5) * 0.04 * f});
-        }
-        pts.add(new double[]{to.x, to.y, to.z});
-        nest.edges.add(new NestGeneratorPane.NestEdge(from, to, pts));
+        NestSpecializedAlgorithms.edge(nest, from, to, rnd);
     }
 }
