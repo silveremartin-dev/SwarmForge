@@ -20,6 +20,42 @@ import java.util.Map;
 public class ColonyCensusTracker implements Serializable {
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Zero-allocation SoA census counting living individuals of a given caste via {@link org.swarmforge.core.engine.CompactDodEntityBuffer.EntityCursor}.
+     * Avoids heap {@link Individual} pointer chasing for L1-cache-linear throughput.
+     */
+    public static int countByCasteSoA(org.swarmforge.core.engine.CompactDodEntityBuffer dodBuffer, Individual.Caste caste) {
+        if (dodBuffer == null || caste == null) return 0;
+        byte targetOrd = (byte) caste.ordinal();
+        int n = dodBuffer.getCount();
+        org.swarmforge.core.engine.CompactDodEntityBuffer.EntityCursor cursor = dodBuffer.createReadCursor();
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            cursor.bind(i);
+            if (cursor.isAlive() && cursor.getCasteOrdinal() == targetOrd) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Zero-allocation SoA check for whether a colony has at least one living queen.
+     */
+    public static boolean hasLivingQueenSoA(org.swarmforge.core.engine.CompactDodEntityBuffer dodBuffer) {
+        if (dodBuffer == null) return false;
+        byte queenOrd = (byte) Individual.Caste.QUEEN.ordinal();
+        int n = dodBuffer.getCount();
+        org.swarmforge.core.engine.CompactDodEntityBuffer.EntityCursor cursor = dodBuffer.createReadCursor();
+        for (int i = 0; i < n; i++) {
+            cursor.bind(i);
+            if (cursor.isAlive() && cursor.getCasteOrdinal() == queenOrd) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static int countByCaste(List<Individual> individuals, Individual.Caste caste) {
         if (individuals == null || caste == null) return 0;
         int count = 0;

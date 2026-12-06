@@ -33,9 +33,13 @@ public class PheromoneClimateSystem implements SimulationSubsystem {
 
         if (grid == null || weather == null) return;
 
-        float temp = weather.getTemperature(); // °C
+        TickFrameCache frame = simulation.getTickFrameCache();
+        frame.refreshForTick(simulation.getTickCount(), weather,
+                simulation.getSoilHydricCoupling(), simulation.getDayNightCycle());
+
+        float temp = frame.getAmbientTemperatureC(); // °C (deduplicated via TickFrameCache)
         float humidity = weather.getHumidity(); // %
-        float windMs = weather.getWindSpeedMs(); // m/s (SI Standard: 1 m/s = 3.6 km/h)
+        float windMs = frame.getWindSpeedMs(); // m/s (deduplicated via TickFrameCache)
 
         // Evaporation rate multiplier calculation (SI Compliant):
         // Hot dry air + high wind = high volatility (rapid decay)
@@ -43,7 +47,7 @@ public class PheromoneClimateSystem implements SimulationSubsystem {
         float tempFactor = (float) Math.max(0.5, 1.0 + (temp - 20.0) / 20.0);
         float humFactor = (float) Math.max(0.4, 1.2 - humidity / 100.0);
         float windFactor = (float) Math.max(1.0, 1.0 + windMs / 4.167f); // 4.167 m/s ≈ 15.0 km/h
-        float rainFactor = weather.isRaining() ? (1.0f + weather.getRainfall() / 15.0f) : 1.0f; // Rain runoff wash-off
+        float rainFactor = frame.isRaining() ? (1.0f + frame.getRainfallMm() / 15.0f) : 1.0f; // Rain runoff wash-off
         float decayMultiplier = tempFactor * humFactor * windFactor * rainFactor;
         decayMultiplier = Math.max(0.1f, Math.min(20.0f, decayMultiplier));
 
@@ -57,6 +61,6 @@ public class PheromoneClimateSystem implements SimulationSubsystem {
         grid.setWindVector(windVx, windVy);
 
         // Apply surface rain intensity (mm/h) for differentiated wash-off
-        grid.setSurfaceRainIntensity(weather.isRaining() ? weather.getRainfall() : 0.0f);
+        grid.setSurfaceRainIntensity(frame.isRaining() ? frame.getRainfallMm() : 0.0f);
     }
 }
