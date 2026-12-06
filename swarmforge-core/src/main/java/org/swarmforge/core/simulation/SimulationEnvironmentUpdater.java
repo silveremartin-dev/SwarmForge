@@ -78,6 +78,9 @@ public class SimulationEnvironmentUpdater {
             });
         }
 
+        TickFrameCache frame = simulation.getTickFrameCache();
+        frame.refreshForTick(currentTick, simulation.getWeather(), simulation.getSoilHydricCoupling(), simulation.getDayNightCycle());
+
         if (currentTick % 10 == 0 && simulation.getWaterGrid() != null) {
             List<Colony> colonies = simulation.getColonies();
             List<TunnelNetwork> tunnels = new java.util.ArrayList<>(colonies.size());
@@ -85,9 +88,8 @@ public class SimulationEnvironmentUpdater {
                 tunnels.add(colonies.get(i).getTunnelNetwork());
             }
 
-            WeatherSystem weather = simulation.getWeather();
-            if (weather != null && weather.isRaining()) {
-                float rainAmount = Math.max(0.1f, weather.getRainfall()) * 0.001f * simulationStepSeconds * 10.0f;
+            if (frame.isRaining()) {
+                float rainAmount = Math.max(0.1f, frame.getRainfallMm()) * 0.001f * simulationStepSeconds * 10.0f;
                 simulation.getWaterGrid().addRain(rainAmount);
             }
             simulation.getWaterGrid().tick(tunnels, simulationStepSeconds * 10.0f);
@@ -96,21 +98,17 @@ public class SimulationEnvironmentUpdater {
         SoilHydricCoupling soilHydricCoupling = simulation.getSoilHydricCoupling();
         WeatherSystem weather = simulation.getWeather();
         if (soilHydricCoupling != null && weather != null) {
-            float sTemp = weather.getTemperature();
-            float rain = weather.getRainfall();
-            float snow = weather.getSnowfall();
-            float wind = weather.getWindSpeed();
-            soilHydricCoupling.tick(rain, snow, sTemp, wind, simulationStepSeconds / 3600.0f);
+            soilHydricCoupling.tick(frame.getRainfallMm(), frame.getSnowfallMm(),
+                    frame.getAmbientTemperatureC(), frame.getWindSpeedKmh(), simulationStepSeconds / 3600.0f);
         }
 
         WaterTable waterTable = simulation.getWaterTable();
         if (waterTable != null && weather != null) {
-            float evap = (weather.isRaining() ? 0.0f : 0.2f);
+            float evap = (frame.isRaining() ? 0.0f : 0.2f);
             if (simulation.getVegetationSystem() != null) {
-                float solarIrr = (simulation.getDayNightCycle() != null) ? simulation.getDayNightCycle().getLightLevel() : 0.8f;
-                evap += simulation.getVegetationSystem().calculateRootEvapotranspiration(solarIrr);
+                evap += simulation.getVegetationSystem().calculateRootEvapotranspiration(frame.getSolarLightLevel());
             }
-            waterTable.tick(weather.getRainfall(), evap);
+            waterTable.tick(frame.getRainfallMm(), evap);
         }
 
         boolean pheromonesProcessed = false;

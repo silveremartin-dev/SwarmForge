@@ -46,7 +46,6 @@ public class Colony implements Serializable {
     private transient final org.swarmforge.core.simulation.FungusGarden fungusGarden;
     private transient final org.swarmforge.core.structure.Nest nest;
     private transient final org.swarmforge.core.diplomacy.DiplomacyManager diplomacyManager;
-    private transient final org.swarmforge.core.structure.physics.NestVoxelGrid nestVoxelGrid;
     private transient final org.swarmforge.core.epidemiology.SocialImmunityManager socialImmunityManager;
     private transient final org.swarmforge.core.structure.physics.PassiveVentilationEngine ventilationEngine;
     private transient final org.swarmforge.core.structure.physics.StructuralStabilityAnalyzer stabilityAnalyzer;
@@ -85,15 +84,17 @@ public class Colony implements Serializable {
         this.nestY = y;
         this.nestZ = z;
         this.tunnelNetwork = new org.swarmforge.core.simulation.TunnelNetwork(this);
-        this.nest = new org.swarmforge.core.structure.Nest();
+        this.nest = new org.swarmforge.core.structure.Nest(
+                new org.swarmforge.core.structure.physics.NestVoxelGrid(16, 16, 16, getResolvedNestType()),
+                x, y, z);
         this.diplomacyManager = new org.swarmforge.core.diplomacy.DiplomacyManager(this.id);
-        this.nestVoxelGrid = new org.swarmforge.core.structure.physics.NestVoxelGrid(16, 16, 16, getResolvedNestType());
         this.socialImmunityManager = new org.swarmforge.core.epidemiology.SocialImmunityManager(nestX + 10.0f, nestY + 10.0f, 0.0f);
         this.ventilationEngine = new org.swarmforge.core.structure.physics.PassiveVentilationEngine();
         this.stabilityAnalyzer = new org.swarmforge.core.structure.physics.StructuralStabilityAnalyzer();
 
-        // Synchronize Nest view directly from canonical TunnelNetwork (single source of truth)
+        // Synchronize unified Nest (topology + 3D physics voxel grid) from canonical TunnelNetwork
         this.tunnelNetwork.syncToNest(this.nest);
+        this.nest.syncVoxelGeometry(this.tunnelNetwork);
 
         // Initialize Fungus Garden if this is a leafcutter species
         if ((species != null && species.canFarmFungus()) || (speciesName != null && (speciesName.toLowerCase().contains("atta") || speciesName.toLowerCase().contains("acromyrmex")))) {
@@ -379,6 +380,9 @@ public class Colony implements Serializable {
         this.nestX = x;
         this.nestY = y;
         this.nestZ = z;
+        if (this.nest != null) {
+            this.nest.setOrigin(x, y, z);
+        }
     }
 
     private float metabolicRate = 1.0f;
@@ -417,6 +421,9 @@ public class Colony implements Serializable {
 
         if (tunnelNetwork != null && (age % 300 == 0)) {
             tunnelNetwork.checkAndExpandOntogeny(this);
+            if (nest != null) {
+                nest.syncVoxelGeometry(tunnelNetwork);
+            }
         }
 
         if (hasQueen() && getProteinStored() >= 5.0f && (age % 600 == 0)) {
@@ -445,7 +452,7 @@ public class Colony implements Serializable {
     public int getEnslavedPupaeCount() { return enslavedPupaeCount; }
 
     public org.swarmforge.core.structure.physics.NestVoxelGrid getNestVoxelGrid() {
-        return nestVoxelGrid;
+        return nest != null ? nest.getVoxelGrid() : null;
     }
 
     public org.swarmforge.core.epidemiology.SocialImmunityManager getSocialImmunityManager() {
@@ -467,7 +474,7 @@ public class Colony implements Serializable {
     public void tickPhysicalEngines(float ambientTemp, float ambientCo2, float windSpeed,
                                    float waterSaturation, float deltaSeconds, Random rng) {
         ColonyPhysicalEngineRunner.tickPhysicalEngines(
-                nestVoxelGrid,
+                getNestVoxelGrid(),
                 ventilationEngine,
                 stabilityAnalyzer,
                 socialImmunityManager,

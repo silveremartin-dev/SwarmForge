@@ -34,6 +34,10 @@ public final class SimulationTickExecutor {
             SimulationEntityUpdater entityUpdater,
             SimulationTimeMachine timeMachine
     ) {
+        // Compute shared environmental scalars once per tick (single-pass deduplication across all subsystems)
+        TickFrameCache frame = sim.getTickFrameCache();
+        frame.refreshForTick(currentTick, sim.getWeather(), sim.getSoilHydricCoupling(), sim.getDayNightCycle());
+
         // Pre-populate spatial index for individuals before brain decision processing
         sim.getSpatialIndex().clear();
         for (Colony colony : sim.getColonies()) {
@@ -87,10 +91,10 @@ public final class SimulationTickExecutor {
             colony.tick(); // Update internal state (Fungus Gardens, Consumption)
             colony.syncDodBuffer();
             colony.tickPhysicalEngines(
-                    sim.getWeather() != null ? sim.getWeather().getTemperature() : 20.0f,
-                    org.swarmforge.core.domain.TerrariumCell.DEFAULT_CO2,
-                    sim.getWeather() != null ? sim.getWeather().getWindSpeedMs() : 1.0f,
-                    sim.getSoilHydricCoupling() != null ? (sim.getSoilHydricCoupling().getMoistureAtDepth(0) / 100.0f) : 0.2f,
+                    frame.getAmbientTemperatureC(),
+                    frame.getAmbientCo2Ppm(),
+                    frame.getWindSpeedMs(),
+                    frame.getSurfaceMoistureRatio(),
                     simulationStepSeconds,
                     sim.getRandom()
             );

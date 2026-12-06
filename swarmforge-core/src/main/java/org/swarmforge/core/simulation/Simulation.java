@@ -114,7 +114,12 @@ public class Simulation {
     private final java.util.Map<org.swarmforge.core.domain.Colony, org.swarmforge.core.structure.ConstructionManager> constructionManagers = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.List<org.swarmforge.core.simulation.disasters.DisasterEvent> activeDisasters = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final FlowFieldCacheManager flowFieldCache = new FlowFieldCacheManager();
+    private final TickFrameCache tickFrameCache = new TickFrameCache();
     private final org.swarmforge.core.event.EventBus eventBus = org.swarmforge.core.event.EventBus.getInstance();
+
+    public TickFrameCache getTickFrameCache() {
+        return tickFrameCache;
+    }
 
     public org.swarmforge.core.event.EventBus getEventBus() {
         return eventBus;
