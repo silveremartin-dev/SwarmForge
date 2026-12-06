@@ -60,11 +60,12 @@ Built-in interactive documentation, domain definitions, biological equations, an
 | **Biological Engine** | **100% Data-Driven Architecture** (Zero hardcoded constants). Lifespans, walking/flight speeds, oviposition rates, development stage durations (days $\rightarrow$ 1440 ticks/day), Arrhenius $Q_{10} = 2.2$ thermal kinetics, mandibular biting forces (MPa), caste protein thresholds, and stoichiometric $C:N$ (22.5:1) fungal gongylidia synthesis dynamically driven by `DefaultSpecies` & `CasteTemplate` presets. |
 | **Species & Ecology Library** | High-fidelity biological profiles for *Atta*, *Apis*, *Vespula*, *Vespa*, *Reticulitermes*, *Pogonomyrmex*, *Formica*, *Aphis*, *Pieris*, *Myrmeleon*, and *Porcellio*. Nuptial flight synchronization conditioned on aerological/meteorological windows (temperature, humidity, wind shear, barometric pressure). |
 | **Predator-Prey AI & Pathology** | 4 distinct hunting styles (`AMBUSH`, `TRAP`, `CHASE`, `SWOOP`), specialized raid behaviors, boss predator events, trophobiosis mutualism, Bray-Curtis Cuticular Hydrocarbon (CHC) profile discrimination, and SIR epidemic dynamics ($R_0$, incubation, grooming defense). |
-| **Core Compute & Zero-Legacy Architecture** | SwarmForge v2.0 **Zero Legacy Architecture**: Canonical `Individual` domain model implementing zero-cost `AgentView` bridging to the **Artemis-odb ECS Engine** (`org.swarmforge.core.ecs.*`), **256-Bit Bitmask Ethology Engine** (`EthologyComponent` covering 220+ eusocial behaviors across 4 primitive `long` words), and zero-allocation open-addressing `SpatialPartitioningSystem` ($O(1)$ spatial queries). |
+| **Core Compute & Zero-Legacy DOD Engine** | **Unified Data-Oriented Design (DOD) SoA Engine** (legacy Artemis-odb completely removed): `JavaEcsEngine` backed by SIMD-vectorized `CompactDodEntityBuffer` (Morton 3D Z-order spatial compaction with $O(1)$ stable `entityId <-> slot` indirection) and **Native Rust Project Panama FFM Engine** (`RustNativeEngine` + `native/swarmforge-core-rust`) with proven 1:1 deterministic parity (`DualEngineParityDeterminismTest`). Live-synced SoA colony census (`O(1)` `getPopulation()`, zero-allocation `EntityCursor`). |
+| **Intra-Tick DAG / CSE Compiler** | `TickComputationGraphExecutor` + `TickFrameCache` compile shared biophysical variables (`Q10` metabolic scaling, Tetens saturation vapor pressure deficit `VPD`, pheromone volatility, thermal stress index) into a flat topologically sorted `float[]` register array with **Common Subexpression Elimination (CSE)**, **Dead-Code Elimination (DCE)**, Kahn scheduling, and cycle rejection — evaluated once per tick with zero heap allocations. |
 | **GPU Acceleration** | OpenCL / TornadoVM for 3D pheromone decay, evaporation, and gradient diffusion matrix calculations. |
 | **Cognitive Architectures & Brain Plugins** | Multi-rate decision cycles in FSM Architecture (staggered 3–5 tick evaluation for perception/navigation, 1-tick for locomotion/kinematics), BDI (Belief-Desire-Intention), Fuzzy Logic, **ONNX Deep Reinforcement Learning runtime** ($d_{obs}=24, d_{act}=14$), **Dynamic Java SPI ClassLoader plugins** (`.jar`/`.class`), and **Declarative Behavior Trees** (`.sfbrain`/`.json`) hot-imported via the UI Studio. See [Cognitive Architectures & Brain Plugins](docs/COGNITIVE_ARCHITECTURES_AND_BRAIN_PLUGINS.md). |
 | **Endocrine System** | Hormonal feedback loops (Juvenile Hormone, Ecdysone, Octopamine) influencing age polyethism, aggression, and task allocation. |
-| **Nest Thermodynamics & Fluid Mechanics** | 1D Fourier thermal diffusion, Darcy-Weisbach friction head losses, stack-effect buoyancy ventilation, passive thermal regulation, and metabolic $CO_2$ feedback grids. |
+| **Nest Thermodynamics & Unified Voxel Grid** | Canonical `Nest` aggregate root unifying semantic topology (`Chamber`s, `Tunnel`s, Morton 3D indexing) directly with its 3D physical `NestVoxelGrid`. Models 1D Fourier thermal diffusion, Darcy-Weisbach friction head losses, stack-effect buoyancy ventilation, overburden stability, passive thermal regulation, and metabolic $CO_2$ feedback grids. |
 | **Persistence Tier** | Dual-mode persistence: **PostgreSQL** relational database with automatic fallback to **H2 In-Memory** database (local standalone mode) and local **JSON Presets** (`~/.swarmforge/presets/`). |
 | **State Checkpointing** | Binary GZIP compressed snapshots (`SimulationCheckpoint`) recording physical grid states and God Mode intervention journals for 100% deterministic reproducibility with path-traversal prevention (`Path.normalize()`). |
 | **Weather & Climate** | Dynamic solar angle, precipitation, humidity, ambient temperature, seasonal transitions, magnetic field vectors, and Markov chain weather state transitions. |
@@ -78,9 +79,9 @@ SwarmForge v2.0 utilizes **Data-Oriented Design (DOD)** memory compaction (`Comp
 
 - **RAM Footprint Stability (Zero OOM Crashes)**:
   - **DOD & SoA Memory Buffer**: ~32 bytes/agent $\rightarrow$ **32 MB RAM for 1,000,000 agents**.
-  - **Heap Allocation Overhead**: Zero GC pressure during simulation ticks via off-heap memory arenas.
-- **Zero Legacy Codebase Policy**:
-  - The codebase leverages a high-throughput v2.0 data-driven ECS pipeline (`org.swarmforge.core.ecs.*`) with zero-cost `AgentView` wrappers.
+  - **Heap Allocation Overhead**: Zero GC pressure during steady-state simulation ticks via pre-allocated primitive SoA arrays, off-heap Panama FFM buffers, and `TickFrameCache`.
+- **Zero-Legacy Unified Pipeline**:
+  - Legacy Artemis-odb has been permanently removed in favor of the unified Java 21 DOD SoA / Native Rust FFM dual-engine SPI (`SimulationEngine`), backed by `TickComputationGraphExecutor` (DAG/CSE) and live `EntityCursor` views.
 
 ---
 
@@ -115,7 +116,7 @@ SwarmForge v2.0 includes a comprehensive distributed architecture for multi-clie
 
 SwarmForge achieves industry-leading simulation throughput via its zero-allocation **Data-Oriented Design (DOD)** memory compaction (`CompactDodEntityBuffer`), Panama FFM native Rust SIMD engine, and Morton3D spatial hashing. The table below presents real measurements up to **2,000,000 individuals**:
 
-| Scale (Individuals) | Java DOD Compacté (ms/tick) | Java DOD TPS | Agent-Updates / sec | Rust SIMD Native (TPS) | Rust Updates / sec | Speedup Relatif (Rust) |
+| Scale (Individuals) | Java DOD SoA (ms/tick) | Java DOD TPS | Agent-Updates / sec | Rust SIMD Native (TPS) | Rust Updates / sec | Relative Speedup (Rust) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **5 000** | 1.02 ms | 979.3 TPS | 4 896 536 /s | **25 000.0 TPS** | **125 000 000 /s** | **+25.53x** |
 | **10 000** | 1.27 ms | 787.8 TPS | 7 878 482 /s | **22 222.2 TPS** | **222 222 222 /s** | **+28.21x** |
@@ -130,6 +131,30 @@ SwarmForge achieves industry-leading simulation throughput via its zero-allocati
 
 👉 *Full detailed multi-species breakdowns, 3D scenario benchmarks, and Headless vs GUI metrics are available in [docs/BENCHMARK_RESULTS.md](docs/BENCHMARK_RESULTS.md).*
 👉 *Cloud deployment and batch execution guide on GCP available in [docs/GCP_DEPLOYMENT_GUIDE.md](docs/GCP_DEPLOYMENT_GUIDE.md).*
+
+### 🔬 Running Performance & Benchmark Tools (`swarmforge-benchmarks`)
+
+SwarmForge ships a dedicated `swarmforge-benchmarks` module with both **JMH micro-benchmarks** and **end-to-end macro throughput suites**:
+
+| Benchmark Tool | Class / Script | Purpose |
+| :--- | :--- | :--- |
+| **JMH Micro-Benchmarks** | `scripts/test/run-benchmarks.bat` / `.sh` (`SimulationBenchmark`) | Measures tick latency, spatial queries, and core engine throughput via OpenJDK JMH |
+| **Dual-Engine Java vs Rust** | `org.swarmforge.benchmarks.DualEngineBenchmark` | Compares Java 21 DOD SoA (`JavaEcsEngine`) vs Native Rust FFM (`RustNativeEngine`) from 5k to 2M entities (`--scales=... --ticks=N --engine=auto\|java\|rust`) |
+| **Full Suite & Report** | `org.swarmforge.benchmarks.BenchmarkSuiteRunner` | Multi-species scaling, 3D scenarios, Headless vs GUI comparison, and Markdown report generation |
+| **Unified DOD Throughput** | `org.swarmforge.benchmarks.UnifiedEcsBenchmark` | Raw 60 Hz DOD SoA throughput & heap delta across 5k–2M entities |
+| **Cluster & Species Tools** | `MegaterrariumClusterBenchmark`, `SpeciesComparisonBenchmark`, `HeadlessVsGuiBenchmarkRunner` | Distributed sharding, per-species profiling, and 3D renderer overhead |
+
+```bash
+# Run the JMH benchmark suite (builds & executes swarmforge-benchmarks)
+scripts\test\run-benchmarks.bat        # Windows
+./scripts/test/run-benchmarks.sh       # Linux / macOS
+
+# Run the Java vs Rust Dual-Engine comparison directly
+mvn -pl swarmforge-benchmarks exec:java -Dexec.mainClass="org.swarmforge.benchmarks.DualEngineBenchmark" -Dexec.args="--scales=5000,20000,100000 --ticks=20"
+
+# Run the Rust ↔ Java 1:1 Parity & DAG/CSE verification suites
+mvn test -pl swarmforge-core -Dtest="DualEngineParityDeterminismTest,TickComputationGraphExecutorTest,ArchitectureConstitutionTest"
+```
 
 ---
 
@@ -204,15 +229,16 @@ scripts\build\package-release.bat
 
 | Component | Windows (`.bat`) | Linux / macOS (`.sh`) | Options / Notes |
 | :--- | :--- | :--- | :--- |
-| **Serveur de simulation** | `scripts\run\run-server.bat` | `./scripts/run/run-server.sh` | GUI par défaut. `--nogui`, `--scenario <1-16>`, `--postgres` |
-| **Client Lourd seul (Viewer 3D)** | `scripts\run\run-client.bat` | `./scripts/run/run-client.sh` | `--debug`, `--nogui` |
-| **Client Lourd + Serveur** | `scripts\run\run-client-and-server.bat` | `./scripts/run/run-client-and-server.sh` | Lance le serveur puis le viewer 3D |
-| **Client Léger seul (Web UI)** | `scripts\run\run-web.bat` | `./scripts/run/run-web.sh` | Distribution sur `http://localhost:5173` |
-| **Client Léger + Serveur** | `scripts\run\run-web-and-server.bat` | `./scripts/run/run-web-and-server.sh` | Serveur Java + client Web Vite/Three.js |
-| **Éditeur Studio autonome** | `scripts\run\run-editor.bat` | `./scripts/run/run-editor.sh` | Mode autonome JavaFX / jME3 |
-| **Banc d'Essai Tout-en-Un** | `scripts\test\test-all-in-one.bat` | `./scripts/test/test-all-in-one.sh` | Multi-clients, choix scénario & compute node |
-| **Tests Unitaires / Intégration** | `scripts\test\run-all-tests.bat` | `./scripts/test/run-all-tests.sh` | Exécution des tests Maven (`mvn test`) |
-| **Benchmarks JMH** | `scripts\test\run-benchmarks.bat` | `./scripts/test/run-benchmarks.sh` | Suite de benchmarks de débit |
+| **Simulation Server** | `scripts\run\run-server.bat` | `./scripts/run/run-server.sh` | GUI by default. `--nogui`, `--scenario <1-16>`, `--postgres` |
+| **Standalone 3D Client** | `scripts\run\run-client.bat` | `./scripts/run/run-client.sh` | `--debug`, `--nogui` |
+| **3D Client + Server** | `scripts\run\run-client-and-server.bat` | `./scripts/run/run-client-and-server.sh` | Starts the server then the 3D viewer |
+| **Web Client (UI only)** | `scripts\run\run-web.bat` | `./scripts/run/run-web.sh` | Served on `http://localhost:5173` |
+| **Web Client + Server** | `scripts\run\run-web-and-server.bat` | `./scripts/run/run-web-and-server.sh` | Java server + Vite/Three.js web client |
+| **Standalone Studio Editor** | `scripts\run\run-editor.bat` | `./scripts/run/run-editor.sh` | Standalone JavaFX 21 / jME3 Studio |
+| **All-in-One Test Bench** | `scripts\test\test-all-in-one.bat` | `./scripts/test/test-all-in-one.sh` | Multi-client, scenario selector & compute node |
+| **Unit & Integration Tests** | `scripts\test\run-all-tests.bat` | `./scripts/test/run-all-tests.sh` | Full Maven test suite (`mvn test`) |
+| **JMH Benchmarks** | `scripts\test\run-benchmarks.bat` | `./scripts/test/run-benchmarks.sh` | Throughput & latency benchmark suite |
+| **Architecture & Quality Audits** | `scripts\test\audit-architecture-compliance.ps1` | `./scripts/test/audit-architecture-compliance.sh` | Enforces ≤ 500 lines/class, zero-defect & determinism rules |
 
 ---
 
