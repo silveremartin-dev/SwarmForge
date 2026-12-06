@@ -174,31 +174,24 @@ public final class WorldEditorWeatherOverlayHelper {
         String dayNightStr = isDay ? dayStr : nightStr;
 
         org.swarmforge.core.world.WeatherMarkovChain.WeatherState state = w.getWeatherState();
-        String weatherLabel = switch (state) {
-            case SUNNY -> "☀️ Ensoleillé, ciel dégagé";
-            case PARTLY_CLOUDY -> "⛅ Passages nuageux";
-            case OVERCAST -> "☁️ Temps couvert";
-            case LIGHT_RAIN -> "🌧️ Pluie fine continue";
-            case HEAVY_RAIN -> "🌧️ Fortes précipitations";
-            case THUNDERSTORM -> "⛈️ Orageux avec éclairs";
-            case SANDSTORM -> "🏜️ Tempête de sable";
-            case HAIL -> "🌨️ Averses de grêle";
-            case BLIZZARD -> "❄️ Blizzard et vents violents";
-            case TEMPEST -> "🌪️ Tempête et bourrasques";
-            case HEATWAVE -> "🔥 Vague de chaleur";
-            case DROUGHT -> "🌵 Sécheresse";
-            case SNOW -> "❄️ Chutes de neige";
-            case FOG -> "🌫️ Brouillard matinal dense";
-            default -> state.label != null ? state.label : "🌤️ " + state.name();
-        };
+        String weatherLabel = formatWeatherStateLabel(state);
 
         pane.lblWeatherStatus.setText(String.format("%s • %s", weatherLabel, dayNightStr));
 
-        double latRad = Math.toRadians(lat);
         int dayOfYear = w.getDayOfYear() > 0 ? w.getDayOfYear() : 80;
+        int[] photo = computePhotoperiodParts(lat, dayOfYear);
+        pane.lblWeatherPhotoperiod.setText(String.format(Locale.US, "🌅 %02dh%02d • 🌇 %02dh%02d (%dh%02dm)",
+            photo[0], photo[1], photo[2], photo[3], photo[4], photo[5]));
+    }
+
+    /**
+     * Computes sunrise, sunset, and day length [sunriseH, sunriseM, sunsetH, sunsetM, dayH, dayM].
+     */
+    public static int[] computePhotoperiodParts(double latDeg, int dayOfYear) {
+        double latRad = Math.toRadians(latDeg);
         double declinationRad = Math.toRadians(23.45 * Math.sin(Math.toRadians(360.0 / 365.0 * (dayOfYear - 81))));
         double tanProduct = -Math.tan(latRad) * Math.tan(declinationRad);
-        double dayHours = 12.0;
+        double dayHours;
         if (tanProduct < 1.0 && tanProduct > -1.0) {
             dayHours = Math.toDegrees(Math.acos(tanProduct)) / 15.0 * 2.0;
         } else if (tanProduct <= -1.0) {
@@ -206,7 +199,6 @@ public final class WorldEditorWeatherOverlayHelper {
         } else {
             dayHours = 0.0;
         }
-
         int dayH = (int) dayHours;
         int dayM = (int) Math.round((dayHours - dayH) * 60);
         double halfDay = dayHours / 2.0;
@@ -214,8 +206,28 @@ public final class WorldEditorWeatherOverlayHelper {
         int sunriseM = Math.max(0, (int) Math.round(((12.0 - halfDay) - sunriseH) * 60));
         int sunsetH = Math.min(23, (int) (12.0 + halfDay));
         int sunsetM = Math.max(0, (int) Math.round(((12.0 + halfDay) - sunsetH) * 60));
+        return new int[]{sunriseH, sunriseM, sunsetH, sunsetM, dayH, dayM};
+    }
 
-        pane.lblWeatherPhotoperiod.setText(String.format(Locale.US, "🌅 Lever: %02dh%02d • 🌇 Coucher: %02dh%02d (Durée: %dh%02dm)",
-            sunriseH, sunriseM, sunsetH, sunsetM, dayH, dayM));
+    /**
+     * Maps a Markov weather state to its compact visual indicator label.
+     */
+    public static String formatWeatherStateLabel(org.swarmforge.core.world.WeatherMarkovChain.WeatherState state) {
+        if (state == null) return "🌤️";
+        return switch (state) {
+            case SUNNY -> "☀️ " + state.label;
+            case PARTLY_CLOUDY -> "⛅ " + state.label;
+            case OVERCAST -> "☁️ " + state.label;
+            case LIGHT_RAIN, HEAVY_RAIN -> "🌧️ " + state.label;
+            case THUNDERSTORM -> "⛈️ " + state.label;
+            case SANDSTORM -> "🏜️ " + state.label;
+            case HAIL -> "🌨️ " + state.label;
+            case BLIZZARD, SNOW -> "❄️ " + state.label;
+            case TEMPEST -> "🌪️ " + state.label;
+            case HEATWAVE -> "🔥 " + state.label;
+            case DROUGHT -> "🌵 " + state.label;
+            case FOG -> "🌫️ " + state.label;
+            default -> state.label != null ? state.label : "🌤️ " + state.name();
+        };
     }
 }

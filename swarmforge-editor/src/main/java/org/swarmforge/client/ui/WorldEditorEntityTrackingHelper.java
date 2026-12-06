@@ -29,6 +29,28 @@ public final class WorldEditorEntityTrackingHelper {
 
     private WorldEditorEntityTrackingHelper() {}
 
+    public static void setFollowedIndividual(WorldEditorPane pane, Individual individual) {
+        pane.followedAnt = individual;
+        pane.antTrailHistory.clear();
+        if (pane.gameView != null && pane.gameView.getGameApp() != null) {
+            pane.gameView.getGameApp().followIndividual(individual != null && individual.getId() != null ? individual.getId().toString() : null);
+        }
+        if (pane.trackedAntPane != null) pane.trackedAntPane.updateAnt(individual, individual != null);
+        if (pane.onIndividualSelectedListener != null && individual != null) pane.onIndividualSelectedListener.accept(individual);
+        pane.repaintAllViews();
+    }
+
+    public static void resetIndividualTracking(WorldEditorPane pane) {
+        if (!javafx.application.Platform.isFxApplicationThread()) {
+            javafx.application.Platform.runLater(pane::resetIndividualTracking);
+            return;
+        }
+        pane.followedAnt = null;
+        pane.antTrailHistory.clear();
+        if (pane.trackedAntPane != null) pane.trackedAntPane.updateAnt(null, false);
+        pane.repaintAllViews();
+    }
+
     static void selectChamberById(WorldEditorPane pane, String chamberId) {
         if (chamberId == null || pane.activeSimulation == null) return;
         for (Colony colony : pane.activeSimulation.getColonies()) {

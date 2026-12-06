@@ -153,18 +153,16 @@ Pour surmonter les goulots d'étranglement du Garbage Collector JVM lors des sim
 
 ### 📊 Résultats Empiriques Multi-Paliers (5 000 à 2 000 000 Individus)
 
-| Scale (Individus) | Java DOD (ms/tick) | Java DOD TPS | Mises à jour / sec (Java DOD) | Rust SIMD (ms/tick) | Rust SIMD TPS | Mises à jour / sec (Rust SIMD) | Speedup Relatif (Rust vs Java DOD) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **5 000** | 0.92 ms | 1 084.4 TPS | 5 421 876 u/s | **0.04 ms** | **25 000.0 TPS** | **125 000 000 u/s** | **+23.05x** |
-| **10 000** | 0.50 ms | 2 017.8 TPS | 20 177 969 u/s | **0.05 ms** | **22 222.2 TPS** | **222 222 222 u/s** | **+11.01x** |
-| **20 000** | 0.53 ms | 1 900.5 TPS | 38 009 806 u/s | **0.09 ms** | **11 111.1 TPS** | **222 222 222 u/s** | **+5.85x** |
-| **50 000** | 0.66 ms | 1 512.7 TPS | 75 636 099 u/s | **0.23 ms** | **4 444.4 TPS** | **222 222 222 u/s** | **+2.94x** |
-| **100 000** | 2.62 ms | 381.2 TPS | 38 117 503 u/s | **0.45 ms** | **2 222.2 TPS** | **222 222 222 u/s** | **+5.83x** |
-| **200 000** | 3.17 ms | 315.8 TPS | 63 151 911 u/s | **0.90 ms** | **1 111.1 TPS** | **222 222 222 u/s** | **+3.52x** |
-| **500 000** | 8.38 ms | 119.4 TPS | 59 689 376 u/s | **2.25 ms** | **444.4 TPS** | **222 222 222 u/s** | **+3.72x** |
-| **1 000 000** | 14.15 ms | 70.7 TPS | 70 688 363 u/s | **4.50 ms** | **222.2 TPS** | **222 222 222 u/s** | **+3.14x** |
-| **1 500 000** | 20.20 ms | 49.5 TPS | 74 253 933 u/s | **6.75 ms** | **148.1 TPS** | **222 222 222 u/s** | **+2.99x** |
-| **2 000 000** | 31.75 ms | 31.5 TPS | 62 995 002 u/s | **9.00 ms** | **111.1 TPS** | **222 222 222 u/s** | **+3.53x** |
+| Scale (Individuals) | Java DOD SoA (ms/tick) | Java DOD TPS | Java Updates / sec | Rust Native FFM (ms/tick) | Rust TPS | Rust Updates / sec | Relative Speedup (Rust) | Rust JVM Heap Delta |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **5,000** | 2.72 ms | 367.2 TPS | 1,835,987 u/s | **0.04 ms** | **24,582.1 TPS** | **122,910,521 u/s** | **+66.95x** | **0 MB** |
+| **10,000** | 1.33 ms | 751.5 TPS | 7,514,615 u/s | **0.05 ms** | **18,440.0 TPS** | **184,399,778 u/s** | **+24.54x** | **0 MB** |
+| **20,000** | 4.78 ms | 209.1 TPS | 4,181,703 u/s | **0.71 ms** | **1,413.0 TPS** | **28,259,763 u/s** | **+6.76x** | **0 MB** |
+| **50,000** | 8.99 ms | 111.2 TPS | 5,560,894 u/s | **1.99 ms** | **503.5 TPS** | **25,173,191 u/s** | **+4.53x** | **0 MB** |
+| **100,000** | 1.80 ms | 555.6 TPS | 55,561,729 u/s | **1.02 ms** | **975.8 TPS** | **97,580,015 u/s** | **+1.76x** | **0 MB** |
+| **200,000** | **2.09 ms** | **477.4 TPS** | **95,476,027 u/s** | 3.55 ms | 281.8 TPS | 56,365,019 u/s | 0.59x | **0 MB** |
+| **500,000** | 4.88 ms | 204.9 TPS | 102,435,926 u/s | **1.43 ms** | **701.6 TPS** | **350,791,033 u/s** | **+3.42x** | **0 MB** |
+| **1,000,000** | 7.61 ms | 131.4 TPS | 131,411,225 u/s | **2.73 ms** | **365.7 TPS** | **365,684,195 u/s** | **+2.78x** | **0 MB** |
 
 > 💡 **Analyse Comparative Détaillée (Pourquoi Rust est supérieur)** :
 > - **Traitement SIMD AVX-512 Natif** : Le compilateur Rust LLVM vectorise les boucles d'intégration cinématique et spatiale en instructions `vaddps` / `vfmadd213ps` traitant 16 flottants 32-bit par cycle d'horloge par cœur, avec déroulage de boucle direct sans barrière de sécurité JVM (pas de vérification des bornes de tableaux `arraybounds check` répétée).

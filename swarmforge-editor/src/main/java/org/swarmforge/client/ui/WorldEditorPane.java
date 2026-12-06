@@ -102,11 +102,11 @@ public class WorldEditorPane extends BaseWorldEditorPane {
         this.onIndividualSelectedListener = listener;
     }
 
-    public void setFollowedIndividual(Individual individual) { WorldEditorCameraAndTrackingHelper.setFollowedIndividual(this, individual); }
-    public void selectNextNearestIndividual() { WorldEditorCameraAndTrackingHelper.selectNextNearestIndividual(this); }
-    public void selectPreviousNearestIndividual() { WorldEditorCameraAndTrackingHelper.selectPreviousNearestIndividual(this); }
-    public void resetIndividualTracking() { WorldEditorCameraAndTrackingHelper.resetIndividualTracking(this); }
-    public void setFollowedIndividualById(String query) { WorldEditorCameraAndTrackingHelper.setFollowedIndividualById(this, query); }
+    public void setFollowedIndividual(Individual individual) { WorldEditorEntityTrackingHelper.setFollowedIndividual(this, individual); }
+    public void selectNextNearestIndividual() { WorldEditorEntityTrackingHelper.selectNextNearestIndividual(this); }
+    public void selectPreviousNearestIndividual() { WorldEditorEntityTrackingHelper.selectPreviousNearestIndividual(this); }
+    public void resetIndividualTracking() { WorldEditorEntityTrackingHelper.resetIndividualTracking(this); }
+    public void setFollowedIndividualById(String query) { WorldEditorEntityTrackingHelper.setFollowedIndividualById(this, query); }
     public Individual getFollowedIndividual() { return followedAnt; }
 
     public void focusOnLocation(float x, float y, float z) {
@@ -139,7 +139,7 @@ public class WorldEditorPane extends BaseWorldEditorPane {
     }
 
     public void centerCameraOnSelection() {
-        WorldEditorCameraAndTrackingHelper.centerCameraOnSelection(this);
+        WorldEditorEntityTrackingHelper.centerCameraOnSelection(this);
     }
 
     public void setSimulationMode(boolean simMode) {

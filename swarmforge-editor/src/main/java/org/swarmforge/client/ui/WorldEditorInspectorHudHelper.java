@@ -394,23 +394,11 @@ public final class WorldEditorInspectorHudHelper {
                 }
             }
 
-            if (pane.activeSimulation.getPredatorManager() != null) {
-                for (org.swarmforge.core.domain.Predator pred : pane.activeSimulation.getPredatorManager().getPredators()) {
-                    if (!pred.isAlive()) continue;
-                    double px = Math.max(0.0, Math.min(GRID_SIZE - 1.0, (pred.getX() / (float) Math.max(1, pane.activeSimulation.getTerrarium().getWidth())) * GRID_SIZE));
-                    double py = Math.max(0.0, Math.min(GRID_SIZE - 1.0, (pred.getY() / (float) Math.max(1, pane.activeSimulation.getTerrarium().getHeight())) * GRID_SIZE));
-                    int ipx = Math.max(0, Math.min(GRID_SIZE - 1, (int) px));
-                    int ipy = Math.max(0, Math.min(GRID_SIZE - 1, (int) py));
-                    double pz = pane.heightGrid[ipx][ipy] * 40.0 + Math.max(-40.0, Math.min(60.0, (double) pred.getZ())) * 2.0 + 2.0;
-
-                    double[] p = pane.project3DPoint(px, py, pz, cx, cy, scale, radAz, radEl);
-                    double dSq = (p[0] - mx) * (p[0] - mx) + (p[1] - my) * (p[1] - my);
-                    if (dSq < minEntityDistSq) {
-                        minEntityDistSq = dSq;
-                        hoveredPredator = pred;
-                        hoveredAnt = null;
-                    }
-                }
+            org.swarmforge.core.domain.Predator pickedPred = WorldEditorInteractionAndInspectorHelper.pickNearestPredator3D(
+                    pane, mx, my, cx, cy, scale, radAz, radEl, minEntityDistSq);
+            if (pickedPred != null) {
+                hoveredPredator = pickedPred;
+                hoveredAnt = null;
             }
 
             if (hoveredAnt == null && hoveredPredator == null) {

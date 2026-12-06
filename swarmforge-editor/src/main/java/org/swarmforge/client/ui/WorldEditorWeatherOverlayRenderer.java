@@ -45,48 +45,14 @@ public final class WorldEditorWeatherOverlayRenderer {
 
             double latDeg = (pane.activeSimulation != null && pane.activeSimulation.getTerrarium() != null)
                     ? pane.activeSimulation.getTerrarium().getLatitude() : 48.8;
-            double latRad = Math.toRadians(latDeg);
             int dayOfYear = (pane.activeSimulation != null && pane.activeSimulation.getSeasonManager() != null)
                     ? pane.activeSimulation.getSeasonManager().getDayOfYear() : 80;
-            double declinationRad = Math.toRadians(23.45 * Math.sin(Math.toRadians(360.0 / 365.0 * (dayOfYear - 81))));
-            double tanProduct = -Math.tan(latRad) * Math.tan(declinationRad);
-            double dayHours = 12.0;
-            if (tanProduct < 1.0 && tanProduct > -1.0) {
-                dayHours = Math.toDegrees(Math.acos(tanProduct)) / 15.0 * 2.0;
-            } else if (tanProduct <= -1.0) {
-                dayHours = 24.0;
-            } else {
-                dayHours = 0.0;
-            }
+            int[] photo = WorldEditorWeatherOverlayHelper.computePhotoperiodParts(latDeg, dayOfYear);
 
-            int dayH = (int) dayHours;
-            int dayM = (int) Math.round((dayHours - dayH) * 60);
-            double halfDay = dayHours / 2.0;
-            int sunriseH = Math.max(0, (int) (12.0 - halfDay));
-            int sunriseM = Math.max(0, (int) Math.round(((12.0 - halfDay) - sunriseH) * 60));
-            int sunsetH = Math.min(23, (int) (12.0 + halfDay));
-            int sunsetM = Math.max(0, (int) Math.round(((12.0 + halfDay) - sunsetH) * 60));
+            pane.cachedPhotoperiodText = String.format(Locale.US, "⏱ %02dh%02d | 🌅 %02dh%02d | 🌇 %02dh%02d | %dh%02dm",
+                simHour, simMinute, photo[0], photo[1], photo[2], photo[3], photo[4], photo[5]);
 
-            pane.cachedPhotoperiodText = String.format(Locale.US, "⏱ %02dh%02d | 🌅 Lever: %02dh%02d | 🌇 Coucher: %02dh%02d | Durée: %dh%02dm",
-                simHour, simMinute, sunriseH, sunriseM, sunsetH, sunsetM, dayH, dayM);
-
-            String weatherLabel = switch (state) {
-                case SUNNY -> "☀️ Ensoleillé, ciel dégagé";
-                case PARTLY_CLOUDY -> "⛅ Passages nuageux";
-                case OVERCAST -> "☁️ Temps couvert";
-                case LIGHT_RAIN -> "🌧️ Pluie fine continue";
-                case HEAVY_RAIN -> "🌧️ Fortes précipitations";
-                case THUNDERSTORM -> "⛈️ Orageux avec éclairs";
-                case SANDSTORM -> "🏜️ Tempête de sable";
-                case HAIL -> "🌨️ Averses de grêle";
-                case BLIZZARD -> "❄️ Blizzard et vents violents";
-                case TEMPEST -> "🌪️ Tempête et bourrasques";
-                case HEATWAVE -> "🔥 Vague de chaleur";
-                case DROUGHT -> "🌵 Sécheresse";
-                case SNOW -> "❄️ Chutes de neige";
-                case FOG -> "🌫️ Brouillard matinal dense";
-                default -> state.label != null ? state.label : "🌤️ " + state.name();
-            };
+            String weatherLabel = WorldEditorWeatherOverlayHelper.formatWeatherStateLabel(state);
             pane.cachedMeteoReportText = weatherLabel + String.format(Locale.US, " (%.1f°C, Vent: %.0f km/h %s)",
                 weather.getTemperature(), weather.getWindSpeed(), weather.getWindDirection());
         }
