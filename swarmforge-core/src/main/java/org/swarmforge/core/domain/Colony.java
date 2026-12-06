@@ -270,13 +270,20 @@ public class Colony implements Serializable {
      */
     public boolean removeIndividual(Individual individual) {
         if (individual == null) return false;
-        return individuals.remove(individual);
+        boolean removed = individuals.remove(individual);
+        if (removed) {
+            individual.unbindDodSlot();
+        }
+        return removed;
     }
 
     /**
-     * Get count of individuals by caste.
+     * Get count of individuals by caste via zero-allocation SoA EntityCursor scan.
      */
     public int countByCaste(Individual.Caste caste) {
+        if (dodBuffer != null) {
+            return ColonyCensusTracker.countByCasteSoA(dodBuffer, caste);
+        }
         return ColonyCensusTracker.countByCaste(individuals, caste);
     }
 
@@ -339,29 +346,17 @@ public class Colony implements Serializable {
     }
 
     /**
-     * Get total population (living only) without Stream allocation.
+     * Get total living population in O(1) from the live SoA DOD buffer.
      */
     public int getPopulation() {
-        synchronized (individuals) {
-            int count = 0;
-            for (int i = 0; i < individuals.size(); i++) {
-                if (individuals.get(i).isAlive()) count++;
-            }
-            return count;
-        }
+        return dodBuffer != null ? dodBuffer.getAliveCount() : ColonyCensusTracker.countLiving(individuals);
     }
 
     /**
-     * Check if colony has a living queen without Stream allocation.
+     * Check if colony has a living queen via zero-allocation SoA EntityCursor scan.
      */
     public boolean hasQueen() {
-        synchronized (individuals) {
-            for (int i = 0; i < individuals.size(); i++) {
-                Individual ind = individuals.get(i);
-                if (ind.isAlive() && ind.getCaste() == Individual.Caste.QUEEN) return true;
-            }
-            return false;
-        }
+        return dodBuffer != null ? ColonyCensusTracker.hasLivingQueenSoA(dodBuffer) : ColonyCensusTracker.countByCaste(individuals, Individual.Caste.QUEEN) > 0;
     }
 
     private String participantName;

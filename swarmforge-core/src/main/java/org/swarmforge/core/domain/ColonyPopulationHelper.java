@@ -28,6 +28,12 @@ public final class ColonyPopulationHelper {
         }
         individual.setRandom(new Random(colony.getRandom().nextLong()));
         individuals.add(individual);
+        org.swarmforge.core.engine.CompactDodEntityBuffer dod = colony.getDodBuffer();
+        if (dod != null && individual.isAlive()) {
+            int slot = dod.spawn(colony.getId(), individual.getCaste(), individual.getJob(),
+                    individual.getX(), individual.getY(), individual.getZ());
+            individual.bindDodSlot(dod, slot);
+        }
         colony.incrementTotalBorn();
         for (ColonyListener l : listeners) {
             l.onBirth(colony, individual);
@@ -51,6 +57,18 @@ public final class ColonyPopulationHelper {
             ind.setRandom(new Random(colony.getRandom().nextLong()));
         });
         individuals.addAll(toAdd);
+        org.swarmforge.core.engine.CompactDodEntityBuffer dod = colony.getDodBuffer();
+        if (dod != null) {
+            dod.ensureCapacity(dod.getCount() + toAdd.size());
+            java.util.UUID cid = colony.getId();
+            for (int i = 0, n = toAdd.size(); i < n; i++) {
+                Individual ind = toAdd.get(i);
+                if (ind.isAlive()) {
+                    int slot = dod.spawnUnchecked(cid, ind.getCaste(), ind.getJob(), ind.getX(), ind.getY(), ind.getZ());
+                    ind.bindDodSlot(dod, slot);
+                }
+            }
+        }
         colony.addTotalBorn(toAdd.size());
     }
 

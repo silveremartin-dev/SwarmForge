@@ -56,6 +56,18 @@ public class ColonyCensusTracker implements Serializable {
         return false;
     }
 
+    public static int countLiving(List<Individual> individuals) {
+        if (individuals == null) return 0;
+        int count = 0;
+        synchronized (individuals) {
+            for (int i = 0, n = individuals.size(); i < n; i++) {
+                Individual ind = individuals.get(i);
+                if (ind != null && ind.isAlive()) count++;
+            }
+        }
+        return count;
+    }
+
     public static int countByCaste(List<Individual> individuals, Individual.Caste caste) {
         if (individuals == null || caste == null) return 0;
         int count = 0;

@@ -38,6 +38,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     private transient org.swarmforge.core.engine.CompactDodEntityBuffer dodStore;
     private transient int dodSlot = -1;
 
+    public void unbindDodSlot() { if (dodStore != null && dodSlot >= 0) dodStore.despawn(dodSlot); dodStore = null; dodSlot = -1; }
     public void bindDodSlot(org.swarmforge.core.engine.CompactDodEntityBuffer store, int slot) {
         this.dodStore = store; this.dodSlot = slot;
         if (store != null && slot >= 0 && slot < store.getCapacity()) {
@@ -324,7 +325,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     public UUID getId() { return id; }
     public UUID getColonyId() { return colonyId; }
     public Caste getCaste() { return caste; }
-    public void setCaste(Caste caste) { this.caste = caste; }
+    public void setCaste(Caste caste) { this.caste = caste; if (dodStore != null && dodSlot >= 0 && caste != null) dodStore.caste[dodSlot] = (byte) caste.ordinal(); }
     public float getX() { return (dodStore != null && dodSlot >= 0) ? dodStore.posX[dodSlot] : x; }
     public float getY() { return (dodStore != null && dodSlot >= 0) ? dodStore.posY[dodSlot] : y; }
     public float getZ() { return (dodStore != null && dodSlot >= 0) ? dodStore.posZ[dodSlot] : z; }
@@ -467,7 +468,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
 
     public void die(String cause) {
         this.alive = false;
-        if (dodStore != null && dodSlot >= 0) dodStore.alive[dodSlot] = 0;
+        if (dodStore != null && dodSlot >= 0) dodStore.despawn(dodSlot);
         if (this.causeOfDeath == null || "Inconnue".equals(this.causeOfDeath) || "UNKNOWN".equalsIgnoreCase(this.causeOfDeath)) {
             this.causeOfDeath = (cause != null && !cause.isBlank()) ? cause : "Old Age / Natural Exhaustion";
         }
