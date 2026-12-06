@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.stream.Collectors;
 
 /**
  * Canonical aggregate root for a colony's physical nest architecture.
@@ -135,9 +134,13 @@ public class Nest implements java.io.Serializable {
     }
 
     public List<Chamber> getChambersOfType(Chamber.Type type) {
-        return chambers.stream()
-                .filter(c -> c.getType() == type)
-                .collect(Collectors.toList());
+        List<Chamber> result = new ArrayList<>();
+        for (Chamber c : chambers) {
+            if (c.getType() == type) {
+                result.add(c);
+            }
+        }
+        return result;
     }
 
     public Chamber findNearestChamberOfType(Chamber.Type type, float x, float y, float z) {

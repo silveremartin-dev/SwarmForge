@@ -25,19 +25,19 @@ public class ConstructionManager {
     }
 
     public Optional<ConstructionTask> getAvailableTask(float antX, float antY, float antZ) {
-        // Simple search for nearest unassigned task
+        // Search for nearest unassigned task using squared Euclidean distance (no Math.pow / Math.sqrt)
         ConstructionTask nearest = null;
-        float minDist = Float.MAX_VALUE;
+        float minDistSq = Float.MAX_VALUE;
 
         for (ConstructionProject project : projects) {
             for (ConstructionTask task : project.getTasks()) {
                 if (!task.isCompleted() && !task.isAssigned()) {
-                    float dist = (float) Math.sqrt(
-                            Math.pow(task.getX() - antX, 2) +
-                                    Math.pow(task.getY() - antY, 2) +
-                                    Math.pow(task.getZ() - antZ, 2));
-                    if (dist < minDist) {
-                        minDist = dist;
+                    float dx = task.getX() - antX;
+                    float dy = task.getY() - antY;
+                    float dz = task.getZ() - antZ;
+                    float distSq = dx * dx + dy * dy + dz * dz;
+                    if (distSq < minDistSq) {
+                        minDistSq = distSq;
                         nearest = task;
                     }
                 }

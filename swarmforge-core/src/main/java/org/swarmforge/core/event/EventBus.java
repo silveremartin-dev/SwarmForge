@@ -245,18 +245,27 @@ public final class EventBus {
      * Get filtered history.
      */
     public List<SimulationEvent> getHistory(SimulationEvent.EventType type) {
-        return eventHistory.stream()
-                .filter(e -> e.getType() == type)
-                .toList();
+        List<SimulationEvent> result = new ArrayList<>();
+        for (SimulationEvent e : eventHistory) {
+            if (e.getType() == type) {
+                result.add(e);
+            }
+        }
+        return result;
     }
 
     /**
      * Get history in tick range.
      */
     public List<SimulationEvent> getHistory(long fromTick, long toTick) {
-        return eventHistory.stream()
-                .filter(e -> e.getTick() >= fromTick && e.getTick() <= toTick)
-                .toList();
+        List<SimulationEvent> result = new ArrayList<>();
+        for (SimulationEvent e : eventHistory) {
+            long t = e.getTick();
+            if (t >= fromTick && t <= toTick) {
+                result.add(e);
+            }
+        }
+        return result;
     }
 
     /**
@@ -272,9 +281,11 @@ public final class EventBus {
      * Replay events of a specific type.
      */
     public void replay(SimulationEvent.EventType type, Consumer<SimulationEvent> listener) {
-        eventHistory.stream()
-                .filter(e -> e.getType() == type)
-                .forEach(listener);
+        for (SimulationEvent e : eventHistory) {
+            if (e.getType() == type) {
+                listener.accept(e);
+            }
+        }
     }
 
     /**
