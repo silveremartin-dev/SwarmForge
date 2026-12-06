@@ -46,6 +46,7 @@ public class JavaEcsEngine implements SimulationEngine {
     private float leafLitterBiomass = 100.0f;
 
     private final CompactDodEntityBuffer dodBuffer = new CompactDodEntityBuffer();
+    private final DodCognitiveStateBuffer cognitiveBuffer = new DodCognitiveStateBuffer();
     private int parallelThreads = Runtime.getRuntime().availableProcessors();
 
     public JavaEcsEngine() {
@@ -152,7 +153,12 @@ public class JavaEcsEngine implements SimulationEngine {
     public int spawnAnt(UUID colonyId, Individual.Caste caste, Individual.Job job,
                         float x, float y, float z, Species species) {
         if (!initialized) return -1;
-        return dodBuffer.spawn(colonyId, caste, job, x, y, z);
+        int id = dodBuffer.spawn(colonyId, caste, job, x, y, z);
+        int slot = dodBuffer.resolveSlot(id);
+        if (slot >= 0) {
+            cognitiveBuffer.initSlot(slot, 0.0f, Individual.LifeStage.ADULT, 0.0f, 0.0f, x, y, z);
+        }
+        return id;
     }
 
     @Override
@@ -224,6 +230,41 @@ public class JavaEcsEngine implements SimulationEngine {
         this.surfaceTemperatureC = surfaceTemp;
         this.surfaceMoistureRatio = surfaceMoistureRatio;
         this.leafLitterBiomass = leafLitterBiomass;
+    }
+
+    @Override
+    public void initEntityCognitive(int entityId, float ageSec, Individual.LifeStage stage, float hunger, float thirst) {
+        if (!initialized || entityId < 0) return;
+        int slot = dodBuffer.resolveSlot(entityId);
+        if (slot >= 0) {
+            cognitiveBuffer.initSlot(slot, ageSec, stage, hunger, thirst,
+                    dodBuffer.posX[slot], dodBuffer.posY[slot], dodBuffer.posZ[slot]);
+        }
+    }
+
+    @Override
+    public void stepCognitive(float deltaSeconds, float q10Factor) {
+        if (!initialized) return;
+        cognitiveBuffer.stepCognitiveSoA(dodBuffer, deltaSeconds, q10Factor);
+    }
+
+    @Override
+    public int getEntityCognitiveState(int entityId) {
+        if (!initialized || entityId < 0) return -1;
+        int slot = dodBuffer.resolveSlot(entityId);
+        if (slot >= 0 && dodBuffer.alive[slot] != 0 && slot < cognitiveBuffer.getCapacity()) {
+            return cognitiveBuffer.cognitiveState[slot];
+        }
+        return -1;
+    }
+
+    @Override
+    public void setEntityCarriedItem(int entityId, Individual.CarriedItem item) {
+        if (!initialized || entityId < 0) return;
+        int slot = dodBuffer.resolveSlot(entityId);
+        if (slot >= 0 && slot < cognitiveBuffer.getCapacity()) {
+            cognitiveBuffer.carriedItem[slot] = item != null ? (byte) item.ordinal() : 0;
+        }
     }
 
     public float getSurfaceTemperatureC() {

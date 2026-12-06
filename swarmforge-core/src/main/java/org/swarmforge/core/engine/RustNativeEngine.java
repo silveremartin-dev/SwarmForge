@@ -51,6 +51,10 @@ public class RustNativeEngine implements SimulationEngine {
     private static MethodHandle hGetEntityPos;
     private static MethodHandle hQueryRadius;
     private static MethodHandle hUpdateBoundaries;
+    private static MethodHandle hInitCognitive;
+    private static MethodHandle hStepCognitive;
+    private static MethodHandle hGetCognitiveState;
+    private static MethodHandle hSetCarriedItem;
 
     static {
         initPanamaBindings();
@@ -96,51 +100,7 @@ public class RustNativeEngine implements SimulationEngine {
             Object linker = cLinker.getMethod("nativeLinker").invoke(null);
             nativeArena = cArena.getMethod("ofShared").invoke(null);
 
-            String osName = System.getProperty("os.name", "").toLowerCase();
-            String osArch = System.getProperty("os.arch", "").toLowerCase();
-
-            String libFileName;
-            String osSubdir;
-            if (osName.contains("win")) {
-                libFileName = LIB_BASE_NAME + ".dll";
-                osSubdir = "windows";
-            } else if (osName.contains("mac") || osName.contains("darwin")) {
-                libFileName = "lib" + LIB_BASE_NAME + ".dylib";
-                osSubdir = "macos";
-            } else {
-                libFileName = "lib" + LIB_BASE_NAME + ".so";
-                osSubdir = "linux";
-            }
-
-            List<Path> candidatePaths = new ArrayList<>(List.of(
-                    Path.of(libFileName),
-                    Path.of("native", "swarmforge-core-rust", "target", "release", libFileName),
-                    Path.of("..", "native", "swarmforge-core-rust", "target", "release", libFileName),
-                    Path.of("target", "release", libFileName),
-                    Path.of("crates", "swarmforge-core-rust", "target", "release", libFileName),
-                    Path.of("crates", "swarmforge-core-rust", "target", "x86_64-pc-windows-msvc", "release", libFileName),
-                    Path.of("crates", "swarmforge-core-rust", "target", "x86_64-unknown-linux-gnu", "release", libFileName),
-                    Path.of("crates", "swarmforge-core-rust", "target", "x86_64-apple-darwin", "release", libFileName),
-                    Path.of("crates", "swarmforge-core-rust", "target", "aarch64-apple-darwin", "release", libFileName),
-                    Path.of("swarmforge-rust", "target", "release", libFileName),
-                    Path.of("..", "crates", "swarmforge-core-rust", "target", "release", libFileName),
-                    Path.of("libs", libFileName),
-                    Path.of("libs", osSubdir, libFileName)
-            ));
-
-            // Also check embedded resource extraction
-            Path extractedResource = extractEmbeddedNativeLibrary(osSubdir, osArch, libFileName);
-            if (extractedResource != null) {
-                candidatePaths.add(0, extractedResource);
-            }
-
-            Path resolvedLibPath = null;
-            for (Path candidate : candidatePaths) {
-                if (candidate != null && new File(candidate.toUri()).exists()) {
-                    resolvedLibPath = candidate.toAbsolutePath();
-                    break;
-                }
-            }
+            Path resolvedLibPath = RustNativeLibraryHelper.resolveNativeLibraryPath(LIB_BASE_NAME);
 
             if (resolvedLibPath != null) {
                 MethodHandle libraryLookup = lookup.findStatic(cSymbolLookup, "libraryLookup",
@@ -176,6 +136,14 @@ public class RustNativeEngine implements SimulationEngine {
                         mOf.invoke(null, layoutInt, makeLayouts(cMemoryLayout, lAddr, layoutFloat, layoutFloat, layoutFloat, layoutFloat, lAddr, layoutInt)));
                 hUpdateBoundaries = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_update_boundaries",
                         mOfVoid.invoke(null, (Object) makeLayouts(cMemoryLayout, lAddr, layoutFloat, layoutFloat, layoutFloat)));
+                hInitCognitive = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_init_cognitive",
+                        mOfVoid.invoke(null, (Object) makeLayouts(cMemoryLayout, lAddr, layoutInt, layoutFloat, layoutInt, layoutFloat, layoutFloat)));
+                hStepCognitive = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_step_cognitive",
+                        mOfVoid.invoke(null, (Object) makeLayouts(cMemoryLayout, lAddr, layoutFloat, layoutFloat)));
+                hGetCognitiveState = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_get_cognitive_state",
+                        mOf.invoke(null, layoutInt, makeLayouts(cMemoryLayout, lAddr, layoutInt)));
+                hSetCarriedItem = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_set_carried_item",
+                        mOfVoid.invoke(null, (Object) makeLayouts(cMemoryLayout, lAddr, layoutInt, layoutInt)));
 
                 Class<?> cOfFloat = Class.forName("java.lang.foreign.ValueLayout$OfFloat");
                 Class<?> cOfInt = Class.forName("java.lang.foreign.ValueLayout$OfInt");
@@ -183,7 +151,7 @@ public class RustNativeEngine implements SimulationEngine {
                 hMemGetInt = lookup.findVirtual(cMemorySegment, "getAtIndex", MethodType.methodType(int.class, cOfInt, long.class));
 
                 if (hCreateEngine != null && hStep != null && hSpawnEntity != null && hGetEntityCount != null) {
-                    log.info("Successfully linked all 9 Rust FFI symbols ({}/{}): {}", osSubdir, osArch, resolvedLibPath);
+                    log.info("Successfully linked all 13 Rust FFI symbols: {}", resolvedLibPath);
                     nativeAvailable = true;
                 }
             }
@@ -207,27 +175,6 @@ public class RustNativeEngine implements SimulationEngine {
         java.util.Optional<?> opt = (java.util.Optional<?>) mFind.invoke(nativeLookup, symbolName);
         if (opt == null || opt.isEmpty()) return null;
         return (MethodHandle) mDowncall.invoke(linker, opt.get(), descriptor, noOpts);
-    }
-
-    private static Path extractEmbeddedNativeLibrary(String osSubdir, String osArch, String libFileName) {
-        try {
-            String resourcePath = "/native/" + osSubdir + "/" + libFileName;
-            InputStream in = RustNativeEngine.class.getResourceAsStream(resourcePath);
-            if (in == null) {
-                resourcePath = "/native/" + osSubdir + "/" + osArch + "/" + libFileName;
-                in = RustNativeEngine.class.getResourceAsStream(resourcePath);
-            }
-            if (in != null) {
-                Path tempDir = Files.createTempDirectory("swarmforge_native_");
-                Path targetPath = tempDir.resolve(libFileName);
-                Files.copy(in, targetPath, StandardCopyOption.REPLACE_EXISTING);
-                targetPath.toFile().deleteOnExit();
-                return targetPath;
-            }
-        } catch (Exception ex) {
-            log.debug("Embedded native library extraction bypassed: {}", ex.getMessage());
-        }
-        return null;
     }
 
     public static boolean isNativeLibraryAvailable() {
@@ -480,6 +427,49 @@ public class RustNativeEngine implements SimulationEngine {
                 0L,
                 running.get()
         );
+    }
+
+    @Override
+    public void initEntityCognitive(int entityId, float ageSec, Individual.LifeStage stage, float hunger, float thirst) {
+        if (!initialized || entityId < 0) return;
+        if (fallbackEngine != null) { fallbackEngine.initEntityCognitive(entityId, ageSec, stage, hunger, thirst); return; }
+        if (engineHandle != null && hInitCognitive != null) {
+            try {
+                int stageOrd = stage != null ? stage.ordinal() : Individual.LifeStage.ADULT.ordinal();
+                hInitCognitive.invoke(engineHandle, entityId, ageSec, stageOrd, hunger, thirst);
+            } catch (Throwable t) { log.error("Rust native initEntityCognitive failed: {}", t.getMessage()); }
+        }
+    }
+
+    @Override
+    public void stepCognitive(float deltaSeconds, float q10Factor) {
+        if (!initialized) return;
+        if (fallbackEngine != null) { fallbackEngine.stepCognitive(deltaSeconds, q10Factor); return; }
+        if (engineHandle != null && hStepCognitive != null) {
+            try { hStepCognitive.invoke(engineHandle, deltaSeconds, q10Factor); }
+            catch (Throwable t) { log.error("Rust native stepCognitive failed: {}", t.getMessage()); }
+        }
+    }
+
+    @Override
+    public int getEntityCognitiveState(int entityId) {
+        if (!initialized || entityId < 0) return -1;
+        if (fallbackEngine != null) return fallbackEngine.getEntityCognitiveState(entityId);
+        if (engineHandle != null && hGetCognitiveState != null) {
+            try { return (int) hGetCognitiveState.invoke(engineHandle, entityId); }
+            catch (Throwable t) { log.error("Rust native getEntityCognitiveState failed: {}", t.getMessage()); }
+        }
+        return -1;
+    }
+
+    @Override
+    public void setEntityCarriedItem(int entityId, Individual.CarriedItem item) {
+        if (!initialized || entityId < 0) return;
+        if (fallbackEngine != null) { fallbackEngine.setEntityCarriedItem(entityId, item); return; }
+        if (engineHandle != null && hSetCarriedItem != null) {
+            try { hSetCarriedItem.invoke(engineHandle, entityId, item != null ? item.ordinal() : 0); }
+            catch (Throwable t) { log.error("Rust native setEntityCarriedItem failed: {}", t.getMessage()); }
+        }
     }
 
     @Override

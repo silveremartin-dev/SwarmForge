@@ -123,6 +123,26 @@ public interface SimulationEngine extends AutoCloseable {
     void updateEnvironmentalBoundaryConditions(float surfaceTemp, float surfaceMoistureRatio, float leafLitterBiomass);
 
     /**
+     * Initializes cognitive and physiological SoA state for a spawned entity.
+     */
+    default void initEntityCognitive(int entityId, float ageSec, Individual.LifeStage stage, float hunger, float thirst) {}
+
+    /**
+     * Advances cognitive and physiological SoA state across all living entities in a single pass.
+     */
+    default void stepCognitive(float deltaSeconds, float q10Factor) {}
+
+    /**
+     * Returns the current FSM cognitive state ordinal for an entity, or {@code -1} if dead/invalid.
+     */
+    default int getEntityCognitiveState(int entityId) { return -1; }
+
+    /**
+     * Updates the carried cargo item ordinal for an entity in the cognitive SoA buffer.
+     */
+    default void setEntityCarriedItem(int entityId, Individual.CarriedItem item) {}
+
+    /**
      * Returns the underlying engine implementation type.
      *
      * @return SimulationEngineType (JAVA_ECS or RUST_NATIVE).

@@ -29,22 +29,22 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     public static void setNextIndividualNumber(long nextVal) { INDIVIDUAL_NUMBER_GENERATOR.set(Math.max(1, nextVal)); }
     public long getIndividualNumber() { return individualNumber; }
     public String getFormattedId() { return "insect_" + individualNumber; }
-
     private final UUID id;
     private Caste caste;
     private UUID colonyId;
-
     private float x, y, z, heading;
     private transient org.swarmforge.core.engine.CompactDodEntityBuffer dodStore;
+    private transient org.swarmforge.core.engine.DodCognitiveStateBuffer cogStore;
     private transient int dodSlot = -1;
-
-    public void unbindDodSlot() { if (dodStore != null && dodSlot >= 0) dodStore.despawn(dodSlot); dodStore = null; dodSlot = -1; }
-    public void bindDodSlot(org.swarmforge.core.engine.CompactDodEntityBuffer store, int slot) {
-        this.dodStore = store; this.dodSlot = slot;
+    public void unbindDodSlot() { if (dodStore != null && dodSlot >= 0) dodStore.despawn(dodSlot); dodStore = null; cogStore = null; dodSlot = -1; }
+    public void bindDodSlot(org.swarmforge.core.engine.CompactDodEntityBuffer store, int slot) { bindDodSlot(store, null, slot); }
+    public void bindDodSlot(org.swarmforge.core.engine.CompactDodEntityBuffer store, org.swarmforge.core.engine.DodCognitiveStateBuffer cog, int slot) {
+        this.dodStore = store; this.cogStore = cog; this.dodSlot = slot;
         if (store != null && slot >= 0 && slot < store.getCapacity()) {
             store.posX[slot] = x; store.posY[slot] = y; store.posZ[slot] = z; store.heading[slot] = heading;
             store.health[slot] = health; store.energy[slot] = energy; store.alive[slot] = alive ? (byte) 1 : 0;
         }
+        if (cog != null && slot >= 0) cog.initSlot(slot, ageInSeconds, lifeStage, hunger, thirst, homeX, homeY, homeZ);
     }
 
     private float health = 100f;
@@ -223,8 +223,8 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     }
 
     @Override
-    public float getHunger() { return hunger; }
-    public float getThirst() { return thirst; }
+    public float getHunger() { return (cogStore != null && dodSlot >= 0) ? cogStore.hunger[dodSlot] : hunger; }
+    public float getThirst() { return (cogStore != null && dodSlot >= 0) ? cogStore.thirst[dodSlot] : thirst; }
     public float getFatigue() { return fatigue; }
     public void setFatigue(float fatigue) { this.fatigue = Math.max(0f, fatigue); }
 
@@ -333,9 +333,9 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     public float getHealth() { return (dodStore != null && dodSlot >= 0) ? dodStore.health[dodSlot] : health; }
     public float getEnergy() { return (dodStore != null && dodSlot >= 0) ? dodStore.energy[dodSlot] : energy; }
     public float getMaxEnergy() { return maxEnergy; }
-    public float getAge() { return ageInSeconds; }
-    public void setAge(float ageInSeconds) { this.ageInSeconds = Math.max(0f, ageInSeconds); this.age = this.ageInSeconds; }
-    public float getAgeInSeconds() { return ageInSeconds; }
+    public float getAge() { return (cogStore != null && dodSlot >= 0) ? cogStore.ageInSeconds[dodSlot] : ageInSeconds; }
+    public void setAge(float ageInSeconds) { this.ageInSeconds = Math.max(0f, ageInSeconds); this.age = this.ageInSeconds; if (cogStore != null && dodSlot >= 0) cogStore.ageInSeconds[dodSlot] = this.ageInSeconds; }
+    public float getAgeInSeconds() { return (cogStore != null && dodSlot >= 0) ? cogStore.ageInSeconds[dodSlot] : ageInSeconds; }
     public void setAgeInSeconds(float ageInSeconds) { this.ageInSeconds = Math.max(0f, ageInSeconds); this.age = this.ageInSeconds; }
 
     public float getMaxLifespan() {
@@ -375,8 +375,8 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     public void setHealth(float health) { this.health = Math.max(0, Math.min(100, health)); if (dodStore != null && dodSlot >= 0) dodStore.health[dodSlot] = this.health; if (this.health <= 0 && alive) die("Lethal Injuries / Physical Trauma"); }
     public void setEnergy(float energy) { this.energy = Math.max(0, Math.min(maxEnergy, energy)); if (dodStore != null && dodSlot >= 0) dodStore.energy[dodSlot] = this.energy; }
     public void setMaxEnergy(float maxEnergy) { this.maxEnergy = maxEnergy; }
-    public void setHunger(float hunger) { this.hunger = Math.max(0, Math.min(100, hunger)); }
-    public void setThirst(float thirst) { this.thirst = Math.max(0, Math.min(100, thirst)); }
+    public void setHunger(float hunger) { this.hunger = Math.max(0, Math.min(100, hunger)); if (cogStore != null && dodSlot >= 0) cogStore.hunger[dodSlot] = this.hunger; }
+    public void setThirst(float thirst) { this.thirst = Math.max(0, Math.min(100, thirst)); if (cogStore != null && dodSlot >= 0) cogStore.thirst[dodSlot] = this.thirst; }
 
     public void setCarriedItem(CarriedItem item) {
         this.carriedItem = item;
@@ -409,7 +409,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     }
 
     public LifeStage getLifeStage() { return lifeStage; }
-    public void setLifeStage(LifeStage lifeStage) { this.lifeStage = lifeStage; }
+    public void setLifeStage(LifeStage lifeStage) { this.lifeStage = lifeStage; if (cogStore != null && dodSlot >= 0 && lifeStage != null) cogStore.lifeStage[dodSlot] = (byte) lifeStage.ordinal(); }
     public float getMaturationThreshold() { return maturationThreshold; }
     public void setMaturationThreshold(float maturationThreshold) { this.maturationThreshold = maturationThreshold; }
     public void setAttackDamage(float attackDamage) { this.attackDamage = attackDamage; }
@@ -418,10 +418,10 @@ public class Individual implements java.io.Serializable, AgentView, IndividualLo
     // Package-private internal accessors for IndividualActionAndPhysiologyHelper and traits
     void setColonyIdInternal(UUID id) { this.colonyId = id; }
     void setHealthDirect(float h) { this.health = h; if (dodStore != null && dodSlot >= 0) dodStore.health[dodSlot] = h; }
-    void advanceAge(float deltaSeconds) { this.ageInSeconds += deltaSeconds; this.age = this.ageInSeconds; }
+    void advanceAge(float deltaSeconds) { this.ageInSeconds += deltaSeconds; this.age = this.ageInSeconds; if (cogStore != null && dodSlot >= 0) cogStore.ageInSeconds[dodSlot] = this.ageInSeconds; }
     void consumeEnergyDirect(float amt) { this.energy -= amt; if (dodStore != null && dodSlot >= 0) dodStore.energy[dodSlot] = this.energy; }
-    void addHungerDirect(float amt) { this.hunger += amt; }
-    void addThirstDirect(float amt) { this.thirst += amt; }
+    void addHungerDirect(float amt) { this.hunger += amt; if (cogStore != null && dodSlot >= 0) cogStore.hunger[dodSlot] = this.hunger; }
+    void addThirstDirect(float amt) { this.thirst += amt; if (cogStore != null && dodSlot >= 0) cogStore.thirst[dodSlot] = this.thirst; }
     void advanceMandibleWear(float amt) { this.mandibleWear = Math.min(1.0f, this.mandibleWear + amt); }
     float getBaseAttackDamage() { return this.attackDamage; }
     float getDefense() { return this.defense; }

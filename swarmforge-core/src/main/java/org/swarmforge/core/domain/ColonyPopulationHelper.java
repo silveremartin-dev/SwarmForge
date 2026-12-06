@@ -29,10 +29,11 @@ public final class ColonyPopulationHelper {
         individual.setRandom(new Random(colony.getRandom().nextLong()));
         individuals.add(individual);
         org.swarmforge.core.engine.CompactDodEntityBuffer dod = colony.getDodBuffer();
+        org.swarmforge.core.engine.DodCognitiveStateBuffer cog = colony.getCognitiveBuffer();
         if (dod != null && individual.isAlive()) {
             int slot = dod.spawn(colony.getId(), individual.getCaste(), individual.getJob(),
                     individual.getX(), individual.getY(), individual.getZ());
-            individual.bindDodSlot(dod, slot);
+            individual.bindDodSlot(dod, cog, slot);
         }
         colony.incrementTotalBorn();
         for (ColonyListener l : listeners) {
@@ -58,14 +59,16 @@ public final class ColonyPopulationHelper {
         });
         individuals.addAll(toAdd);
         org.swarmforge.core.engine.CompactDodEntityBuffer dod = colony.getDodBuffer();
+        org.swarmforge.core.engine.DodCognitiveStateBuffer cog = colony.getCognitiveBuffer();
         if (dod != null) {
             dod.ensureCapacity(dod.getCount() + toAdd.size());
+            if (cog != null) cog.ensureCapacity(dod.getCount() + toAdd.size());
             java.util.UUID cid = colony.getId();
             for (int i = 0, n = toAdd.size(); i < n; i++) {
                 Individual ind = toAdd.get(i);
                 if (ind.isAlive()) {
                     int slot = dod.spawnUnchecked(cid, ind.getCaste(), ind.getJob(), ind.getX(), ind.getY(), ind.getZ());
-                    ind.bindDodSlot(dod, slot);
+                    ind.bindDodSlot(dod, cog, slot);
                 }
             }
         }
@@ -113,17 +116,19 @@ public final class ColonyPopulationHelper {
      * primitive SoA arrays of {@link org.swarmforge.core.engine.CompactDodEntityBuffer} lock-free per slot.
      */
     public static void syncDodBuffer(java.util.UUID colonyId, List<Individual> individuals,
-                                     org.swarmforge.core.engine.CompactDodEntityBuffer dodBuffer) {
+                                     org.swarmforge.core.engine.CompactDodEntityBuffer dodBuffer,
+                                     org.swarmforge.core.engine.DodCognitiveStateBuffer cognitiveBuffer) {
         synchronized (individuals) {
             int n = individuals.size();
             dodBuffer.clear();
             if (n == 0) return;
             dodBuffer.ensureCapacity(n);
+            if (cognitiveBuffer != null) cognitiveBuffer.ensureCapacity(n);
             for (int i = 0; i < n; i++) {
                 Individual ind = individuals.get(i);
                 if (ind != null && ind.isAlive()) {
                     int slot = dodBuffer.spawnUnchecked(colonyId, ind.getCaste(), ind.getJob(), ind.getX(), ind.getY(), ind.getZ());
-                    ind.bindDodSlot(dodBuffer, slot);
+                    ind.bindDodSlot(dodBuffer, cognitiveBuffer, slot);
                 }
             }
         }

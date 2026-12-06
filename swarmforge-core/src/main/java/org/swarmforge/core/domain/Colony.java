@@ -50,6 +50,7 @@ public class Colony implements Serializable {
     private transient final org.swarmforge.core.structure.physics.PassiveVentilationEngine ventilationEngine;
     private transient final org.swarmforge.core.structure.physics.StructuralStabilityAnalyzer stabilityAnalyzer;
     private transient final org.swarmforge.core.engine.CompactDodEntityBuffer dodBuffer = new org.swarmforge.core.engine.CompactDodEntityBuffer(256);
+    private transient final org.swarmforge.core.engine.DodCognitiveStateBuffer cognitiveBuffer = new org.swarmforge.core.engine.DodCognitiveStateBuffer(256);
     private final Map<UUID, org.swarmforge.core.epidemiology.IndividualInfection> infectionRegistry = new java.util.concurrent.ConcurrentHashMap<>();
     private transient Random random;
 
@@ -288,17 +289,21 @@ public class Colony implements Serializable {
     }
 
     /**
-     * Get average age of individuals in a specific caste.
+     * Get average age of individuals in a specific caste via zero-allocation SoA scan.
      */
     public float getAverageAgeByCaste(Individual.Caste caste) {
-        return ColonyCensusTracker.getAverageAgeByCaste(individuals, caste);
+        return (dodBuffer != null && cognitiveBuffer != null)
+                ? cognitiveBuffer.averageAgeByCaste(dodBuffer, caste)
+                : ColonyCensusTracker.getAverageAgeByCaste(individuals, caste);
     }
 
     /**
-     * Get count of individuals in a specific life stage.
+     * Get count of individuals in a specific life stage via zero-allocation SoA scan.
      */
     public int getBroodCountByStage(Individual.LifeStage stage) {
-        return ColonyCensusTracker.getBroodCountByStage(individuals, stage);
+        return (dodBuffer != null && cognitiveBuffer != null)
+                ? cognitiveBuffer.countByLifeStage(dodBuffer, stage)
+                : ColonyCensusTracker.getBroodCountByStage(individuals, stage);
     }
 
     /**
@@ -316,12 +321,16 @@ public class Colony implements Serializable {
         return dodBuffer;
     }
 
+    public org.swarmforge.core.engine.DodCognitiveStateBuffer getCognitiveBuffer() {
+        return cognitiveBuffer;
+    }
+
     /**
-     * Synchronizes living entity transforms, health, energy, caste, and job into the contiguous
-     * primitive SoA arrays of {@link #dodBuffer} for DOD/SIMD parity with the Rust native engine.
+     * Synchronizes living entity transforms, health, energy, caste, job, and cognitive/physiological state
+     * into the contiguous primitive SoA arrays for DOD/SIMD parity with the Rust native engine.
      */
     public void syncDodBuffer() {
-        ColonyPopulationHelper.syncDodBuffer(id, individuals, dodBuffer);
+        ColonyPopulationHelper.syncDodBuffer(id, individuals, dodBuffer, cognitiveBuffer);
     }
 
     /**
