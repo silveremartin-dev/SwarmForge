@@ -382,19 +382,15 @@ public class SwarmForgeClient extends Application {
             worldEditorPane.setActive(isWorldTabSelected);
         }
 
+        boolean simNeedsJme = sim3DFocused && simWorldViewer != null
+                && simWorldViewer.getCurrentRenderMode() != WorldEditorPane.RenderMode.SCIENTIFIC;
         boolean isWorld3DFocused = isWorldTabSelected && worldEditorPane != null
                 && worldEditorPane.getCurrentRenderMode() != WorldEditorPane.RenderMode.SCIENTIFIC;
 
-        boolean jmeNeeded = sim3DFocused || isWorld3DFocused;
+        boolean jmeNeeded = simNeedsJme || isWorld3DFocused;
 
         if (gameView != null) {
             gameView.setRenderingActive(jmeNeeded);
-        }
-        if (worldEditorPane != null && worldEditorPane.getGameView() != null) {
-            worldEditorPane.getGameView().setRenderingActive(jmeNeeded);
-        }
-        if (simWorldViewer != null && simWorldViewer.getGameView() != null) {
-            simWorldViewer.getGameView().setRenderingActive(jmeNeeded);
         }
 
         boolean isSimRunning = (localSimulation != null && localSimulation.isRunning());

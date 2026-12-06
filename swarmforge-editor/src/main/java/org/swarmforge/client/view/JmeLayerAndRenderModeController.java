@@ -86,6 +86,7 @@ public class JmeLayerAndRenderModeController {
     }
 
     void applyRenderModeInternal(RenderMode mode) {
+        if (mode == RenderMode.SCIENTIFIC) return;
         if (mode == null) mode = RenderMode.REALISTIC;
         app.currentRenderMode = mode;
         app.isGamifiedVoxelMode = (mode == RenderMode.GAMIFIED);

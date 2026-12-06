@@ -66,12 +66,13 @@ public class TrackedIndividualPane extends VBox {
 
     public TrackedIndividualPane() {
         setSpacing(6);
-        setPadding(new Insets(10, 12, 10, 12));
-        setPrefWidth(340);
-        setMaxWidth(360);
-        setStyle("-fx-background-color: rgba(15, 23, 42, 0.94); " +
-                "-fx-border-color: #f59e0b; -fx-border-width: 1.5; " +
-                "-fx-border-radius: 10; -fx-background-radius: 10;");
+        setPadding(new Insets(10, 14, 10, 14));
+        setMinWidth(430);
+        setPrefWidth(460);
+        setMaxWidth(520);
+        setMinHeight(Region.USE_PREF_SIZE);
+        setMaxHeight(Region.USE_PREF_SIZE);
+        getStyleClass().addAll("card-pane", "tracked-ant-card");
 
         // Header
         HBox headerBox = new HBox(6);
@@ -79,6 +80,10 @@ public class TrackedIndividualPane extends VBox {
 
         titleLabel = new Label();
         titleLabel.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.no_ant_title"));
+        titleLabel.setWrapText(true);
+        titleLabel.setMinHeight(Region.USE_PREF_SIZE);
+        titleLabel.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(titleLabel, Priority.ALWAYS);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -124,20 +129,26 @@ public class TrackedIndividualPane extends VBox {
 
         // 0. Species & Colony Row
         lblSpeciesColony = new Label("🧬 Espèce: - | 🏛️ Colonie: -");
-        lblSpeciesColony.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        lblSpeciesColony.getStyleClass().add("inspector-title");
+        lblSpeciesColony.setWrapText(true);
+        lblSpeciesColony.setMinHeight(Region.USE_PREF_SIZE);
+        lblSpeciesColony.setMaxWidth(Double.MAX_VALUE);
 
         // 1. Health Row
         HBox healthRow = new HBox(8);
         healthRow.setAlignment(Pos.CENTER_LEFT);
         lblHealthText = new Label();
         lblHealthText.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.health_none"));
-        lblHealthText.setStyle("-fx-font-size: 11px; -fx-text-fill: #cbd5e1;");
+        lblHealthText.getStyleClass().add("inspector-line");
+        lblHealthText.setWrapText(true);
+        lblHealthText.setMinHeight(Region.USE_PREF_SIZE);
 
         Region healthSpacer = new Region();
         HBox.setHgrow(healthSpacer, Priority.ALWAYS);
 
         healthBar = new ProgressBar(1.0);
-        healthBar.setPrefWidth(90);
+        healthBar.setPrefWidth(95);
+        healthBar.setMinWidth(95);
         healthBar.setPrefHeight(10);
         healthBar.setStyle("-fx-accent: #22c55e;");
         healthRow.getChildren().addAll(lblHealthText, healthSpacer, healthBar);
@@ -145,32 +156,50 @@ public class TrackedIndividualPane extends VBox {
         // 2. Energy / Hunger / Thirst
         lblEnergyHungerThirst = new Label();
         lblEnergyHungerThirst.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.metrics_none"));
-        lblEnergyHungerThirst.setStyle("-fx-font-size: 11px; -fx-text-fill: #38bdf8;");
+        lblEnergyHungerThirst.getStyleClass().add("inspector-line");
+        lblEnergyHungerThirst.setWrapText(true);
+        lblEnergyHungerThirst.setMinHeight(Region.USE_PREF_SIZE);
+        lblEnergyHungerThirst.setMaxWidth(Double.MAX_VALUE);
 
         // 3. Age / Stage / Job
         lblAgeStageJob = new Label();
         lblAgeStageJob.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.age_job_none"));
-        lblAgeStageJob.setStyle("-fx-font-size: 11px; -fx-text-fill: #e2e8f0;");
+        lblAgeStageJob.getStyleClass().add("inspector-line");
+        lblAgeStageJob.setWrapText(true);
+        lblAgeStageJob.setMinHeight(Region.USE_PREF_SIZE);
+        lblAgeStageJob.setMaxWidth(Double.MAX_VALUE);
 
         // 4. AI State
         lblAiState = new Label();
         lblAiState.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.ai_state_none"));
-        lblAiState.setStyle("-fx-font-size: 11px; -fx-text-fill: #a78bfa;");
+        lblAiState.getStyleClass().add("inspector-phero");
+        lblAiState.setWrapText(true);
+        lblAiState.setMinHeight(Region.USE_PREF_SIZE);
+        lblAiState.setMaxWidth(Double.MAX_VALUE);
 
         // 5. 3D Position
         lblPos3D = new Label();
         lblPos3D.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.pos3d_none"));
-        lblPos3D.setStyle("-fx-font-size: 11px; -fx-text-fill: #cbd5e1;");
+        lblPos3D.getStyleClass().add("inspector-line");
+        lblPos3D.setWrapText(true);
+        lblPos3D.setMinHeight(Region.USE_PREF_SIZE);
+        lblPos3D.setMaxWidth(Double.MAX_VALUE);
 
         // 6. Heading & Cargo
         lblHeadingCargo = new Label();
         lblHeadingCargo.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.heading_cargo_none"));
-        lblHeadingCargo.setStyle("-fx-font-size: 11px; -fx-text-fill: #cbd5e1;");
+        lblHeadingCargo.getStyleClass().add("inspector-line");
+        lblHeadingCargo.setWrapText(true);
+        lblHeadingCargo.setMinHeight(Region.USE_PREF_SIZE);
+        lblHeadingCargo.setMaxWidth(Double.MAX_VALUE);
 
         // 7. CHC Gestalt Status
         lblChcGestalt = new Label();
         lblChcGestalt.textProperty().bind(I18nManager.getInstance().createStringBinding("tracked_ant.chc_gestalt_none"));
-        lblChcGestalt.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8;");
+        lblChcGestalt.getStyleClass().add("inspector-line");
+        lblChcGestalt.setWrapText(true);
+        lblChcGestalt.setMinHeight(Region.USE_PREF_SIZE);
+        lblChcGestalt.setMaxWidth(Double.MAX_VALUE);
 
         telemetryBox.getChildren().addAll(
                 lblSpeciesColony,

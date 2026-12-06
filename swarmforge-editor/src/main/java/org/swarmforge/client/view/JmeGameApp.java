@@ -181,12 +181,12 @@ public class JmeGameApp extends SimpleApplication {
 
             DirectionalLight sun = new DirectionalLight();
             sun.setDirection(new Vector3f(-0.5f, -0.5f, -0.5f).normalizeLocal());
-            sun.setColor(new ColorRGBA(1.40f, 1.38f, 1.25f, 1.0f));
+            sun.setColor(new ColorRGBA(1.15f, 1.12f, 1.04f, 1.0f));
             rootNode.addLight(sun);
             this.sunLight = sun;
 
             com.jme3.light.AmbientLight al = new com.jme3.light.AmbientLight();
-            al.setColor(new ColorRGBA(0.70f, 0.72f, 0.75f, 1.0f));
+            al.setColor(new ColorRGBA(0.50f, 0.52f, 0.56f, 1.0f));
             rootNode.addLight(al);
 
             com.jme3.shadow.DirectionalLightShadowRenderer dlsr = new com.jme3.shadow.DirectionalLightShadowRenderer(
@@ -277,21 +277,21 @@ public class JmeGameApp extends SimpleApplication {
     float slicePlaneRatio = 1.0f;
     boolean showSkirt = true;
     boolean showElevationIsolines = false;
-    private long lastSliceRebuildMs = 0L;
+    private final java.util.concurrent.atomic.AtomicBoolean sliceRebuildPending = new java.util.concurrent.atomic.AtomicBoolean(false);
 
     public void setSlicePlaneRatio(float ratio) {
         this.slicePlaneRatio = Math.max(0.05f, Math.min(1.0f, ratio));
-        long now = System.currentTimeMillis();
-        if (now - lastSliceRebuildMs < 40L) {
-            return;
+        if (sliceRebuildPending.compareAndSet(false, true)) {
+            enqueueTask(() -> {
+                sliceRebuildPending.set(false);
+                if (vegetationVisualizer != null) {
+                    vegetationVisualizer.setSlicePlaneRatio(this.slicePlaneRatio);
+                }
+                if (lastTerrarium != null) {
+                    sceneBuilder.rebuildTerrainSliceOnly(lastTerrarium);
+                }
+            });
         }
-        lastSliceRebuildMs = now;
-        enqueueTask(() -> {
-            if (vegetationVisualizer != null) {
-                vegetationVisualizer.setSlicePlaneRatio(this.slicePlaneRatio);
-            }
-            rebuildTerrainMesh();
-        });
     }
 
     public void setShowSkirt(boolean show) {
@@ -444,8 +444,10 @@ public class JmeGameApp extends SimpleApplication {
     public void setOmmatidialVisionMode(boolean enabled) { layerController.setOmmatidialVisionMode(enabled); }
     public boolean isOmmatidialVisionMode() { return layerController.isOmmatidialVisionMode(); }
     public void setGamifiedVoxelMode(boolean gamified) { enqueueTask(() -> layerController.applyRenderModeInternal(gamified ? org.swarmforge.client.ui.WorldEditorPane.RenderMode.GAMIFIED : org.swarmforge.client.ui.WorldEditorPane.RenderMode.REALISTIC)); }
-    public void setScientificMode(boolean scientific) { enqueueTask(() -> layerController.applyRenderModeInternal(scientific ? org.swarmforge.client.ui.WorldEditorPane.RenderMode.SCIENTIFIC : org.swarmforge.client.ui.WorldEditorPane.RenderMode.REALISTIC)); }
-    public void setRenderMode(org.swarmforge.client.ui.WorldEditorPane.RenderMode mode) { enqueueTask(() -> layerController.applyRenderModeInternal(mode)); }
+    public void setRenderMode(org.swarmforge.client.ui.WorldEditorPane.RenderMode mode) {
+        if (mode == org.swarmforge.client.ui.WorldEditorPane.RenderMode.SCIENTIFIC) return;
+        enqueueTask(() -> layerController.applyRenderModeInternal(mode));
+    }
     public void setTerrainVisible(boolean visible) { layerController.setTerrainVisible(visible); }
     public void setTunnelsVisible(boolean visible) { layerController.setTunnelsVisible(visible); }
     public void setAntsVisible(boolean visible) { layerController.setAntsVisible(visible); }

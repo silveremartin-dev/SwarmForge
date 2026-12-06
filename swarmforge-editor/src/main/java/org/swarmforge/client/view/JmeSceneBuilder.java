@@ -60,9 +60,9 @@ public final class JmeSceneBuilder {
             if (app.isGamifiedVoxelMode) {
                 soilMat = new Material(app.getAssetManager(), "Common/MatDefs/Light/Lighting.j3md");
                 soilMat.setBoolean("UseMaterialColors", true);
-                soilMat.setBoolean("UseVertexColor", false);
+                soilMat.setBoolean("UseVertexColor", true);
                 soilMat.setColor("Diffuse", ColorRGBA.White);
-                soilMat.setColor("Ambient", new ColorRGBA(0.90f, 0.90f, 0.90f, 1f));
+                soilMat.setColor("Ambient", new ColorRGBA(0.55f, 0.55f, 0.55f, 1f));
                 Texture atlasTex = VoxelTextureAtlas.getAtlasTexture();
                 soilMat.setTexture("DiffuseMap", atlasTex);
             } else {
@@ -70,8 +70,8 @@ public final class JmeSceneBuilder {
                 soilMat.setBoolean("UseMaterialColors", true);
                 soilMat.setBoolean("UseVertexColor", true);
                 soilMat.setColor("Diffuse", ColorRGBA.White);
-                soilMat.setColor("Ambient", new ColorRGBA(0.70f, 0.72f, 0.75f, 1f));
-                soilMat.setColor("Specular", new ColorRGBA(0.20f, 0.20f, 0.22f, 1f));
+                soilMat.setColor("Ambient", new ColorRGBA(0.58f, 0.60f, 0.62f, 1f));
+                soilMat.setColor("Specular", new ColorRGBA(0.18f, 0.18f, 0.20f, 1f));
                 soilMat.setFloat("Shininess", 16f);
 
                 double lat = Math.abs(terrarium.getLatitude());
@@ -134,7 +134,7 @@ public final class JmeSceneBuilder {
 
             TerrainMeshGenerator generator = new TerrainMeshGenerator();
             Mesh terrainMesh = generator.generateMesh(terrarium, app.slicePlaneRatio, app.showSkirt, app.isGamifiedVoxelMode);
-            if (!app.isGamifiedVoxelMode) {
+            if (!app.isGamifiedVoxelMode && soilMat.getParam("NormalMap") != null) {
                 try {
                     Logger tbLog = Logger.getLogger("com.jme3.util.TangentBinormalGenerator");
                     tbLog.setLevel(Level.OFF);
@@ -147,22 +147,21 @@ public final class JmeSceneBuilder {
             terrainGeom.setShadowMode(RenderQueue.ShadowMode.Receive);
             app.terrainNode.attachChild(terrainGeom);
 
-            if (!app.isGamifiedVoxelMode) {
-                Mesh waterMesh = generator.generateWaterMesh(terrarium, app.slicePlaneRatio);
-                if (waterMesh != null) {
-                    Geometry waterGeom = new Geometry("WaterMesh", waterMesh);
-                    Material waterMat = new Material(app.getAssetManager(), "Common/MatDefs/Light/Lighting.j3md");
-                    waterMat.setBoolean("UseMaterialColors", true);
-                    waterMat.setColor("Diffuse", new ColorRGBA(0.18f, 0.58f, 0.92f, 0.85f));
-                    waterMat.setColor("Ambient", new ColorRGBA(0.15f, 0.45f, 0.75f, 0.85f));
-                    waterMat.setColor("Specular", new ColorRGBA(0.95f, 0.98f, 1.0f, 1.0f));
-                    waterMat.setFloat("Shininess", 64f);
-                    waterMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
-                    waterMat.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Off);
-                    waterGeom.setMaterial(waterMat);
-                    waterGeom.setQueueBucket(RenderQueue.Bucket.Transparent);
-                    app.terrainNode.attachChild(waterGeom);
-                }
+            Mesh waterMesh = generator.generateWaterMesh(terrarium, app.slicePlaneRatio);
+            if (waterMesh != null) {
+                Geometry waterGeom = new Geometry("WaterMesh", waterMesh);
+                Material waterMat = new Material(app.getAssetManager(), "Common/MatDefs/Light/Lighting.j3md");
+                waterMat.setBoolean("UseMaterialColors", true);
+                waterMat.setBoolean("UseVertexColor", true);
+                waterMat.setColor("Diffuse", new ColorRGBA(0.15f, 0.56f, 0.88f, 0.78f));
+                waterMat.setColor("Ambient", new ColorRGBA(0.12f, 0.42f, 0.70f, 0.78f));
+                waterMat.setColor("Specular", new ColorRGBA(0.95f, 0.98f, 1.0f, 1.0f));
+                waterMat.setFloat("Shininess", 96f);
+                waterMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
+                waterMat.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Off);
+                waterGeom.setMaterial(waterMat);
+                waterGeom.setQueueBucket(RenderQueue.Bucket.Transparent);
+                app.terrainNode.attachChild(waterGeom);
             }
 
             if (app.showElevationIsolines) {
@@ -180,6 +179,7 @@ public final class JmeSceneBuilder {
 
             if (app.weatherVisualizer != null) {
                 app.weatherVisualizer.setWorldDimensions(w, h);
+                app.weatherVisualizer.setSurfaceElevation(terrarium.getSurfaceElevation(w / 2f, h / 2f));
             }
 
             if (app.vegetationVisualizer != null) {
@@ -221,6 +221,34 @@ public final class JmeSceneBuilder {
                 cam.lookAt(new Vector3f(targetX, targetY + 0.5f, targetZ), Vector3f.UNIT_Y);
             }
         });
+    }
+
+    void rebuildTerrainSliceOnly(Terrarium terrarium) {
+        if (terrarium == null || app.terrainNode == null) {
+            if (terrarium != null) renderTerrarium(terrarium);
+            return;
+        }
+        Geometry existingTerrain = (Geometry) app.terrainNode.getChild("TerrainMesh");
+        if (existingTerrain == null) {
+            renderTerrarium(terrarium);
+            return;
+        }
+        TerrainMeshGenerator generator = new TerrainMeshGenerator();
+        Mesh terrainMesh = generator.generateMesh(terrarium, app.slicePlaneRatio, app.showSkirt, app.isGamifiedVoxelMode);
+        existingTerrain.setMesh(terrainMesh);
+        existingTerrain.updateModelBound();
+
+        com.jme3.scene.Spatial existingWater = app.terrainNode.getChild("WaterMesh");
+        if (existingWater instanceof Geometry waterGeom) {
+            Mesh waterMesh = generator.generateWaterMesh(terrarium, app.slicePlaneRatio);
+            if (waterMesh != null) {
+                waterGeom.setMesh(waterMesh);
+                waterGeom.updateModelBound();
+                waterGeom.setCullHint(com.jme3.scene.Spatial.CullHint.Dynamic);
+            } else {
+                waterGeom.setCullHint(com.jme3.scene.Spatial.CullHint.Always);
+            }
+        }
     }
 
     void checkAndUpdateNestArchitectures() {

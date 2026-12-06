@@ -56,9 +56,12 @@ public class ChamberInfoPane extends VBox {
 
     public ChamberInfoPane() {
         setSpacing(6);
-        setPadding(new Insets(10, 12, 10, 12));
-        setPrefWidth(360);
-        setMaxWidth(380);
+        setPadding(new Insets(10, 14, 10, 14));
+        setMinWidth(420);
+        setPrefWidth(450);
+        setMaxWidth(500);
+        setMinHeight(Region.USE_PREF_SIZE);
+        setMaxHeight(Region.USE_PREF_SIZE);
         getStyleClass().addAll("card-pane", "chamber-info-card");
 
         // Header
@@ -162,6 +165,17 @@ public class ChamberInfoPane extends VBox {
                 lblLightPressure,
                 lblStability
         );
+        for (javafx.scene.Node n : telemetryBox.getChildren()) {
+            if (n instanceof Label lbl) {
+                lbl.setWrapText(true);
+                lbl.setMinHeight(Region.USE_PREF_SIZE);
+                lbl.setMaxWidth(Double.MAX_VALUE);
+            }
+        }
+        titleLabel.setWrapText(true);
+        titleLabel.setMinHeight(Region.USE_PREF_SIZE);
+        lblOccupantsText.setWrapText(true);
+        lblOccupantsText.setMinHeight(Region.USE_PREF_SIZE);
 
         Separator sep2 = new Separator();
         sep2.setStyle("-fx-background-color: rgba(56, 189, 248, 0.3);");

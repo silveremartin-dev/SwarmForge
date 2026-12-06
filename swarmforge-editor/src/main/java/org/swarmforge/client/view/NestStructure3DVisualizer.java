@@ -194,6 +194,7 @@ public class NestStructure3DVisualizer {
         } else {
             Geometry pedicel = new Geometry("WaspPedicel", new Cylinder(6, 8, 0.025f, 0.40f, true));
             pedicel.setMaterial(paperMat);
+            pedicel.rotate(-FastMath.HALF_PI, 0, 0);
             pedicel.setLocalTranslation(x, y + 0.20f, z);
             parent.attachChild(pedicel);
 

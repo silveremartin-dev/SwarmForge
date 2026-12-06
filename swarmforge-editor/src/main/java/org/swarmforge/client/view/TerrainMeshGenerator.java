@@ -61,19 +61,21 @@ public class TerrainMeshGenerator {
                 TerrariumCell c01 = terrarium.getCell(x, y + 1, Math.min(depth - 1, Math.max(0, (int) elev01)));
                 TerrariumCell c11 = terrarium.getCell(x + 1, y + 1, Math.min(depth - 1, Math.max(0, (int) elev11)));
 
-                boolean isWaterQuad = (c00 != null && c00.material() == TerrariumCell.Material.WATER)
-                                   || (c10 != null && c10.material() == TerrariumCell.Material.WATER)
-                                   || (c01 != null && c01.material() == TerrariumCell.Material.WATER)
-                                   || (c11 != null && c11.material() == TerrariumCell.Material.WATER);
+                int waterCorners = 0;
+                if (c00 != null && c00.material() == TerrariumCell.Material.WATER) waterCorners++;
+                if (c10 != null && c10.material() == TerrariumCell.Material.WATER) waterCorners++;
+                if (c01 != null && c01.material() == TerrariumCell.Material.WATER) waterCorners++;
+                if (c11 != null && c11.material() == TerrariumCell.Material.WATER) waterCorners++;
 
-                if (!isWaterQuad) continue;
+                if (waterCorners < 2) continue;
                 hasWater = true;
 
                 int baseIdx = vertices.size() / 3;
-                float wY00 = elev00 + 0.05f;
-                float wY10 = elev10 + 0.05f;
-                float wY01 = elev01 + 0.05f;
-                float wY11 = elev11 + 0.05f;
+                float avgW = (elev00 + elev10 + elev01 + elev11) * 0.25f;
+                float wY00 = Math.max(elev00, avgW) + 0.14f;
+                float wY10 = Math.max(elev10, avgW) + 0.14f;
+                float wY01 = Math.max(elev01, avgW) + 0.14f;
+                float wY11 = Math.max(elev11, avgW) + 0.14f;
 
                 vertices.add((float) x); vertices.add(wY00); vertices.add((float) y);
                 normals.add(0f); normals.add(1f); normals.add(0f);
@@ -161,7 +163,8 @@ public class TerrainMeshGenerator {
 
                 if (mat != TerrariumCell.Material.WATER && mat != TerrariumCell.Material.ROCK && topCell != null) {
                     float hum = topCell.humidity();
-                    float moistureDarken = 1.0f - (hum * 0.18f);
+                    float humNorm = hum > 1.0f ? Math.min(1.0f, hum / 100.0f) : Math.max(0.0f, hum);
+                    float moistureDarken = 1.0f - (humNorm * 0.20f);
                     r *= moistureDarken;
                     g *= moistureDarken;
                     b *= moistureDarken;

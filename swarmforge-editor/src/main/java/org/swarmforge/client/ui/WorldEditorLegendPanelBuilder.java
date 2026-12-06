@@ -38,18 +38,18 @@ public class WorldEditorLegendPanelBuilder {
         FlowPane subFlow = new FlowPane(4, 4);
         subFlow.setPrefWrapLength(240);
         String[][] subs = {
-            {"organic", "#523219", "Organique"},
-            {"earth", "#3d2817", "Terre / Humus"},
-            {"sand", "#eab308", "Sable"},
-            {"clay", "#9a3412", "Argile"},
-            {"silt", "#ca8a04", "Limon"},
-            {"peat", "#451a03", "Tourbe"},
-            {"gravel", "#94a3b8", "Gravier"},
-            {"stone", "#64748b", "Roche"},
+            {"organic", "#5c3b21", "Organique"},
+            {"earth", "#866043", "Terre / Humus"},
+            {"sand", "#dbcf99", "Sable"},
+            {"clay", "#92522e", "Argile"},
+            {"silt", "#b59449", "Limon"},
+            {"peat", "#4b3220", "Tourbe"},
+            {"gravel", "#858585", "Gravier"},
+            {"stone", "#6e737b", "Roche"},
             {"cavities", "#0f172a", "Cavités"},
             {"roots", "#78350f", "Racines"},
-            {"river", "#0284c7", "Eau / Rivière"},
-            {"vegetation", "#15803d", "Végétation"}
+            {"river", "#287cd8", "Eau / Rivière"},
+            {"vegetation", "#56af2e", "Végétation"}
         };
         for (String[] s : subs) {
             HBox b = new HBox(4);
@@ -130,18 +130,18 @@ public class WorldEditorLegendPanelBuilder {
         pane.lblHoverInfo.setMaxWidth(230);
 
         List<String[]> substrateList = new ArrayList<>();
-        substrateList.add(new String[]{"organic", "#523219"});
-        substrateList.add(new String[]{"earth", "#3d2817"});
-        substrateList.add(new String[]{"sand", "#eab308"});
-        substrateList.add(new String[]{"clay", "#9a3412"});
-        substrateList.add(new String[]{"silt", "#ca8a04"});
-        substrateList.add(new String[]{"peat", "#451a03"});
-        substrateList.add(new String[]{"gravel", "#94a3b8"});
-        substrateList.add(new String[]{"stone", "#64748b"});
+        substrateList.add(new String[]{"organic", "#5c3b21"});
+        substrateList.add(new String[]{"earth", "#866043"});
+        substrateList.add(new String[]{"sand", "#dbcf99"});
+        substrateList.add(new String[]{"clay", "#92522e"});
+        substrateList.add(new String[]{"silt", "#b59449"});
+        substrateList.add(new String[]{"peat", "#4b3220"});
+        substrateList.add(new String[]{"gravel", "#858585"});
+        substrateList.add(new String[]{"stone", "#6e737b"});
         substrateList.add(new String[]{"cavities", "#0f172a"});
         substrateList.add(new String[]{"roots", "#78350f"});
-        substrateList.add(new String[]{"river", "#0284c7"});
-        substrateList.add(new String[]{"vegetation", "#15803d"});
+        substrateList.add(new String[]{"river", "#287cd8"});
+        substrateList.add(new String[]{"vegetation", "#56af2e"});
 
         for (String[] it : substrateList) {
             String key = it[0];

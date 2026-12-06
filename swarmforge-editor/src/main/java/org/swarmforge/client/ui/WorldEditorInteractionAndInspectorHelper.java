@@ -84,16 +84,18 @@ public final class WorldEditorInteractionAndInspectorHelper {
                     pane.lblFInspGas.setText("");
                     pane.lblFInspPhero.setText("");
                     pane.lblFInspBio.setText(text);
-                    pane.floatingMouseInspectorCard.autosize();
+                    pane.floatingMouseInspectorCard.setVisible(true);
+                    pane.floatingMouseInspectorCard.applyCss();
+                    double cardW = Math.max(380.0, Math.min(480.0, pane.floatingMouseInspectorCard.prefWidth(-1)));
+                    double cardH = Math.max(110.0, pane.floatingMouseInspectorCard.prefHeight(cardW));
+                    pane.floatingMouseInspectorCard.resize(cardW, cardH);
+                    pane.floatingMouseInspectorCard.layout();
                     if (pane.h3d != null) {
-                        double cardW = Math.max(380.0, pane.floatingMouseInspectorCard.getWidth());
-                        double cardH = Math.max(160.0, pane.floatingMouseInspectorCard.getHeight());
                         double hx = Math.max(10, Math.min(pane.h3d.getWidth() - cardW - 10, pane.lastGameViewMouseX + 15));
                         double hy = Math.max(10, Math.min(pane.h3d.getHeight() - cardH - 10, pane.lastGameViewMouseY - 20));
                         pane.floatingMouseInspectorCard.relocate(hx, hy);
                         pane.floatingMouseInspectorCard.toFront();
                     }
-                    pane.floatingMouseInspectorCard.setVisible(true);
                 }
             }
         });

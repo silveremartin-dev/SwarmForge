@@ -169,13 +169,17 @@ public class VegetationAssetPack {
                 if (mat.getMaterialDef().getMaterialParam("UseMaterialColors") != null) {
                     mat.setBoolean("UseMaterialColors", true);
                 }
-                if (mat.getMaterialDef().getMaterialParam("Ambient") != null && mat.getParam("Ambient") == null) {
-                    mat.setColor("Ambient", new ColorRGBA(0.85f, 0.85f, 0.85f, 1.0f));
-                }
                 if (mat.getMaterialDef().getMaterialParam("Diffuse") != null && mat.getParam("Diffuse") == null) {
                     mat.setColor("Diffuse", ColorRGBA.White);
                 }
-                if (mat.getMaterialDef().getMaterialParam("DiffuseMap") != null && mat.getParam("DiffuseMap") == null) {
+                com.jme3.material.MatParam diffParam = mat.getParam("Diffuse");
+                ColorRGBA diffCol = (diffParam != null && diffParam.getValue() instanceof ColorRGBA c) ? c : ColorRGBA.White;
+                if (mat.getMaterialDef().getMaterialParam("Ambient") != null) {
+                    // Prevent pure-white Ka (1,1,1) from washing out foliage shading
+                    mat.setColor("Ambient", diffCol.mult(0.45f));
+                }
+                boolean isUntintedWhite = diffCol.r > 0.95f && diffCol.g > 0.95f && diffCol.b > 0.95f;
+                if (isUntintedWhite && mat.getMaterialDef().getMaterialParam("DiffuseMap") != null && mat.getParam("DiffuseMap") == null) {
                     try {
                         com.jme3.texture.Texture atlas = assetManager.loadTexture("models/texture_gradient.png");
                         atlas.setWrap(com.jme3.texture.Texture.WrapMode.Repeat);

@@ -61,10 +61,12 @@ public class ClientTelemetryHudUpdater {
                     }
                 }
 
-                if (isSimRunning && client.isSim3DFocused() && client.simWorldViewer != null) {
-                    if (now - lastSimRenderNano >= targetIntervalNano) {
+                if (client.isSim3DFocused() && client.simWorldViewer != null
+                        && client.simWorldViewer.getCurrentRenderMode() == org.swarmforge.client.ui.WorldEditorPane.RenderMode.SCIENTIFIC) {
+                    long effectiveInterval = isSimRunning ? targetIntervalNano : 250_000_000L;
+                    if (now - lastSimRenderNano >= effectiveInterval) {
                         lastSimRenderNano = now;
-                        if (client.simWorldViewer.isActive() && client.simWorldViewer.getCurrentRenderMode() == org.swarmforge.client.ui.WorldEditorPane.RenderMode.SCIENTIFIC) {
+                        if (client.simWorldViewer.isActive()) {
                             client.simWorldViewer.repaintAllViews();
                         }
                     }

@@ -93,10 +93,17 @@ public class InsectVisualizer {
 
     public Geometry createImmatureGeometry(Individual.LifeStage stage) {
         if (stage == Individual.LifeStage.EGG) {
-            // EGG: Translucent pearlescent oblong smooth ellipsoid
-            Sphere sphere = new Sphere(14, 14, 0.12f);
-            Geometry geom = new Geometry("Immature_EGG", sphere);
-            geom.setLocalScale(0.70f, 1.35f, 0.70f);
+            // EGG: Baked oblong ellipsoid so uniform setLocalScale() preserves proportions
+            List<Vector3f> pos = new ArrayList<>();
+            List<Vector3f> norm = new ArrayList<>();
+            List<Integer> idx = new ArrayList<>();
+            addEllipsoid(pos, norm, idx, 0, Vector3f.ZERO, 0.26f, 0.26f, 0.50f, 12, 12);
+            Mesh mesh = new Mesh();
+            mesh.setBuffer(Type.Position, 3, BufferUtils.createFloatBuffer(pos.toArray(new Vector3f[0])));
+            mesh.setBuffer(Type.Normal, 3, BufferUtils.createFloatBuffer(norm.toArray(new Vector3f[0])));
+            mesh.setBuffer(Type.Index, 1, BufferUtils.createIntBuffer(idx.stream().mapToInt(i -> i).toArray()));
+            mesh.updateBound();
+            Geometry geom = new Geometry("Immature_EGG", mesh);
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
             mat.setColor("Diffuse", new ColorRGBA(0.96f, 0.96f, 0.90f, 0.88f));
@@ -141,10 +148,17 @@ public class InsectVisualizer {
             geom.setMaterial(mat);
             return geom;
         } else {
-            // PUPA: Exarate pupa with leg/antennae outline or silk cocoon casing
-            Sphere sphere = new Sphere(14, 14, 0.16f);
-            Geometry geom = new Geometry("Immature_PUPA", sphere);
-            geom.setLocalScale(0.75f, 1.50f, 0.85f);
+            // PUPA: Baked silk cocoon ellipsoid so uniform setLocalScale() preserves proportions
+            List<Vector3f> pos = new ArrayList<>();
+            List<Vector3f> norm = new ArrayList<>();
+            List<Integer> idx = new ArrayList<>();
+            addEllipsoid(pos, norm, idx, 0, Vector3f.ZERO, 0.25f, 0.24f, 0.50f, 12, 12);
+            Mesh mesh = new Mesh();
+            mesh.setBuffer(Type.Position, 3, BufferUtils.createFloatBuffer(pos.toArray(new Vector3f[0])));
+            mesh.setBuffer(Type.Normal, 3, BufferUtils.createFloatBuffer(norm.toArray(new Vector3f[0])));
+            mesh.setBuffer(Type.Index, 1, BufferUtils.createIntBuffer(idx.stream().mapToInt(i -> i).toArray()));
+            mesh.updateBound();
+            Geometry geom = new Geometry("Immature_PUPA", mesh);
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
             mat.setColor("Diffuse", new ColorRGBA(0.86f, 0.78f, 0.58f, 1.0f));
@@ -257,10 +271,11 @@ public class InsectVisualizer {
             boolean isMale = (caste == Individual.Caste.MALE);
 
             if (isQueen) {
-                headRx = 0.14f; headRy = 0.13f; headRz = 0.14f;
-                thoraxRx = 0.17f; thoraxRy = 0.16f; thoraxRz = 0.22f; // Hypertrophied wing-muscle alitrunk
-                petioleR = 0.065f;
-                gasterRx = 0.26f; gasterRy = 0.24f; gasterRz = 0.40f; // Physogastric distended gaster
+                // Normalized to ~1.0 unit total length so InsectScaleCalculator bodyLengthMm controls real size without double-scaling
+                headRx = 0.10f; headRy = 0.09f; headRz = 0.10f;
+                thoraxRx = 0.12f; thoraxRy = 0.11f; thoraxRz = 0.16f;
+                petioleR = 0.045f;
+                gasterRx = 0.18f; gasterRy = 0.17f; gasterRz = 0.28f;
             } else if (isSoldier) {
                 headRx = 0.18f; headRy = 0.16f; headRz = 0.18f; // Hypertrophied macrocephalic cranium
                 thoraxRx = 0.12f; thoraxRy = 0.11f; thoraxRz = 0.17f;

@@ -165,7 +165,15 @@ public class VegetationVisualizer {
 
     public void setSlicePlaneRatio(float ratio) {
         this.slicePlaneRatio = Math.max(0.05f, Math.min(1.0f, ratio));
-        rebuildVegetation(currentGridWidth, currentGridHeight, activeTerrarium, activeVegetationSystem);
+        float cutX = Math.max(2f, currentGridWidth * this.slicePlaneRatio);
+        for (Spatial child : rootNode.getChildren()) {
+            if (child == atmosphereVisualizer.getNode()
+                    || child == nestVisualizer.getNestArchitectureNode()
+                    || child == nestVisualizer.getColonyInfrastructureNode()) {
+                continue;
+            }
+            child.setCullHint(child.getLocalTranslation().x <= cutX ? Spatial.CullHint.Dynamic : Spatial.CullHint.Always);
+        }
     }
 
     public void rebuildVegetation(int gridWidth, int gridHeight) {

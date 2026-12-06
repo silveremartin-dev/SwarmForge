@@ -92,29 +92,9 @@ public class WorldEditorPane extends BaseWorldEditorPane {
         return currentRenderMode;
     }
 
-    public void setActive(boolean active) {
-        this.isActive = active;
-        if (gameView != null) {
-            gameView.setRenderingActive(active && currentRenderMode != RenderMode.SCIENTIFIC);
-        }
-        if (active) {
-            if (isSimulationMode && currentRenderMode != RenderMode.SCIENTIFIC) attachGameView();
-            repaintAllViews();
-        } else {
-            if (floatingMouseInspectorCard != null) floatingMouseInspectorCard.setVisible(false);
-        }
-    }
+    public void setActive(boolean active) { WorldEditorVisibilityHelper.setActive(this, active); }
 
-    public void setSimulation(Simulation sim) {
-        this.activeSimulation = sim;
-        if (gameView != null && gameView.getGameApp() != null) {
-            gameView.getGameApp().setSimulation(sim);
-            if (sim != null && sim.getTerrarium() != null) {
-                gameView.getGameApp().renderTerrarium(sim.getTerrarium());
-            }
-        }
-        repaintAllViews();
-    }
+    public void setSimulation(Simulation sim) { WorldEditorVisibilityHelper.setSimulation(this, sim); }
 
     public Simulation getActiveSimulation() { return activeSimulation; }
 

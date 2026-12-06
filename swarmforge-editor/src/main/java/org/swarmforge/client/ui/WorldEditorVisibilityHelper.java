@@ -21,6 +21,42 @@ public final class WorldEditorVisibilityHelper {
     private WorldEditorVisibilityHelper() {
     }
 
+    static void setActive(WorldEditorPane pane, boolean active) {
+        pane.isActive = active;
+        if (pane.gameView != null && pane.gameView.getParent() == pane.h3d) {
+            pane.gameView.setRenderingActive(active && pane.currentRenderMode != WorldEditorPane.RenderMode.SCIENTIFIC);
+        }
+        if (active) {
+            if (pane.isSimulationMode && pane.currentRenderMode != WorldEditorPane.RenderMode.SCIENTIFIC) {
+                pane.attachGameView();
+            }
+            if (javafx.application.Platform.isFxApplicationThread()) {
+                pane.repaintAllViews();
+            }
+            javafx.application.Platform.runLater(pane::repaintAllViews);
+        } else if (pane.floatingMouseInspectorCard != null) {
+            pane.floatingMouseInspectorCard.setVisible(false);
+        }
+    }
+
+    static void setSimulation(WorldEditorPane pane, org.swarmforge.core.simulation.Simulation sim) {
+        pane.activeSimulation = sim;
+        if (sim != null && sim.getTerrarium() != null) {
+            WorldEditorDisasterAndExportHelper.importFromTerrarium(pane, sim.getTerrarium());
+        }
+        if (pane.gameView != null && pane.gameView.getGameApp() != null) {
+            pane.gameView.getGameApp().setSimulation(sim);
+            if (sim != null && sim.getTerrarium() != null) {
+                pane.gameView.getGameApp().renderTerrarium(sim.getTerrarium());
+            }
+        }
+        if (javafx.application.Platform.isFxApplicationThread()) {
+            pane.repaintAllViews();
+        } else {
+            javafx.application.Platform.runLater(pane::repaintAllViews);
+        }
+    }
+
     static void setSimulationMode(WorldEditorPane pane, boolean simMode) {
         pane.isSimulationMode = simMode;
         pane.setHideHeaderPresets(simMode);
@@ -58,7 +94,7 @@ public final class WorldEditorVisibilityHelper {
                 pane.canvas3D.setManaged(true);
                 pane.canvas3D.toFront();
             }
-            if (pane.gameView != null) {
+            if (pane.gameView != null && pane.gameView.getParent() == pane.h3d) {
                 pane.gameView.setVisible(false);
                 pane.gameView.setManaged(false);
                 pane.gameView.setRenderingActive(false);
@@ -70,6 +106,7 @@ public final class WorldEditorVisibilityHelper {
             if (pane.weatherOverlayPane != null) pane.weatherOverlayPane.toFront();
             pane.isActive = true;
             pane.repaintAllViews();
+            javafx.application.Platform.runLater(pane::repaintAllViews);
             return;
         }
 
@@ -86,7 +123,7 @@ public final class WorldEditorVisibilityHelper {
             pane.gameView.setManaged(false);
             pane.gameView.setRenderingActive(false);
         }
-        if (pane.gameView != null) {
+        if (pane.gameView != null && pane.gameView.getParent() == pane.h3d) {
             pane.gameView.setRenderingActive(pane.isActive && !isSci);
         }
         if (pane.floatingMouseInspectorCard != null) pane.floatingMouseInspectorCard.toFront();
@@ -96,6 +133,9 @@ public final class WorldEditorVisibilityHelper {
         if (pane.weatherOverlayPane != null) pane.weatherOverlayPane.toFront();
         if (isSci) pane.isActive = true;
         pane.repaintAllViews();
+        if (isSci) {
+            javafx.application.Platform.runLater(pane::repaintAllViews);
+        }
     }
 
     static void attachGameView(WorldEditorPane pane) {

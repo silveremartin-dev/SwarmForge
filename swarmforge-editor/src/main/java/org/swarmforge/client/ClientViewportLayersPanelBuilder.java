@@ -63,6 +63,7 @@ public class ClientViewportLayersPanelBuilder {
             } else {
                 client.simWorldViewer.setRenderMode(WorldEditorPane.RenderMode.REALISTIC);
             }
+            client.update3DRenderingState();
         });
         comboRenderMode.getSelectionModel().select(0);
 

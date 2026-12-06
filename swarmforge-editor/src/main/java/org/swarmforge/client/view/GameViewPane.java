@@ -82,12 +82,6 @@ public class GameViewPane extends Pane {
         }
     }
 
-    public void setScientificMode(boolean scientific) {
-        if (gameApp != null) {
-            gameApp.setScientificMode(scientific);
-        }
-    }
-
     public void setRenderMode(org.swarmforge.client.ui.WorldEditorPane.RenderMode mode) {
         if (gameApp != null) {
             gameApp.setRenderMode(mode);

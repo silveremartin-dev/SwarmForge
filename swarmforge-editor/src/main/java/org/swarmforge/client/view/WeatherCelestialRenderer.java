@@ -105,8 +105,8 @@ public class WeatherCelestialRenderer {
 
                 if (sunLight != null) {
                     sunLight.setDirection(new Vector3f(worldCenterX - sx, 10f - sy, worldCenterZ - sz).normalizeLocal());
-                    float intensity = Math.max(0.75f, weather.getLightLevel() * 2.5f);
-                    sunLight.setColor(new ColorRGBA(1.35f, 1.30f, 1.20f, 1.0f).mult(intensity));
+                    float intensity = Math.max(0.65f, Math.min(1.15f, weather.getLightLevel() * 1.15f));
+                    sunLight.setColor(new ColorRGBA(1.08f, 1.04f, 0.96f, 1.0f).mult(intensity));
                 }
             }
         }

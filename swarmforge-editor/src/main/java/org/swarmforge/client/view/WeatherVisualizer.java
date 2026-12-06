@@ -56,10 +56,6 @@ public class WeatherVisualizer {
     private Node fireNode;
     private WeatherGroundCoverRenderer groundCoverRenderer;
 
-    // Scientific Mode Vector & Isoline Indicators
-    private Node scientificVectorNode;
-    private final List<Geometry> scientificWindArrows = new ArrayList<>();
-
     private boolean showSun = true;
     private boolean showLightning = true;
     private boolean showClouds = true;
@@ -85,7 +81,6 @@ public class WeatherVisualizer {
         initGodRays();
         initGroundSnowAndIceCover();
         initLightningNode();
-        initScientificVectors();
     }
 
     public Node getRootNode() {
@@ -104,7 +99,12 @@ public class WeatherVisualizer {
             rebuildClouds();
             initMistAndFire();
             initGroundSnowAndIceCover();
-            initScientificVectors();
+        }
+    }
+
+    public void setSurfaceElevation(float elevationY) {
+        if (groundCoverRenderer != null) {
+            groundCoverRenderer.setSurfaceElevation(elevationY);
         }
     }
 
@@ -260,27 +260,6 @@ public class WeatherVisualizer {
         if (fireNode != null) {
             fireNode.setCullHint(showFire ? com.jme3.scene.Spatial.CullHint.Never : com.jme3.scene.Spatial.CullHint.Always);
         }
-    }
-
-    private void initScientificVectors() {
-        if (scientificVectorNode != null) scientificVectorNode.removeFromParent();
-        scientificVectorNode = new Node("ScientificVectors");
-        scientificWindArrows.clear();
-
-        Material vecMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        vecMat.setColor("Color", new ColorRGBA(0.2f, 0.85f, 1.0f, 0.95f));
-
-        Cylinder arrow = new Cylinder(4, 4, 0.06f, 2.5f, true);
-        for (int i = 0; i < 16; i++) {
-            Geometry g = new Geometry("VelocityVector_" + i, arrow);
-            g.setMaterial(vecMat);
-            float gx = (worldWidth * 0.15f) + (i % 4) * (worldWidth * 0.23f);
-            float gz = (worldHeight * 0.15f) + (i / 4) * (worldHeight * 0.23f);
-            g.setLocalTranslation(gx, 15f, gz);
-            scientificWindArrows.add(g);
-            scientificVectorNode.attachChild(g);
-        }
-        rootNode.attachChild(scientificVectorNode);
     }
 
     private void initLightningNode() {

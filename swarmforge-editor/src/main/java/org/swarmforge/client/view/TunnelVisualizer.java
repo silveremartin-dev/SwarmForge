@@ -3,6 +3,7 @@ package org.swarmforge.client.view;
 import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
@@ -28,6 +29,7 @@ public class TunnelVisualizer {
     private final AssetManager assetManager;
     private final Node rootNode;
     private final Map<java.util.UUID, Geometry> nodeGeometries = new HashMap<>();
+    private final java.util.Set<String> edgeKeys = new java.util.HashSet<>();
     private org.swarmforge.core.domain.Terrarium terrarium;
     private RenderMode currentRenderMode = RenderMode.REALISTIC;
 
@@ -37,7 +39,12 @@ public class TunnelVisualizer {
     }
 
     public void setTerrarium(org.swarmforge.core.domain.Terrarium terrarium) {
-        this.terrarium = terrarium;
+        if (this.terrarium != terrarium) {
+            this.terrarium = terrarium;
+            rootNode.detachAllChildren();
+            nodeGeometries.clear();
+            edgeKeys.clear();
+        }
     }
 
     public void setRenderMode(RenderMode mode) {
@@ -45,6 +52,7 @@ public class TunnelVisualizer {
             this.currentRenderMode = mode;
             rootNode.detachAllChildren();
             nodeGeometries.clear();
+            edgeKeys.clear();
         }
     }
 
@@ -56,10 +64,6 @@ public class TunnelVisualizer {
         if (network == null)
             return;
 
-        if (network.getNodeCount() == nodeGeometries.size()) {
-            return;
-        }
-
         for (TunnelNode node : network.getNodes()) {
             if (!nodeGeometries.containsKey(node.id())) {
                 Geometry geom = createNodeGeometry(node);
@@ -68,15 +72,15 @@ public class TunnelVisualizer {
             }
         }
 
-        // Edges (draw as cylinders or voxel prisms)
+        // Edges (draw as connected cylinders or voxel shafts following curved path points if present)
         for (TunnelEdge edge : network.getEdges()) {
             String edgeName = "Edge_" + edge.fromNode() + "_" + edge.toNode();
-            if (rootNode.getChild(edgeName) == null) {
+            if (!edgeKeys.contains(edgeName)) {
                 TunnelNode n1 = network.getNode(edge.fromNode());
                 TunnelNode n2 = network.getNode(edge.toNode());
                 if (n1 != null && n2 != null) {
-                    Geometry edgeGeom = createEdgeGeometry(n1, n2, edgeName);
-                    rootNode.attachChild(edgeGeom);
+                    attachEdgeGeometry(n1, n2, edge, edgeName);
+                    edgeKeys.add(edgeName);
                 }
             }
         }
@@ -92,50 +96,39 @@ public class TunnelVisualizer {
 
     private Geometry createNodeGeometry(TunnelNode node) {
         float mmPerWorldUnit = (terrainSideMeters * 1000.0f) / Math.max(1, gridWidth);
-        
-        float rx, ry, rz;
-        if (node.radiusX() > 0.01f && node.radiusY() > 0.01f && node.radiusZ() > 0.01f) {
-            rx = node.radiusX();
-            ry = node.radiusY();
-            rz = node.radiusZ();
-        } else {
-            // Biological chamber sizes calibrated in mm to real-world nest architectures
-            float radiusMm = switch (node.type()) {
-                case QUEEN_CHAMBER -> 22.0f; // 44mm diameter royal chamber
-                case FUNGUS_GARDEN -> 20.0f; // 40mm diameter fungus vault
-                case HIBERNATION -> 18.0f;
-                case BROOD_CHAMBER, FOOD_STORAGE -> 14.0f; // 28mm diameter brood/granary chamber
-                case ENTRANCE -> 10.0f; // 20mm diameter entrance vestibule
-                default -> 8.0f;
-            };
-            float radius3D = radiusMm / mmPerWorldUnit;
-            rx = radius3D;
-            ry = radius3D;
-            rz = radius3D * 0.60f;
-        }
+
+        // Biological chamber radii calibrated in mm to real-world nest architectures
+        float radiusMm = switch (node.type()) {
+            case QUEEN_CHAMBER -> 24.0f; // 48 mm royal chamber
+            case FUNGUS_GARDEN -> 22.0f; // 44 mm fungus vault
+            case HIBERNATION -> 18.0f;
+            case BROOD_CHAMBER, FOOD_STORAGE, LEAF_CACHE -> 16.0f; // 32 mm brood/granary chamber
+            case ENTRANCE -> 9.0f; // 18 mm entrance vestibule
+            default -> 8.0f;
+        };
+        float bioRadius = radiusMm / mmPerWorldUnit;
+        // Clamp any oversized architect radii so chambers never inflate into giant surface clouds
+        float maxRadius = Math.max(bioRadius * 1.8f, 0.30f);
+        float rx = (node.radiusX() > 0.01f) ? Math.min(node.radiusX(), maxRadius) : bioRadius;
+        float ry = (node.radiusY() > 0.01f) ? Math.min(node.radiusY(), maxRadius) : bioRadius;
+        float rz = (node.radiusZ() > 0.01f) ? Math.min(node.radiusZ(), maxRadius * 0.65f) : bioRadius * 0.60f;
 
         Geometry geom;
         if (currentRenderMode == RenderMode.GAMIFIED) {
-            // Gamified Voxel Cube Block
             Box box = new Box(rx, rz, ry);
             geom = new Geometry("Node_" + node.id(), box);
         } else {
-            // Realistic Mode: Lenticular Ellipsoidal Chamber
             if (node.type() == TunnelNetwork.ChamberType.TUNNEL) {
-                // Do not render intermediate tunnel pathway waypoints as spheres in realistic mode
-                // This completely prevents the "spheres stuck to each other" artifact across galleries
                 geom = new Geometry("Node_" + node.id(), new Box(0.001f, 0.001f, 0.001f));
                 geom.setCullHint(com.jme3.scene.Spatial.CullHint.Always);
             } else {
-                // Realistic Lenticular Ellipsoidal Chamber (flattened horizontally under lithostatic soil pressure)
-                Sphere shape = new Sphere(16, 16, 1.0f);
+                Sphere shape = new Sphere(14, 14, 1.0f);
                 geom = new Geometry("Node_" + node.id(), shape);
                 geom.setLocalScale(rx, rz, ry);
             }
         }
 
-        float surfaceY = terrarium != null ? terrarium.getSurfaceElevation(node.x(), node.y()) : 0f;
-        float posY = (node.z() <= 0) ? (surfaceY + node.z()) : node.z();
+        float posY = resolveNodeElevation(node, rz);
         geom.setLocalTranslation(node.x(), posY, node.y());
         geom.setUserData("ChamberID", node.id().toString());
         geom.setUserData("ChamberType", node.type().name());
@@ -144,22 +137,26 @@ public class TunnelVisualizer {
         mat.setBoolean("UseMaterialColors", true);
         ColorRGBA col = getNodeColor(node.type());
         mat.setColor("Diffuse", col);
-        mat.setColor("Ambient", col.mult(0.65f));
+        mat.setColor("Ambient", col.mult(0.55f));
 
-        // Saliva Masonry Lining & Cuticular SSS Translucency
         if (currentRenderMode == RenderMode.REALISTIC) {
-            mat.setColor("Specular", new ColorRGBA(0.35f, 0.28f, 0.20f, 1.0f));
-            mat.setFloat("Shininess", 16.0f); // Polished saliva-bonded earthen sheen
-            if (node.type() == TunnelNetwork.ChamberType.BROOD_CHAMBER || node.type() == TunnelNetwork.ChamberType.QUEEN_CHAMBER) {
-                // Cuticular Subsurface Scattering (SSS) translucent ivory warmth
-                mat.setColor("Diffuse", new ColorRGBA(0.82f, 0.74f, 0.62f, 1.0f));
-                mat.setColor("Ambient", new ColorRGBA(0.55f, 0.48f, 0.38f, 1.0f));
-            }
+            mat.setColor("Specular", new ColorRGBA(0.28f, 0.22f, 0.16f, 1.0f));
+            mat.setFloat("Shininess", 16.0f);
         }
 
         geom.setMaterial(mat);
-
         return geom;
+    }
+
+    private float resolveNodeElevation(TunnelNode node, float halfHeight) {
+        float surfaceY = terrarium != null ? terrarium.getSurfaceElevation(node.x(), node.y()) : 0f;
+        float posY = (node.z() < 0f) ? (surfaceY + node.z()) : node.z();
+        if (terrarium != null && node.type() != TunnelNetwork.ChamberType.ENTRANCE) {
+            posY = Math.min(surfaceY - Math.max(0.15f, halfHeight), posY);
+        } else if (terrarium != null) {
+            posY = Math.min(surfaceY - 0.04f, posY);
+        }
+        return Math.max(0.2f, posY);
     }
 
     private float customGalleryDiameterMm = -1.0f;
@@ -168,41 +165,54 @@ public class TunnelVisualizer {
         this.customGalleryDiameterMm = customGalleryDiameterMm;
     }
 
-    private Geometry createEdgeGeometry(TunnelNode n1, TunnelNode n2, String name) {
-        float surfaceY1 = terrarium != null ? terrarium.getSurfaceElevation(n1.x(), n1.y()) : 0f;
-        float posY1 = (n1.z() <= 0) ? (surfaceY1 + n1.z()) : n1.z();
-        float surfaceY2 = terrarium != null ? terrarium.getSurfaceElevation(n2.x(), n2.y()) : 0f;
-        float posY2 = (n2.z() <= 0) ? (surfaceY2 + n2.z()) : n2.z();
+    private void attachEdgeGeometry(TunnelNode n1, TunnelNode n2, TunnelEdge edge, String baseName) {
+        Vector3f pStart = new Vector3f(n1.x(), resolveNodeElevation(n1, 0.12f), n1.y());
+        Vector3f pEnd = new Vector3f(n2.x(), resolveNodeElevation(n2, 0.12f), n2.y());
 
-        Vector3f p1 = new Vector3f(n1.x(), posY1, n1.y());
-        Vector3f p2 = new Vector3f(n2.x(), posY2, n2.y());
+        java.util.List<float[]> pts = edge.pathPoints();
+        if (pts != null && pts.size() >= 2) {
+            Vector3f prev = pStart;
+            for (int i = 1; i < pts.size() - 1; i++) {
+                float[] pt = pts.get(i);
+                float surf = terrarium != null ? terrarium.getSurfaceElevation(pt[0], pt[1]) : 0f;
+                float py = (pt[2] < 0f) ? (surf + pt[2]) : pt[2];
+                if (terrarium != null) py = Math.min(surf - 0.10f, py);
+                Vector3f curr = new Vector3f(pt[0], Math.max(0.2f, py), pt[1]);
+                rootNode.attachChild(createSegmentGeometry(prev, curr, baseName + "_s" + i));
+                prev = curr;
+            }
+            rootNode.attachChild(createSegmentGeometry(prev, pEnd, baseName + "_end"));
+        } else {
+            rootNode.attachChild(createSegmentGeometry(pStart, pEnd, baseName));
+        }
+    }
+
+    private Geometry createSegmentGeometry(Vector3f p1, Vector3f p2, String name) {
         Vector3f diff = p2.subtract(p1);
         float len = diff.length();
 
         float mmPerWorldUnit = (terrainSideMeters * 1000.0f) / Math.max(1, gridWidth);
-        // Real biological gallery diameter (typically 6-10 mm for standard workers/queens)
         float galleryDiameterMm = customGalleryDiameterMm > 0 ? customGalleryDiameterMm : 8.0f;
         float galleryRadius3D = (galleryDiameterMm * 0.5f) / mmPerWorldUnit;
 
         Geometry geom;
         if (currentRenderMode == RenderMode.GAMIFIED) {
-            // Square Corridor Shaft
             Box box = new Box(galleryRadius3D, galleryRadius3D, Math.max(0.01f, len * 0.5f));
             geom = new Geometry(name, box);
         } else {
-            // Cylindrical Pipe / Natural Gallery (smooth continuous organic tube)
-            Cylinder shape = new Cylinder(8, 16, galleryRadius3D, Math.max(0.01f, len), true);
+            Cylinder shape = new Cylinder(8, 12, galleryRadius3D, Math.max(0.01f, len), true);
             geom = new Geometry(name, shape);
         }
 
-        // Position at midpoint
+        // Position at exact midpoint and orient via Quaternion.lookAt(dir, up)
+        // (Avoids Spatial.lookAt(p2, up) which wrongly uses worldTranslation=(0,0,0) prior to scene attach)
         geom.setLocalTranslation(p1.add(diff.mult(0.5f)));
-
-        // Rotate to match direction (Cylinder / Box length is along Z in JME)
         if (len > 0.001f) {
             Vector3f dir = diff.normalize();
             Vector3f up = Math.abs(dir.y) > 0.95f ? Vector3f.UNIT_X : Vector3f.UNIT_Y;
-            geom.lookAt(p2, up);
+            Quaternion rot = new Quaternion();
+            rot.lookAt(dir, up);
+            geom.setLocalRotation(rot);
         }
 
         Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
@@ -211,12 +221,10 @@ public class TunnelVisualizer {
         mat.setColor("Diffuse", col);
         mat.setColor("Ambient", col.mult(0.55f));
         if (currentRenderMode == RenderMode.REALISTIC) {
-            // Saliva mucus gallery smoothing sheen
             mat.setColor("Specular", new ColorRGBA(0.32f, 0.25f, 0.18f, 1.0f));
             mat.setFloat("Shininess", 12.0f);
         }
         geom.setMaterial(mat);
-
         return geom;
     }
 

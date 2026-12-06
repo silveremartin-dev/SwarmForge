@@ -255,11 +255,17 @@ public class TerrainGenerator {
             for (int y = 0; y < height; y++) {
                 float n = noise(x * 0.05f, y * 0.05f);
                 if (n < coverage - 0.5f) {
-                    for (int z = waterLevel - 2; z <= waterLevel; z++) {
+                    for (int z = Math.max(1, waterLevel - 2); z <= waterLevel; z++) {
                         TerrariumCell cell = new TerrariumCell(
                                 x, y, z, TerrariumCell.Material.WATER,
                                 new float[TerrariumCell.PHEROMONE_TYPES], 15f, 100f);
                         terrarium.setCell(cell);
+                    }
+                    // Clear overburden above river/pond water surface so water is open to the sky
+                    for (int z = waterLevel + 1; z < terrarium.getDepth(); z++) {
+                        terrarium.setCell(new TerrariumCell(
+                                x, y, z, TerrariumCell.Material.AIR,
+                                new float[TerrariumCell.PHEROMONE_TYPES], 15f, 50f));
                     }
                 }
             }

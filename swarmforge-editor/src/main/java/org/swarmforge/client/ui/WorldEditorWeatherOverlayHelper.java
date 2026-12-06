@@ -29,11 +29,12 @@ public final class WorldEditorWeatherOverlayHelper {
     static VBox createWeatherOverlayPane(WorldEditorPane pane) {
         VBox box = new VBox(6);
         box.setPadding(new Insets(10, 14, 10, 14));
-        box.setPrefWidth(390);
-        box.setMinWidth(380);
-        box.setMaxWidth(440);
+        box.setMinWidth(440);
+        box.setPrefWidth(465);
+        box.setMaxWidth(520);
+        box.setMinHeight(Region.USE_PREF_SIZE);
+        box.setMaxHeight(Region.USE_PREF_SIZE);
         box.getStyleClass().addAll("card-pane", "weather-hud-box");
-        box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         box.setPickOnBounds(false);
         box.setMouseTransparent(true);
         box.setVisible(pane.isSimulationMode && pane.isWeatherOverlayVisible);
@@ -42,53 +43,37 @@ public final class WorldEditorWeatherOverlayHelper {
         Label title = new Label();
         title.textProperty().bind(I18nManager.getInstance().createStringBinding("weather.info_overlay.title"));
         title.getStyleClass().add("weather-hud-title");
+        title.setWrapText(true);
+        title.setMinHeight(Region.USE_PREF_SIZE);
+        title.setMaxWidth(Double.MAX_VALUE);
 
         pane.lblWeatherCoords = new Label("📍 Lat: -- • Lon: -- • Alt: --");
         pane.lblWeatherCoords.getStyleClass().add("bold-label");
         pane.lblWeatherCoords.setWrapText(true);
+        pane.lblWeatherCoords.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblWeatherCoords.setMaxWidth(Double.MAX_VALUE);
 
         GridPane grid = new GridPane();
         grid.setHgap(16);
-        grid.setVgap(4);
+        grid.setVgap(5);
         ColumnConstraints col0 = new ColumnConstraints();
-        col0.setMinWidth(175);
-        col0.setPrefWidth(180);
+        col0.setMinWidth(205);
+        col0.setPrefWidth(212);
+        col0.setHgrow(Priority.ALWAYS);
         ColumnConstraints col1 = new ColumnConstraints();
-        col1.setMinWidth(175);
-        col1.setPrefWidth(180);
+        col1.setMinWidth(205);
+        col1.setPrefWidth(212);
+        col1.setHgrow(Priority.ALWAYS);
         grid.getColumnConstraints().addAll(col0, col1);
 
-        pane.lblWeatherTemp = new Label("🌡️ Temp: --");
-        pane.lblWeatherTemp.setStyle("-fx-text-fill: #f87171; -fx-font-size: 10.5px; -fx-font-weight: bold;");
-        pane.lblWeatherTemp.setWrapText(true);
-
-        pane.lblWeatherHum = new Label("💧 Humidité: --");
-        pane.lblWeatherHum.setStyle("-fx-text-fill: #38bdf8; -fx-font-size: 10.5px;");
-        pane.lblWeatherHum.setWrapText(true);
-
-        pane.lblWeatherLight = new Label("☀️ Lumière: --");
-        pane.lblWeatherLight.setStyle("-fx-text-fill: #fde047; -fx-font-size: 10.5px;");
-        pane.lblWeatherLight.setWrapText(true);
-
-        pane.lblWeatherWindSpd = new Label("💨 Vent: --");
-        pane.lblWeatherWindSpd.setStyle("-fx-text-fill: #e2e8f0; -fx-font-size: 10.5px;");
-        pane.lblWeatherWindSpd.setWrapText(true);
-
-        pane.lblWeatherWindDir = new Label("🧭 Dir: --");
-        pane.lblWeatherWindDir.setStyle("-fx-text-fill: #cbd5e1; -fx-font-size: 10.5px;");
-        pane.lblWeatherWindDir.setWrapText(true);
-
-        pane.lblWeatherRain = new Label("🌧️ Pluie: --");
-        pane.lblWeatherRain.setStyle("-fx-text-fill: #60a5fa; -fx-font-size: 10.5px;");
-        pane.lblWeatherRain.setWrapText(true);
-
-        pane.lblWeatherPressure = new Label("📉 Pression: --");
-        pane.lblWeatherPressure.setStyle("-fx-text-fill: #a7f3d0; -fx-font-size: 10.5px;");
-        pane.lblWeatherPressure.setWrapText(true);
-
-        pane.lblWeatherMoon = new Label("🌔 Lune: --");
-        pane.lblWeatherMoon.setStyle("-fx-text-fill: #c084fc; -fx-font-size: 10.5px;");
-        pane.lblWeatherMoon.setWrapText(true);
+        pane.lblWeatherTemp = createWeatherHudLabel("🌡️ Temp: --", "inspector-line");
+        pane.lblWeatherHum = createWeatherHudLabel("💧 Humidité: --", "inspector-line");
+        pane.lblWeatherLight = createWeatherHudLabel("☀️ Lumière: --", "inspector-line");
+        pane.lblWeatherWindSpd = createWeatherHudLabel("💨 Vent: --", "inspector-line");
+        pane.lblWeatherWindDir = createWeatherHudLabel("🧭 Dir: --", "inspector-line");
+        pane.lblWeatherRain = createWeatherHudLabel("🌧️ Pluie: --", "inspector-line");
+        pane.lblWeatherPressure = createWeatherHudLabel("📉 Pression: --", "inspector-line");
+        pane.lblWeatherMoon = createWeatherHudLabel("🌔 Lune: --", "inspector-line");
 
         grid.add(pane.lblWeatherTemp, 0, 0);
         grid.add(pane.lblWeatherWindSpd, 1, 0);
@@ -102,18 +87,22 @@ public final class WorldEditorWeatherOverlayHelper {
         grid.add(pane.lblWeatherPressure, 0, 3);
         grid.add(pane.lblWeatherMoon, 1, 3);
 
-        pane.lblWeatherStatus = new Label("☀️ Ensoleillé • Jour");
-        pane.lblWeatherStatus.setStyle("-fx-text-fill: #38bdf8; -fx-font-size: 10.5px; -fx-font-weight: bold;");
-        pane.lblWeatherStatus.setWrapText(true);
-
-        pane.lblWeatherPhotoperiod = new Label("🌅 Lever: -- • 🌇 Coucher: --");
-        pane.lblWeatherPhotoperiod.setStyle("-fx-text-fill: #cbd5e1; -fx-font-size: 10px;");
-        pane.lblWeatherPhotoperiod.setWrapText(true);
+        pane.lblWeatherStatus = createWeatherHudLabel("☀️ Ensoleillé • Jour", "inspector-title");
+        pane.lblWeatherPhotoperiod = createWeatherHudLabel("🌅 Lever: -- • 🌇 Coucher: --", "inspector-line");
 
         box.getChildren().addAll(title, pane.lblWeatherCoords, grid, new Separator(), pane.lblWeatherStatus, pane.lblWeatherPhotoperiod);
         StackPane.setAlignment(box, Pos.TOP_LEFT);
         StackPane.setMargin(box, new Insets(10, 10, 10, 10));
         return box;
+    }
+
+    private static Label createWeatherHudLabel(String initialText, String styleClass) {
+        Label lbl = new Label(initialText);
+        lbl.getStyleClass().add(styleClass);
+        lbl.setWrapText(true);
+        lbl.setMinHeight(Region.USE_PREF_SIZE);
+        lbl.setMaxWidth(Double.MAX_VALUE);
+        return lbl;
     }
 
     static void updateWeatherOverlay(WorldEditorPane pane) {

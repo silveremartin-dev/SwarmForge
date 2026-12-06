@@ -86,7 +86,7 @@ public class WeatherPrecipitationRenderer {
         rainMat.getAdditionalRenderState().setBlendMode(com.jme3.material.RenderState.BlendMode.Alpha);
         Cylinder dropShape = new Cylinder(4, 4, 0.04f, 0.9f, true);
 
-        for (int i = 0; i < 45; i++) {
+        for (int i = 0; i < 140; i++) {
             Geometry drop = new Geometry("RainDrop_" + i, dropShape);
             drop.setMaterial(rainMat);
             resetParticlePos(drop, 35.0f);
@@ -144,8 +144,8 @@ public class WeatherPrecipitationRenderer {
         boolean isSnowing = showPrecipitation && (state == WeatherState.SNOW || state == WeatherState.BLIZZARD || snowRate > 0.5f);
         boolean isHailing = showPrecipitation && (state == WeatherState.HAIL);
 
-        // Rain Slant angle proportional to wind velocity
-        Quaternion rainSlant = new Quaternion().fromAngles(windDz * 0.03f, windRad, -windDx * 0.03f);
+        // Rain Slant angle: Cylinder is Z-aligned in jME3, so rotate HALF_PI around X to orient vertically
+        Quaternion rainSlant = new Quaternion().fromAngles(FastMath.HALF_PI + windDz * 0.03f, windRad, -windDx * 0.03f);
 
         for (Geometry drop : rainDrops) {
             drop.setCullHint(isRaining ? com.jme3.scene.Spatial.CullHint.Never : com.jme3.scene.Spatial.CullHint.Always);

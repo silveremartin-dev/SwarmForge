@@ -134,10 +134,16 @@ public class JmeAntVisualsUpdater {
             app.antVisuals.put(id, antGeom);
         }
 
+        boolean isUnderground = false;
         if (app.simulation != null && app.simulation.getTerrarium() != null) {
             float surfaceElevation = app.simulation.getTerrarium().getSurfaceElevation(x, z);
-            if (y >= surfaceElevation - 0.5f) {
-                y = surfaceElevation + 0.05f;
+            if (y < 0f) {
+                y = surfaceElevation + y;
+            }
+            if (y >= surfaceElevation - 0.08f) {
+                y = surfaceElevation + 0.03f;
+            } else {
+                isUnderground = true;
             }
         }
 
@@ -148,14 +154,19 @@ public class JmeAntVisualsUpdater {
         int hash = id != null ? Math.abs(id.hashCode()) : 0;
         float variance = 1.0f + (((hash % 1000) / 1000.0f) - 0.5f) * 0.10f;
 
-        Vector3f camLoc = app.getCamera() != null ? app.getCamera().getLocation() : app.cameraTarget;
-        float distToCam = camLoc.distance(antGeom.getLocalTranslation());
-        float distMin = 3.0f;
-        float distMax = 35.0f;
-        float t = Math.max(0.0f, Math.min(1.0f, (distToCam - distMin) / (distMax - distMin)));
-        float smoothT = t * t * (3.0f - 2.0f * t);
-        float maxFarMagnification = Math.max(1.0f, app.getAntVisualScaleMultiplier() * 3.5f);
-        float magnification = 1.0f + smoothT * (maxFarMagnification - 1.0f);
+        // Real biological scale (1.0x) when close to the nest or inside subterranean galleries;
+        // smooth distance-based magnification only when zoomed far out on the surface
+        float magnification = 1.0f;
+        if (!isUnderground) {
+            Vector3f camLoc = app.getCamera() != null ? app.getCamera().getLocation() : app.cameraTarget;
+            float distToCam = camLoc.distance(antGeom.getLocalTranslation());
+            float distMin = 6.0f;
+            float distMax = 35.0f;
+            float t = Math.max(0.0f, Math.min(1.0f, (distToCam - distMin) / (distMax - distMin)));
+            float smoothT = t * t * (3.0f - 2.0f * t);
+            float maxFarMagnification = Math.max(1.0f, app.getAntVisualScaleMultiplier() * 3.5f);
+            magnification = 1.0f + smoothT * (maxFarMagnification - 1.0f);
+        }
 
         antGeom.setLocalScale(baseScale * variance * magnification);
     }

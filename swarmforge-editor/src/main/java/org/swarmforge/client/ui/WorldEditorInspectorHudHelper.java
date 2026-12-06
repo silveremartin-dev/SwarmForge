@@ -25,42 +25,59 @@ public final class WorldEditorInspectorHudHelper {
         card.setPickOnBounds(false);
         card.setManaged(false);
         card.setVisible(false);
-        card.setMinWidth(360);
-        card.setPrefWidth(410);
+        card.setMinWidth(380);
+        card.setPrefWidth(420);
         card.setMaxWidth(480);
+        card.setMinHeight(Region.USE_PREF_SIZE);
         card.getStyleClass().addAll("card-pane", "inspector-hud-card");
 
         pane.lblFInspTitle = new Label();
         pane.lblFInspTitle.getStyleClass().add("inspector-title");
         pane.lblFInspTitle.setWrapText(true);
+        pane.lblFInspTitle.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblFInspTitle.setMaxWidth(Double.MAX_VALUE);
 
         pane.lblFInspAlt = new Label();
         pane.lblFInspAlt.getStyleClass().add("inspector-line");
         pane.lblFInspAlt.setWrapText(true);
+        pane.lblFInspAlt.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblFInspAlt.setMaxWidth(Double.MAX_VALUE);
 
         pane.lblFInspSubstrat = new Label();
         pane.lblFInspSubstrat.getStyleClass().add("inspector-line");
         pane.lblFInspSubstrat.setWrapText(true);
+        pane.lblFInspSubstrat.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblFInspSubstrat.setMaxWidth(Double.MAX_VALUE);
 
         pane.lblFInspClimate = new Label();
         pane.lblFInspClimate.getStyleClass().add("inspector-line");
         pane.lblFInspClimate.setWrapText(true);
+        pane.lblFInspClimate.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblFInspClimate.setMaxWidth(Double.MAX_VALUE);
 
         pane.lblFInspChem = new Label();
         pane.lblFInspChem.getStyleClass().add("inspector-chem");
         pane.lblFInspChem.setWrapText(true);
+        pane.lblFInspChem.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblFInspChem.setMaxWidth(Double.MAX_VALUE);
 
         pane.lblFInspGas = new Label();
         pane.lblFInspGas.getStyleClass().add("inspector-gas-optimal");
         pane.lblFInspGas.setWrapText(true);
+        pane.lblFInspGas.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblFInspGas.setMaxWidth(Double.MAX_VALUE);
 
         pane.lblFInspPhero = new Label();
         pane.lblFInspPhero.getStyleClass().add("inspector-phero");
         pane.lblFInspPhero.setWrapText(true);
+        pane.lblFInspPhero.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblFInspPhero.setMaxWidth(Double.MAX_VALUE);
 
         pane.lblFInspBio = new Label();
         pane.lblFInspBio.getStyleClass().add("inspector-line");
         pane.lblFInspBio.setWrapText(true);
+        pane.lblFInspBio.setMinHeight(Region.USE_PREF_SIZE);
+        pane.lblFInspBio.setMaxWidth(Double.MAX_VALUE);
 
         card.getChildren().addAll(pane.lblFInspTitle, pane.lblFInspAlt, pane.lblFInspSubstrat, pane.lblFInspClimate, pane.lblFInspChem, pane.lblFInspGas, pane.lblFInspPhero, pane.lblFInspBio);
         return card;
@@ -213,11 +230,15 @@ public final class WorldEditorInspectorHudHelper {
         pane.lblFInspPhero.setText(String.format(Locale.US, "🧪 Phéromones: %s", pheromoneInfo));
         pane.lblFInspBio.setText(String.format(Locale.US, "🐜 Contenu Voxel: %s", bioContents));
 
-        pane.floatingMouseInspectorCard.autosize();
+        pane.floatingMouseInspectorCard.setVisible(true);
+        pane.floatingMouseInspectorCard.applyCss();
+        double cardW = Math.max(380.0, Math.min(480.0, pane.floatingMouseInspectorCard.prefWidth(-1)));
+        double cardH = Math.max(175.0, pane.floatingMouseInspectorCard.prefHeight(cardW));
+        pane.floatingMouseInspectorCard.resize(cardW, cardH);
+        pane.floatingMouseInspectorCard.layout();
+
         double parentW = pane.h3d != null && pane.h3d.getWidth() > 0 ? pane.h3d.getWidth() : 800;
         double parentH = pane.h3d != null && pane.h3d.getHeight() > 0 ? pane.h3d.getHeight() : 600;
-        double cardW = Math.max(360.0, pane.floatingMouseInspectorCard.getWidth());
-        double cardH = Math.max(160.0, pane.floatingMouseInspectorCard.getHeight());
 
         double hx;
         if (screenX + cardW + 20 > parentW) {
@@ -234,7 +255,6 @@ public final class WorldEditorInspectorHudHelper {
         }
 
         pane.floatingMouseInspectorCard.relocate(hx, hy);
-        pane.floatingMouseInspectorCard.setVisible(true);
         pane.floatingMouseInspectorCard.toFront();
     }
 
