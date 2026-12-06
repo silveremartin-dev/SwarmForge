@@ -114,7 +114,6 @@ public class Simulation {
     private final java.util.Map<org.swarmforge.core.domain.Colony, org.swarmforge.core.structure.ConstructionManager> constructionManagers = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.List<org.swarmforge.core.simulation.disasters.DisasterEvent> activeDisasters = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final FlowFieldCacheManager flowFieldCache = new FlowFieldCacheManager();
-    private final org.swarmforge.core.ecs.EcsWorldManager ecsWorldManager;
     private final org.swarmforge.core.event.EventBus eventBus = org.swarmforge.core.event.EventBus.getInstance();
 
     public org.swarmforge.core.event.EventBus getEventBus() {
@@ -195,7 +194,6 @@ public class Simulation {
                 terrarium != null ? terrarium.getHeight() : 100);
 
         this.dayNightCycle = new org.swarmforge.core.world.DayNightCycle();
-        this.ecsWorldManager = new org.swarmforge.core.ecs.EcsWorldManager(this.pheromoneGrid);
         this.pluginManager = new org.swarmforge.core.plugin.PluginManager();
         this.pluginManager.setContext(new org.swarmforge.core.plugin.PluginContext(this, this.pluginManager));
     }
@@ -209,10 +207,6 @@ public class Simulation {
 
     public org.swarmforge.core.plugin.PluginManager getPluginManager() {
         return pluginManager;
-    }
-
-    public org.swarmforge.core.ecs.EcsWorldManager getEcsWorldManager() {
-        return ecsWorldManager;
     }
 
     public void setClusterManager(org.swarmforge.core.compute.ComputeCluster clusterManager) {

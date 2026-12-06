@@ -173,14 +173,19 @@ public class BenchmarkSuiteRunner {
             try { Thread.sleep(80); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
             long memBefore = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024);
 
-            org.swarmforge.core.ecs.EcsWorldManager ecsManager = new org.swarmforge.core.ecs.EcsWorldManager();
+            org.swarmforge.core.engine.JavaEcsEngine ecsEngine = new org.swarmforge.core.engine.JavaEcsEngine();
+            ecsEngine.initialize(100, 100, 40, new org.swarmforge.core.gpu.SparsePheromoneGrid(100, 100, 40));
+            ecsEngine.start();
             java.util.UUID colonyId = java.util.UUID.randomUUID();
-            ecsManager.getColonyFactory().createWorkersBatch(colonyId, popSize, 50f, 50f, 0f, null);
+            for (int p = 0; p < popSize; p++) {
+                ecsEngine.spawnAnt(colonyId, org.swarmforge.core.domain.Individual.Caste.WORKER,
+                        org.swarmforge.core.domain.Individual.Job.FORAGER, 50f, 50f, 0f, null);
+            }
 
             // Warmup
             int warmup = (popSize >= 1_000_000) ? 2 : 5;
             for (int w = 0; w < warmup; w++) {
-                ecsManager.step(deltaStep);
+                ecsEngine.step(deltaStep);
             }
 
             // Measure
@@ -190,10 +195,11 @@ public class BenchmarkSuiteRunner {
 
             for (int t = 0; t < measured; t++) {
                 long tStart = System.nanoTime();
-                ecsManager.step(deltaStep);
+                ecsEngine.step(deltaStep);
                 tickNanos[t] = System.nanoTime() - tStart;
             }
             long totalNanos = System.nanoTime() - startPhase;
+            ecsEngine.close();
 
             long memAfter = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024);
             long heapUsed = Math.max(0, memAfter - memBefore);

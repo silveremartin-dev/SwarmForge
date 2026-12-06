@@ -8,7 +8,6 @@ package org.swarmforge.core.simulation;
 
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.domain.Terrarium;
-import org.swarmforge.core.ecs.EcsWorldManager;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.spatial.AStarPathfinder;
 import org.swarmforge.core.structure.ConstructionManager;
@@ -112,13 +111,6 @@ public class SimulationEnvironmentUpdater {
                 evap += simulation.getVegetationSystem().calculateRootEvapotranspiration(solarIrr);
             }
             waterTable.tick(weather.getRainfall(), evap);
-        }
-
-        EcsWorldManager ecsWorldManager = simulation.getEcsWorldManager();
-        if (weather != null && ecsWorldManager != null) {
-            float sTemp = weather.getTemperature();
-            float sMoist = (soilHydricCoupling != null) ? (soilHydricCoupling.getMoistureAtDepth(0) / 100.0f) : (weather.getSoilHumidityAtDepth(0) / 100.0f);
-            ecsWorldManager.updateEnvironmentalBoundaryConditions(sTemp, sMoist, 0.0f);
         }
 
         boolean pheromonesProcessed = false;

@@ -8,7 +8,7 @@ package org.swarmforge.core.engine;
 
 /**
  * Common lifecycle and update interface for standalone domain simulation subsystems
- * and biophysical engines that operate alongside the Artemis-odb ECS pipeline.
+ * and biophysical engines that operate alongside the DOD SoA simulation pipeline.
  *
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant

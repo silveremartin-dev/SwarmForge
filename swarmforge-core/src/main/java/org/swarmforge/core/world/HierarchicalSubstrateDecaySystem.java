@@ -1,6 +1,6 @@
 package org.swarmforge.core.world;
 
-import com.artemis.BaseSystem;
+import org.swarmforge.core.engine.SimulationSubsystem;
 
 /**
  * Hierarchical Substrate Decay & Organic Litter Breakdown Engine.
@@ -13,7 +13,7 @@ import com.artemis.BaseSystem;
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant (Google DeepMind)
  */
-public class HierarchicalSubstrateDecaySystem extends BaseSystem {
+public class HierarchicalSubstrateDecaySystem implements SimulationSubsystem {
 
     private static final int SECTOR_SIZE = 16; // 16x16m sectors
     private static final int GRID_SECTORS_W = 8;
@@ -39,8 +39,23 @@ public class HierarchicalSubstrateDecaySystem extends BaseSystem {
     }
 
     @Override
-    protected void processSystem() {
-        timerSec += world.getDelta();
+    public void stepSubsystem(float deltaSeconds) {
+        tick(deltaSeconds);
+    }
+
+    @Override
+    public void reset() {
+        timerSec = 0f;
+        initSubstrates();
+    }
+
+    /**
+     * Advances organic litter decomposition by {@code deltaSeconds}.
+     *
+     * @param deltaSeconds Elapsed simulation step in seconds.
+     */
+    public void tick(float deltaSeconds) {
+        timerSec += deltaSeconds;
         if (timerSec < DECAY_STEP_INTERVAL_SEC) return;
         timerSec -= DECAY_STEP_INTERVAL_SEC;
 

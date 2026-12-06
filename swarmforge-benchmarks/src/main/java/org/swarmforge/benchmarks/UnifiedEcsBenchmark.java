@@ -1,6 +1,8 @@
 package org.swarmforge.benchmarks;
 
-import org.swarmforge.core.ecs.EcsWorldManager;
+import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.engine.JavaEcsEngine;
+import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import java.util.UUID;
 
 /**
@@ -38,17 +40,22 @@ public class UnifiedEcsBenchmark {
 
         long memBefore = usedHeapMB();
 
-        EcsWorldManager ecsManager = new EcsWorldManager();
+        JavaEcsEngine engine = new JavaEcsEngine();
+        engine.initialize(100, 100, 40, new SparsePheromoneGrid(100, 100, 40));
+        engine.start();
         UUID colonyId = UUID.randomUUID();
-        ecsManager.getColonyFactory().createWorkersBatch(colonyId, popSize, 50f, 50f, 0f, null);
+        for (int i = 0; i < popSize; i++) {
+            engine.spawnAnt(colonyId, Individual.Caste.WORKER, Individual.Job.FORAGER, 50f, 50f, 0f, null);
+        }
 
         // Warmup
-        for (int i = 0; i < warmupTicks; i++) ecsManager.step(dt);
+        for (int i = 0; i < warmupTicks; i++) engine.step(dt);
 
         // Benchmark
         long t0 = System.nanoTime();
-        for (int i = 0; i < benchmarkTicks; i++) ecsManager.step(dt);
+        for (int i = 0; i < benchmarkTicks; i++) engine.step(dt);
         long elapsed = System.nanoTime() - t0;
+        engine.close();
 
         long memAfter = usedHeapMB();
 

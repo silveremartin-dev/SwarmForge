@@ -34,12 +34,6 @@ public final class SimulationTickExecutor {
             SimulationEntityUpdater entityUpdater,
             SimulationTimeMachine timeMachine
     ) {
-        // Step Artemis ECS only when entities exist in the ECS world (avoids 16 empty system passes/tick)
-        if (sim.getEcsWorldManager() != null
-                && sim.getEcsWorldManager().getWorld().getAspectSubscriptionManager().get(com.artemis.Aspect.all()).getEntities().size() > 0) {
-            sim.getEcsWorldManager().step(simulationStepSeconds);
-        }
-
         // Pre-populate spatial index for individuals before brain decision processing
         sim.getSpatialIndex().clear();
         for (Colony colony : sim.getColonies()) {
