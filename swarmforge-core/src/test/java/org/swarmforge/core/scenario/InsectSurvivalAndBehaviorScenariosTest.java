@@ -57,13 +57,13 @@ public class InsectSurvivalAndBehaviorScenariosTest {
         nest.addChamber(foodVault);
 
         // Verify initial population placement
-        List<Individual> living = colony.getLivingIndividuals();
+        List<EntityRef> living = colony.getLivingIndividuals();
         assertFalse(living.isEmpty(), "Colony should be populated with living insects upon creation");
         assertTrue(colony.getPopulation() >= 31, "Colony should start with at least 31 insects (queen + workers + soldiers + bootstrapped population)");
 
         // Verify Queen placement near nest coordinates
-        Individual queen = living.stream()
-                .filter(i -> i.getCaste() == Individual.Caste.QUEEN)
+        EntityRef queen = living.stream()
+                .filter(i -> i.getCaste() == Caste.QUEEN)
                 .findFirst()
                 .orElse(null);
 
@@ -92,12 +92,11 @@ public class InsectSurvivalAndBehaviorScenariosTest {
         int initialPop = colony.getPopulation();
 
         // Simulate queen laying egg
-        Individual egg = new Individual(colony.getId(), Individual.Caste.WORKER, colony.getNestX(), colony.getNestY(), colony.getNestZ());
-        egg.setLifeStage(Individual.LifeStage.EGG);
+        EntityRef egg = colony.spawnEntity(null, 0, Caste.WORKER, null, colony.getNestX(), colony.getNestY(), colony.getNestZ());
+        egg.setLifeStage(LifeStage.EGG);
         egg.setMaturationThreshold(15f); // Accelerated maturation threshold for unit test
-        colony.addIndividual(egg);
 
-        assertTrue(colony.getBroodCountByStage(Individual.LifeStage.EGG) >= 1, "Egg should be recorded in colony brood stats");
+        assertTrue(colony.getBroodCountByStage(LifeStage.EGG) >= 1, "Egg should be recorded in colony brood stats");
 
         // Tick simulation until egg hatches/matures
         for (int i = 0; i < 50; i++) {
@@ -112,10 +111,10 @@ public class InsectSurvivalAndBehaviorScenariosTest {
     @DisplayName("Scenario 3: Feeding & Starvation Prevention (Nourriture & Alimentation)")
     void testFeedingAndStarvationPrevention() {
         Colony colony = simulation.addColony("LasiusNiger", 0, 10, 0);
-        List<Individual> workers = colony.getLivingIndividuals();
+        List<EntityRef> workers = colony.getLivingIndividuals();
 
         // Deprive workers partially
-        for (Individual w : workers) {
+        for (EntityRef w : workers) {
             w.setEnergy(30.0f);
             w.setHunger(40.0f);
         }
@@ -125,7 +124,7 @@ public class InsectSurvivalAndBehaviorScenariosTest {
         colony.addResource(ResourceType.PROTEIN, 300f);
 
         // Simulate worker feeding
-        for (Individual w : workers) {
+        for (EntityRef w : workers) {
             float sugarConsumed = colony.consumeResource(ResourceType.SUGAR, 5.0f);
             if (sugarConsumed > 0) {
                 w.setEnergy(w.getEnergy() + sugarConsumed * 10f);
@@ -133,7 +132,7 @@ public class InsectSurvivalAndBehaviorScenariosTest {
             }
         }
 
-        for (Individual w : workers) {
+        for (EntityRef w : workers) {
             assertTrue(w.getEnergy() > 30.0f, "Insect energy should increase after feeding");
             assertTrue(w.getHunger() < 40.0f, "Insect hunger should decrease after feeding");
             assertTrue(w.isAlive(), "Fed insects must remain alive");
@@ -144,10 +143,10 @@ public class InsectSurvivalAndBehaviorScenariosTest {
     @DisplayName("Scenario 4: Trophallaxis & Liquid Food Exchange (Échange de nourriture)")
     void testTrophallaxisFoodExchange() {
         Colony colony = simulation.addColony("FormicaRufa", 0, 2, 0);
-        List<Individual> insects = colony.getLivingIndividuals();
+        List<EntityRef> insects = colony.getLivingIndividuals();
 
-        Individual donor = insects.get(0);
-        Individual recipient = insects.get(1);
+        EntityRef donor = insects.get(0);
+        EntityRef recipient = insects.get(1);
 
         // Set donor with high energy (full crop) and recipient with low energy (hungry)
         donor.setEnergy(95.0f);
@@ -202,8 +201,8 @@ public class InsectSurvivalAndBehaviorScenariosTest {
 
         assertTrue(mgrA.isEnemy(colonyB.getId()), "Colony B should be marked as ENEMY of Colony A");
 
-        Individual insectA = colonyA.getLivingIndividuals().get(0);
-        Individual insectB = colonyB.getLivingIndividuals().get(0);
+        EntityRef insectA = colonyA.getLivingIndividuals().get(0);
+        EntityRef insectB = colonyB.getLivingIndividuals().get(0);
 
         insectA.setPosition(30f, 30f, 0f);
         insectB.setPosition(30.5f, 30.5f, 0f);

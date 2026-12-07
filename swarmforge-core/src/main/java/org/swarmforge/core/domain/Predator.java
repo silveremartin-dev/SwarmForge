@@ -48,7 +48,7 @@ public class Predator {
     private boolean alive = true;
 
     // Hunting
-    private Individual currentTarget;
+    private EntityRef currentTarget;
     private float attackCooldownSeconds = 0.0f;
     private int killCount = 0;
 
@@ -178,7 +178,7 @@ public class Predator {
      * 
      * @return true if target was killed
      */
-    public boolean attack(Individual target) {
+    public boolean attack(EntityRef target) {
         if (target == null || !target.isAlive())
             return false;
         if (attackCooldownSeconds > 0.0f)
@@ -239,7 +239,7 @@ public class Predator {
     /**
      * Check if an ant is caught in this predator's trap.
      */
-    public boolean isInTrap(Individual ant) {
+    public boolean isInTrap(EntityRef ant) {
         if (!trapBuilt)
             return false;
 
@@ -255,7 +255,7 @@ public class Predator {
     /**
      * Calculate distance to an ant.
      */
-    public float distanceTo(Individual ant) {
+    public float distanceTo(EntityRef ant) {
         float dx = ant.getX() - x;
         float dy = ant.getY() - y;
         float dz = ant.getZ() - z;
@@ -265,7 +265,7 @@ public class Predator {
     /**
      * Check if ant is within vision range.
      */
-    public boolean canSee(Individual ant) {
+    public boolean canSee(EntityRef ant) {
         return distanceTo(ant) <= type.getVisionRange();
     }
 
@@ -333,7 +333,7 @@ public class Predator {
         return alive;
     }
 
-    public Individual getCurrentTarget() {
+    public EntityRef getCurrentTarget() {
         return currentTarget;
     }
 
@@ -359,7 +359,7 @@ public class Predator {
         this.state = state;
     }
 
-    public void setCurrentTarget(Individual target) {
+    public void setCurrentTarget(EntityRef target) {
         this.currentTarget = target;
     }
 

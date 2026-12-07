@@ -108,7 +108,7 @@ public class RemoteRLArchitecture implements ReasoningArchitecture {
             // e.g. MOVE takes 500ms, FORAGE takes 2000ms
             this.lastDecisionTime = now;
             this.currentAction = newAction;
-            float randF = (agent instanceof org.swarmforge.core.domain.Individual ind && ind.getRandom() != null) ? ind.getRandom().nextFloat() : 0.5f;
+            float randF = (agent instanceof org.swarmforge.core.domain.EntityRef ind && ind.getRandom() != null) ? ind.getRandom().nextFloat() : 0.5f;
             this.actionDuration = (long) (500 + randF * 500); // Randomize slightly
 
             return newAction;

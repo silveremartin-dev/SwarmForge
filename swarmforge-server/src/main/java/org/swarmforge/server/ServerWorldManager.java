@@ -15,7 +15,6 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;

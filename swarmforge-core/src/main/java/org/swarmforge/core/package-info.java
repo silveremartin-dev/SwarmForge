@@ -1,6 +1,6 @@
 /**
  * Core domain logic for SwarmForge simulation.
- * Contains entities (Colony, Individual), simulation engine components,
+ * Contains entities (Colony, EntityRef), simulation engine components,
  * and ecological systems (Water, Weather).
  *
  * <p>

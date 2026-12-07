@@ -5,9 +5,9 @@
  * MIT License
  */
 package org.swarmforge.core.behavior.rl;
+import org.swarmforge.core.domain.Caste;
 
 import org.swarmforge.core.behavior.AgentView;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.species.Species;
 import org.swarmforge.core.species.SpeciesRegistry;
 
@@ -22,7 +22,7 @@ public class HeadlessAgentView implements AgentView {
     public float energy = 1.0f;
     public boolean carryingFood = false;
     public boolean atNest = false;
-    public Individual.Caste caste = Individual.Caste.WORKER;
+    public Caste caste = Caste.WORKER;
     public String insectType = "ANT";
     public boolean hasFoodNearby = false;
     public boolean hasEnemyNearby = false;
@@ -41,10 +41,10 @@ public class HeadlessAgentView implements AgentView {
     @Override public float getEnergyLevel() { return energy; }
     @Override public float getHunger() { return 1.0f - energy; }
     @Override public UUID getColonyId() { return UUID.randomUUID(); }
-    @Override public boolean isSoldier() { return caste == Individual.Caste.SOLDIER; }
-    @Override public boolean isQueen() { return caste == Individual.Caste.QUEEN; }
-    @Override public boolean isNurse() { return caste == Individual.Caste.NURSE; }
-    @Override public boolean isDrone() { return caste == Individual.Caste.MALE; }
+    @Override public boolean isSoldier() { return caste == Caste.SOLDIER; }
+    @Override public boolean isQueen() { return caste == Caste.QUEEN; }
+    @Override public boolean isNurse() { return caste == Caste.NURSE; }
+    @Override public boolean isDrone() { return caste == Caste.MALE; }
     @Override public Species getSpecies() {
         return SpeciesRegistry.getInstance().getSpecies("lasius-niger");
     }

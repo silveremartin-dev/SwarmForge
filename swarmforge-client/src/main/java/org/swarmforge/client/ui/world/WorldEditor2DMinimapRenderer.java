@@ -13,7 +13,7 @@ import javafx.scene.text.Font;
 import org.swarmforge.client.ui.WorldEditorPane;
 import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.spatial.Morton3D;
@@ -406,7 +406,7 @@ public class WorldEditor2DMinimapRenderer {
                 gcTop.setLineWidth(1.0);
                 gcTop.strokeOval(nPx - 4 * tZoom, nPy - 4 * tZoom, 8 * tZoom, 8 * tZoom);
 
-                for (Individual ind : colony.getLivingIndividuals()) {
+                for (EntityRef ind : colony.getLivingIndividuals()) {
                     double ax = ind.getX();
                     double ay = ind.getY();
                     double gx = Math.max(0.0, Math.min(gridSize - 1.0, (ax / (float) Math.max(1, activeSimulation.getTerrarium().getWidth())) * gridSize));

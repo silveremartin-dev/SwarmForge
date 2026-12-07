@@ -5,6 +5,10 @@
  * MIT License
  */
 package org.swarmforge.client;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.CarriedItem;
+import org.swarmforge.core.domain.AiState;
 
 import javafx.animation.AnimationTimer;
 import org.swarmforge.client.audio.SimulationAudioManager;
@@ -13,7 +17,7 @@ import org.swarmforge.client.ui.SimulationControlPanel;
 import org.swarmforge.client.ui.StatisticsDashboard;
 import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.world.WeatherSystem;
 
 import java.lang.management.ManagementFactory;
@@ -171,9 +175,9 @@ public class ClientTelemetryHudUpdater {
             int idx = 0;
             for (Colony col : client.localSimulation.getColonies()) {
                 int cPop = col.getPopulation();
-                int cW = col.countByCaste(Individual.Caste.WORKER);
-                int cS = col.countByCaste(Individual.Caste.SOLDIER);
-                int cQ = col.countByCaste(Individual.Caste.QUEEN);
+                int cW = col.countByCaste(Caste.WORKER);
+                int cS = col.countByCaste(Caste.SOLDIER);
+                int cQ = col.countByCaste(Caste.QUEEN);
                 float cFood = col.getFoodStored();
                 boolean queenAlive = cQ > 0;
                 String colName = col.getSpeciesName() != null && !col.getSpeciesName().isEmpty() ? col.getSpeciesName() : "Colonie #" + (idx + 1);
@@ -301,10 +305,10 @@ public class ClientTelemetryHudUpdater {
         if (client.localSimulation != null && !client.localSimulation.getColonies().isEmpty()) {
             for (Colony col : client.localSimulation.getColonies()) {
                 int cPop = col.getPopulation();
-                int cW = col.countByCaste(Individual.Caste.WORKER);
-                int cS = col.countByCaste(Individual.Caste.SOLDIER);
-                int cQ = col.countByCaste(Individual.Caste.QUEEN);
-                int cM = col.countByCaste(Individual.Caste.MALE);
+                int cW = col.countByCaste(Caste.WORKER);
+                int cS = col.countByCaste(Caste.SOLDIER);
+                int cQ = col.countByCaste(Caste.QUEEN);
+                int cM = col.countByCaste(Caste.MALE);
                 float cFood = col.getFoodStored();
                 float cWater = col.getWaterStored();
 
@@ -316,26 +320,26 @@ public class ClientTelemetryHudUpdater {
                 foodAmt += cFood;
                 waterAmt += cWater;
 
-                for (Individual ind : col.getLivingIndividuals()) {
+                for (EntityRef ind : col.getLivingIndividuals()) {
                     if (!ind.isAlive()) continue;
-                    if (ind.getCaste() == Individual.Caste.QUEEN) {
+                    if (ind.getCaste() == Caste.QUEEN) {
                         royalCare++;
-                    } else if (ind.getState() == Individual.AiState.FORAGE
-                            || ind.getJob() == Individual.Job.FORAGER
+                    } else if (ind.getState() == AiState.FORAGE
+                            || ind.getJob() == Job.FORAGER
                             || ind.isCarryingFood()) {
                         foraging++;
-                    } else if (ind.getState() == Individual.AiState.DIG
-                            || ind.getJob() == Individual.Job.BUILDER
-                            || ind.getCarriedItem() == Individual.CarriedItem.EARTH) {
+                    } else if (ind.getState() == AiState.DIG
+                            || ind.getJob() == Job.BUILDER
+                            || ind.getCarriedItem() == CarriedItem.EARTH) {
                         digging++;
-                    } else if (ind.getState() == Individual.AiState.TEND_BROOD
-                            || ind.getJob() == Individual.Job.NURSE
-                            || ind.getCarriedItem() == Individual.CarriedItem.BROOD) {
+                    } else if (ind.getState() == AiState.TEND_BROOD
+                            || ind.getJob() == Job.NURSE
+                            || ind.getCarriedItem() == CarriedItem.BROOD) {
                         nursing++;
-                    } else if (ind.getState() == Individual.AiState.ATTACKING
-                            || ind.getState() == Individual.AiState.PATROL
-                            || ind.getJob() == Individual.Job.GUARD
-                            || ind.getCaste() == Individual.Caste.SOLDIER) {
+                    } else if (ind.getState() == AiState.ATTACKING
+                            || ind.getState() == AiState.PATROL
+                            || ind.getJob() == Job.GUARD
+                            || ind.getCaste() == Caste.SOLDIER) {
                         guarding++;
                     } else {
                         resting++;
@@ -447,9 +451,9 @@ public class ClientTelemetryHudUpdater {
                     var colony = client.localSimulation.getColonies().get(0);
                     var stats = new org.swarmforge.client.ui.ColonyStats();
                     stats.population = colony.getLivingIndividuals().size();
-                    stats.queens = colony.countByCaste(Individual.Caste.QUEEN);
-                    stats.workers = colony.countByCaste(Individual.Caste.WORKER);
-                    stats.soldiers = colony.countByCaste(Individual.Caste.SOLDIER);
+                    stats.queens = colony.countByCaste(Caste.QUEEN);
+                    stats.workers = colony.countByCaste(Caste.WORKER);
+                    stats.soldiers = colony.countByCaste(Caste.SOLDIER);
                     stats.food = colony.getFoodStored();
                     stats.water = colony.getWaterStored();
                     stats.tickRate = client.localSimulation.getActualTicksPerSecond();

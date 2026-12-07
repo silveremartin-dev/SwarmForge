@@ -35,7 +35,7 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
         return colony.getRandom();
     }
 
-    public void applyGaussianAge(Individual ind, boolean isFoundingQueen) {
+    public void applyGaussianAge(EntityRef ind, boolean isFoundingQueen) {
         if (ind == null) return;
         float maxLifespanDays = ind.getMaxLifespan();
         float maxLifespanSec = maxLifespanDays * 86400.0f;
@@ -51,7 +51,7 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
         }
     }
 
-    public void applyGaussianHealth(Individual ind, boolean isFoundingQueen) {
+    public void applyGaussianHealth(EntityRef ind, boolean isFoundingQueen) {
         if (ind == null) return;
         float maxH = ind.getMaxHealth() > 0 ? ind.getMaxHealth() : 100f;
         if (isFoundingQueen) {
@@ -65,31 +65,25 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
         }
     }
 
-    public List<Individual> createQueens(int count) {
+    public List<EntityRef> createQueens(int count) {
         return createQueens(count, true);
     }
 
-    public List<Individual> createQueens(int count, boolean applyAgeDistribution) {
+    public List<EntityRef> createQueens(int count, boolean applyAgeDistribution) {
         if (count <= 0) return List.of();
-        List<Individual> batch = new ArrayList<>(count);
+        List<EntityRef> batch = new ArrayList<>(count);
         boolean isFoundingQueen = (count == 1);
 
         for (int i = 0; i < count; i++) {
-            float[] pos = getSpawningCoordinates(Individual.Caste.QUEEN, Individual.Job.NONE, i);
-            Individual ind = new Individual(colony.getId(), Individual.Caste.QUEEN, pos[0], pos[1], pos[2]);
-            ind.setHomePosition(colony.getNestX(), colony.getNestY(), colony.getNestZ());
-            ind.setSpecies(colony.getSpecies());
+            float[] pos = getSpawningCoordinates(Caste.QUEEN, Job.NONE, i);
+            EntityRef ind = colony.spawnEntity(Caste.QUEEN, Job.NONE, pos[0], pos[1], pos[2]);
             ind.setBrain(new FSMArchitecture());
-            if (getRandom() != null) {
-                ind.setRandom(new Random(getRandom().nextLong()));
-            }
             applyGaussianHealth(ind, isFoundingQueen);
             if (applyAgeDistribution) {
                 applyGaussianAge(ind, isFoundingQueen);
             }
             batch.add(ind);
         }
-        colony.addIndividualsBulk(batch);
         return batch;
     }
 
@@ -132,11 +126,11 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
         return calculateSurfaceActivityRatio(dayOfYear, hourOfDay, ambientTemp, lat);
     }
 
-    public float[] getSpawningCoordinates(Individual.Caste caste, Individual.Job job, int index) {
+    public float[] getSpawningCoordinates(Caste caste, Job job, int index) {
         return getSpawningCoordinates(caste, job, index, 180, 14.0f, 22.0f);
     }
 
-    public float[] getSpawningCoordinates(Individual.Caste caste, Individual.Job job, int index, int dayOfYear, float hourOfDay, float ambientTemp) {
+    public float[] getSpawningCoordinates(Caste caste, Job job, int index, int dayOfYear, float hourOfDay, float ambientTemp) {
         double surfaceActivityRatio = calculateSurfaceActivityRatio(dayOfYear, hourOfDay, ambientTemp);
         return ColonySpawnPositionLocator.computeInitialPositionForCaste(
                 colony, caste, index, dayOfYear, hourOfDay, ambientTemp, surfaceActivityRatio
@@ -159,59 +153,54 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
         return 500;
     }
 
-    public List<Individual> createWorkers(int count) {
+    public List<EntityRef> createWorkers(int count) {
         return createWorkers(count, true);
     }
 
-    public List<Individual> createWorkers(int count, boolean applyAgeDistribution) {
-        return createCasteBatch(count, applyAgeDistribution, Individual.Caste.WORKER,
-                i -> (i % 2 == 0) ? Individual.Job.FORAGER : Individual.Job.NURSE);
+    public List<EntityRef> createWorkers(int count, boolean applyAgeDistribution) {
+        return createCasteBatch(count, applyAgeDistribution, Caste.WORKER,
+                i -> (i % 2 == 0) ? Job.FORAGER : Job.NURSE);
     }
 
-    public List<Individual> createSoldiers(int count) {
+    public List<EntityRef> createSoldiers(int count) {
         return createSoldiers(count, true);
     }
 
-    public List<Individual> createSoldiers(int count, boolean applyAgeDistribution) {
-        return createCasteBatch(count, applyAgeDistribution, Individual.Caste.SOLDIER, i -> Individual.Job.GUARD);
+    public List<EntityRef> createSoldiers(int count, boolean applyAgeDistribution) {
+        return createCasteBatch(count, applyAgeDistribution, Caste.SOLDIER, i -> Job.GUARD);
     }
 
-    public List<Individual> createMales(int count) {
+    public List<EntityRef> createMales(int count) {
         return createMales(count, true);
     }
 
-    public List<Individual> createMales(int count, boolean applyAgeDistribution) {
-        return createCasteBatch(count, applyAgeDistribution, Individual.Caste.MALE, i -> Individual.Job.NONE);
+    public List<EntityRef> createMales(int count, boolean applyAgeDistribution) {
+        return createCasteBatch(count, applyAgeDistribution, Caste.MALE, i -> Job.NONE);
     }
 
-    private List<Individual> createCasteBatch(int count, boolean applyAgeDistribution, Individual.Caste caste,
-                                              java.util.function.IntFunction<Individual.Job> jobSupplier) {
+    private List<EntityRef> createCasteBatch(int count, boolean applyAgeDistribution, Caste caste,
+                                              java.util.function.IntFunction<Job> jobSupplier) {
         if (count <= 0) return List.of();
-        List<Individual> batch = new ArrayList<>(count);
+        List<EntityRef> batch = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            Individual.Job job = jobSupplier.apply(i);
+            Job job = jobSupplier.apply(i);
             float[] pos = getSpawningCoordinates(caste, job, i);
-            Individual ind = new Individual(colony.getId(), caste, pos[0], pos[1], pos[2]);
-            ind.setHomePosition(colony.getNestX(), colony.getNestY(), colony.getNestZ());
-            ind.setSpecies(colony.getSpecies());
-            if (job != Individual.Job.NONE) ind.setJob(job);
+            EntityRef ind = colony.spawnEntity(caste, job, pos[0], pos[1], pos[2]);
             ind.setBrain(new FSMArchitecture());
-            if (getRandom() != null) ind.setRandom(new Random(getRandom().nextLong()));
             applyGaussianHealth(ind, false);
             if (applyAgeDistribution) applyGaussianAge(ind, false);
             batch.add(ind);
         }
-        colony.addIndividualsBulk(batch);
         return batch;
     }
 
-    public List<Individual> createBrood(int count) {
+    public List<EntityRef> createBrood(int count) {
         return createBrood(count, true);
     }
 
-    public List<Individual> createBrood(int count, boolean applyAgeDistribution) {
+    public List<EntityRef> createBrood(int count, boolean applyAgeDistribution) {
         if (count <= 0) return List.of();
-        List<Individual> batch = new ArrayList<>(count);
+        List<EntityRef> batch = new ArrayList<>(count);
         TunnelNetwork tunnelNetwork = colony.getTunnelNetwork();
         Terrarium terrarium = colony.getTerrarium();
         Nest nest = colony.getNest();
@@ -276,10 +265,7 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
             sy = Math.max(1.0f, Math.min(boundH - 1.0f, sy));
             sz = Math.max(1.0f, Math.min(terrarium != null ? terrarium.getDepth() - 1 : 63, sz));
 
-            Individual ind = new Individual(colony.getId(), Individual.Caste.WORKER, sx, sy, sz);
-            ind.setHomePosition(nestX, nestY, nestZ);
-            ind.setSpecies(colony.getSpecies());
-            ind.setJob(Individual.Job.NONE);
+            EntityRef ind = colony.spawnEntity(Caste.WORKER, Job.NONE, sx, sy, sz);
             ind.setBrain(new FSMArchitecture());
             applyGaussianHealth(ind, false);
 
@@ -293,19 +279,19 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
             if (pupaDur <= 30f) pupaDur *= 60.0f;
 
             if (r < 0.35) {
-                ind.setLifeStage(Individual.LifeStage.EGG);
+                ind.setLifeStage(LifeStage.EGG);
                 ind.setMaturationThreshold(eggDur);
                 if (applyAgeDistribution) {
                     ind.setAgeInSeconds((float) (getRandom().nextDouble(0, eggDur * 0.9)));
                 }
             } else if (r < 0.75) {
-                ind.setLifeStage(Individual.LifeStage.LARVA);
+                ind.setLifeStage(LifeStage.LARVA);
                 ind.setMaturationThreshold(eggDur + larvaDur);
                 if (applyAgeDistribution) {
                     ind.setAgeInSeconds((float) (eggDur + getRandom().nextDouble(0, larvaDur * 0.9)));
                 }
             } else {
-                ind.setLifeStage(Individual.LifeStage.PUPA);
+                ind.setLifeStage(LifeStage.PUPA);
                 ind.setMaturationThreshold(eggDur + larvaDur + pupaDur);
                 if (applyAgeDistribution) {
                     ind.setAgeInSeconds((float) (eggDur + larvaDur + getRandom().nextDouble(0, pupaDur * 0.9)));
@@ -313,7 +299,6 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
             }
             batch.add(ind);
         }
-        colony.addIndividualsBulk(batch);
         return batch;
     }
 
@@ -321,11 +306,11 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
      * Lays a single newly-fertilized or unfertilized egg strictly inside the queen or brood chamber
      * with age 0 and proper egg maturation threshold.
      */
-    public Individual layEgg(Individual.Caste caste) {
-        float[] pos = ColonySpawnPositionLocator.computeSubterraneanChamberPos(colony, Individual.Caste.QUEEN, 0);
+    public EntityRef layEgg(Caste caste) {
+        float[] pos = ColonySpawnPositionLocator.computeSubterraneanChamberPos(colony, Caste.QUEEN, 0);
         // Prefer active living queen's subterranean position if inside the nest
-        for (Individual ind : colony.getIndividuals()) {
-            if (ind.isAlive() && ind.getCaste() == Individual.Caste.QUEEN) {
+        for (EntityRef ind : colony.getIndividuals()) {
+            if (ind.isAlive() && ind.getCaste() == Caste.QUEEN) {
                 float surfZ = colony.getSurfaceZAt(ind.getX(), ind.getY());
                 if (ind.getZ() < surfZ) {
                     pos[0] = ind.getX();
@@ -335,22 +320,18 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
                 break;
             }
         }
-        Individual egg = new Individual(colony.getId(), caste, pos[0], pos[1], pos[2]);
-        egg.setHomePosition(colony.getNestX(), colony.getNestY(), colony.getNestZ());
-        egg.setSpecies(colony.getSpecies());
-        egg.setJob(Individual.Job.NONE);
+        EntityRef egg = colony.spawnEntity(caste, Job.NONE, pos[0], pos[1], pos[2]);
         egg.setBrain(new FSMArchitecture());
-        egg.setLifeStage(Individual.LifeStage.EGG);
+        egg.setLifeStage(LifeStage.EGG);
         egg.setAgeInSeconds(0.0f);
         var species = colony.getSpecies();
         float eggDur = species != null ? species.getEggStageDuration() : 300f;
         if (eggDur <= 30f) eggDur *= 60.0f;
         egg.setMaturationThreshold(eggDur);
-        colony.addIndividual(egg);
         return egg;
     }
 
-    public Individual spawnUnit(CasteTemplate template) {
+    public EntityRef spawnUnit(CasteTemplate template) {
         if (colony.getProteinStored() >= template.getProteinCost() &&
                 colony.getCarbohydrateStored() >= template.getCarbohydrateCost() &&
                 colony.getWaterStored() >= template.getWaterCost()) {
@@ -359,17 +340,15 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
             colony.setCarbohydrateStored(colony.getCarbohydrateStored() - template.getCarbohydrateCost());
             colony.setWaterStored(colony.getWaterStored() - template.getWaterCost());
 
-            float[] pos = getSpawningCoordinates(Individual.Caste.WORKER, Individual.Job.NONE, 0);
-            Individual ind = new Individual(colony.getId(), template, pos[0], pos[1], pos[2]);
-            ind.setHomePosition(colony.getNestX(), colony.getNestY(), colony.getNestZ());
-            ind.setSpecies(colony.getSpecies());
+            float[] pos = getSpawningCoordinates(Caste.WORKER, Job.NONE, 0);
+            EntityRef ind = colony.spawnEntity(Caste.WORKER, Job.NONE, pos[0], pos[1], pos[2]);
+            ind.setCasteTemplate(template);
             if (template != null && template.getDecisionArchitectureType() != null) {
                 ind.setBrain(ReasoningArchitecture.create(template.getDecisionArchitectureType()));
             } else {
                 ind.setBrain(new FSMArchitecture());
             }
             applyGaussianHealth(ind, false);
-            colony.addIndividual(ind);
             return ind;
         }
         return null;

@@ -1,8 +1,9 @@
 package org.swarmforge.server.grpc;
+import org.swarmforge.core.domain.Caste;
 
 import io.grpc.stub.StreamObserver;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.protocol.grpc.*;
 import org.swarmforge.server.SwarmForgeServer;
@@ -183,7 +184,7 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
 
                                         // Add individual positions
                                         for (Colony colony : sim.getColonies()) {
-                                            for (Individual ind : colony.getLivingIndividuals()) {
+                                            for (EntityRef ind : colony.getLivingIndividuals()) {
                                                 String id = ind.getId().toString();
                                                 seenIds.add(id);
 
@@ -426,9 +427,9 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
                             .setSpecies(c.getSpeciesName())
                             .setPopulation(c.getPopulation())
                             .setFoodStored(c.getFoodStored())
-                            .setNumQueens(c.countByCaste(Individual.Caste.QUEEN))
-                            .setNumWorkers(c.countByCaste(Individual.Caste.WORKER))
-                            .setNumSoldiers(c.countByCaste(Individual.Caste.SOLDIER))
+                            .setNumQueens(c.countByCaste(Caste.QUEEN))
+                            .setNumWorkers(c.countByCaste(Caste.WORKER))
+                            .setNumSoldiers(c.countByCaste(Caste.SOLDIER))
                             .build());
                 }
             }

@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation.disasters;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.simulation.Simulation;
@@ -114,7 +114,7 @@ public class FloodDisaster implements DisasterEvent {
         if (simulation != null) {
             float drowningDamagePerTick = (intensity * 25.0f / Math.max(1, durationTicks / 10));
             for (Colony colony : simulation.getColonies()) {
-                for (Individual ant : colony.getLivingIndividuals()) {
+                for (EntityRef ant : colony.getLivingIndividuals()) {
                     if (ant.getZ() < currentWaterLevel) {
                         if (terrarium != null) {
                             int ax = (int) ant.getX();

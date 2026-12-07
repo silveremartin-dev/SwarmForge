@@ -5,6 +5,8 @@
  * MIT License
  */
 package org.swarmforge.client.view;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
@@ -17,7 +19,6 @@ import com.jme3.scene.Mesh;
 import com.jme3.scene.VertexBuffer.Type;
 import com.jme3.scene.shape.Sphere;
 import com.jme3.util.BufferUtils;
-import org.swarmforge.core.domain.Individual;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -37,10 +38,10 @@ import java.util.Map;
 public class InsectVisualizer {
 
     private final AssetManager assetManager;
-    private final Map<Individual.Caste, Mesh> meshCache = new EnumMap<>(Individual.Caste.class);
-    private final Map<Individual.Caste, Material> matCache = new EnumMap<>(Individual.Caste.class);
-    private final Map<Individual.LifeStage, Mesh> immatureMeshCache = new EnumMap<>(Individual.LifeStage.class);
-    private final Map<Individual.LifeStage, Material> immatureMatCache = new EnumMap<>(Individual.LifeStage.class);
+    private final Map<Caste, Mesh> meshCache = new EnumMap<>(Caste.class);
+    private final Map<Caste, Material> matCache = new EnumMap<>(Caste.class);
+    private final Map<LifeStage, Mesh> immatureMeshCache = new EnumMap<>(LifeStage.class);
+    private final Map<LifeStage, Material> immatureMatCache = new EnumMap<>(LifeStage.class);
     private float visualScaleMultiplier = 1.0f;
 
     public void setVisualScaleMultiplier(float visualScaleMultiplier) {
@@ -57,7 +58,7 @@ public class InsectVisualizer {
     }
 
     private void precomputeMeshes() {
-        for (Individual.Caste caste : Individual.Caste.values()) {
+        for (Caste caste : Caste.values()) {
             meshCache.put(caste, createInsectMesh(caste));
 
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
@@ -72,16 +73,16 @@ public class InsectVisualizer {
         }
     }
 
-    public Material getMaterial(Individual.Caste caste) {
+    public Material getMaterial(Caste caste) {
         return matCache.get(caste);
     }
 
-    public Mesh createInsectMesh(Individual.Caste caste) {
+    public Mesh createInsectMesh(Caste caste) {
         return createOrganismMesh(caste, null);
     }
 
 
-    public ColorRGBA getColor(Individual.Caste caste) {
+    public ColorRGBA getColor(Caste caste) {
         switch (caste) {
             case QUEEN:
                 return new ColorRGBA(0.35f, 0.12f, 0.08f, 1.0f); // Deep glossy mahogany queen
@@ -94,9 +95,9 @@ public class InsectVisualizer {
         }
     }
 
-    public Geometry createImmatureGeometry(Individual.LifeStage stage) {
-        Individual.LifeStage key = (stage == Individual.LifeStage.EGG || stage == Individual.LifeStage.LARVA)
-                ? stage : Individual.LifeStage.PUPA;
+    public Geometry createImmatureGeometry(LifeStage stage) {
+        LifeStage key = (stage == LifeStage.EGG || stage == LifeStage.LARVA)
+                ? stage : LifeStage.PUPA;
         Mesh cachedMesh = immatureMeshCache.get(key);
         Material cachedMat = immatureMatCache.get(key);
         if (cachedMesh != null && cachedMat != null) {
@@ -105,7 +106,7 @@ public class InsectVisualizer {
             return geom;
         }
 
-        if (key == Individual.LifeStage.EGG) {
+        if (key == LifeStage.EGG) {
             List<Vector3f> pos = new ArrayList<>();
             List<Vector3f> norm = new ArrayList<>();
             List<Integer> idx = new ArrayList<>();
@@ -127,7 +128,7 @@ public class InsectVisualizer {
             Geometry geom = new Geometry("Immature_EGG", mesh);
             geom.setMaterial(mat);
             return geom;
-        } else if (key == Individual.LifeStage.LARVA) {
+        } else if (key == LifeStage.LARVA) {
             List<Vector3f> pos = new ArrayList<>();
             List<Vector3f> norm = new ArrayList<>();
             List<Integer> idx = new ArrayList<>();
@@ -187,16 +188,16 @@ public class InsectVisualizer {
         }
     }
 
-    public Geometry createInsectGeometry(Individual.Caste caste, Individual.LifeStage stage) {
+    public Geometry createInsectGeometry(Caste caste, LifeStage stage) {
         return createOrganismGeometry(caste, stage, null);
     }
 
-    public Geometry createInsectGeometry(Individual.Caste caste) {
-        return createInsectGeometry(caste, Individual.LifeStage.ADULT);
+    public Geometry createInsectGeometry(Caste caste) {
+        return createInsectGeometry(caste, LifeStage.ADULT);
     }
 
-    public Geometry createOrganismGeometry(Individual.Caste caste, Individual.LifeStage stage, org.swarmforge.core.species.Species species) {
-        if (stage != Individual.LifeStage.ADULT) {
+    public Geometry createOrganismGeometry(Caste caste, LifeStage stage, org.swarmforge.core.species.Species species) {
+        if (stage != LifeStage.ADULT) {
             return createImmatureGeometry(stage);
         }
 
@@ -211,7 +212,7 @@ public class InsectVisualizer {
     private final Map<String, Mesh> speciesMeshCache = new HashMap<>();
     private final Map<String, Material> speciesMatCache = new HashMap<>();
 
-    private Mesh getOrCreateSpeciesMesh(Individual.Caste caste, org.swarmforge.core.species.Species species) {
+    private Mesh getOrCreateSpeciesMesh(Caste caste, org.swarmforge.core.species.Species species) {
         String key = (species != null ? species.getInsectOrder().name() : "ANT") + "_" + caste.name();
         if (speciesMeshCache.containsKey(key)) {
             return speciesMeshCache.get(key);
@@ -222,7 +223,7 @@ public class InsectVisualizer {
         return mesh;
     }
 
-    private Material getOrCreateSpeciesMaterial(Individual.Caste caste, org.swarmforge.core.species.Species species) {
+    private Material getOrCreateSpeciesMaterial(Caste caste, org.swarmforge.core.species.Species species) {
         String key = (species != null ? species.getInsectOrder().name() : "ANT") + "_" + caste.name();
         if (speciesMatCache.containsKey(key)) {
             return speciesMatCache.get(key);
@@ -240,19 +241,19 @@ public class InsectVisualizer {
         return mat;
     }
 
-    private ColorRGBA getSpeciesColor(Individual.Caste caste, org.swarmforge.core.species.Species species) {
+    private ColorRGBA getSpeciesColor(Caste caste, org.swarmforge.core.species.Species species) {
         org.swarmforge.core.species.Species.InsectOrder order = species != null ? species.getInsectOrder() : org.swarmforge.core.species.Species.InsectOrder.ANT;
         if (order == org.swarmforge.core.species.Species.InsectOrder.BEE) {
-            return (caste == Individual.Caste.QUEEN) ? new ColorRGBA(0.85f, 0.55f, 0.15f, 1.0f) : new ColorRGBA(0.92f, 0.72f, 0.12f, 1.0f);
+            return (caste == Caste.QUEEN) ? new ColorRGBA(0.85f, 0.55f, 0.15f, 1.0f) : new ColorRGBA(0.92f, 0.72f, 0.12f, 1.0f);
         } else if (order == org.swarmforge.core.species.Species.InsectOrder.WASP) {
             return new ColorRGBA(0.95f, 0.85f, 0.10f, 1.0f);
         } else if (order == org.swarmforge.core.species.Species.InsectOrder.TERMITE) {
-            return (caste == Individual.Caste.SOLDIER) ? new ColorRGBA(0.65f, 0.40f, 0.20f, 1.0f) : new ColorRGBA(0.92f, 0.90f, 0.80f, 1.0f);
+            return (caste == Caste.SOLDIER) ? new ColorRGBA(0.65f, 0.40f, 0.20f, 1.0f) : new ColorRGBA(0.92f, 0.90f, 0.80f, 1.0f);
         }
         return getColor(caste);
     }
 
-    public Mesh createOrganismMesh(Individual.Caste caste, org.swarmforge.core.species.Species species) {
+    public Mesh createOrganismMesh(Caste caste, org.swarmforge.core.species.Species species) {
         List<Vector3f> pos = new ArrayList<>();
         List<Vector3f> norm = new ArrayList<>();
         List<Integer> idx = new ArrayList<>();
@@ -284,9 +285,9 @@ public class InsectVisualizer {
             float thoraxRx = 0.10f, thoraxRy = 0.10f, thoraxRz = 0.16f;
             float petioleR = 0.045f;
             float gasterRx = 0.15f, gasterRy = 0.14f, gasterRz = 0.24f;
-            boolean isQueen = (caste == Individual.Caste.QUEEN);
-            boolean isSoldier = (caste == Individual.Caste.SOLDIER);
-            boolean isMale = (caste == Individual.Caste.MALE);
+            boolean isQueen = (caste == Caste.QUEEN);
+            boolean isSoldier = (caste == Caste.SOLDIER);
+            boolean isMale = (caste == Caste.MALE);
 
             if (isQueen) {
                 // Normalized to ~1.0 unit total length so InsectScaleCalculator bodyLengthMm controls real size without double-scaling
@@ -440,21 +441,21 @@ public class InsectVisualizer {
         return scaleCalculator.getMmPerWorldUnit();
     }
 
-    public static float getIndividualBodyLengthMm(Individual.Caste caste, org.swarmforge.core.species.Species species, org.swarmforge.core.domain.CasteTemplate template) {
+    public static float getIndividualBodyLengthMm(Caste caste, org.swarmforge.core.species.Species species, org.swarmforge.core.domain.CasteTemplate template) {
         return InsectScaleCalculator.getIndividualBodyLengthMm(caste, species, template);
     }
 
-    public float getScaleForIndividual(Individual.Caste caste, Individual.LifeStage stage, org.swarmforge.core.species.Species species, org.swarmforge.core.domain.CasteTemplate template) {
+    public float getScaleForIndividual(Caste caste, LifeStage stage, org.swarmforge.core.species.Species species, org.swarmforge.core.domain.CasteTemplate template) {
         return scaleCalculator.getScaleForIndividual(caste, stage, species, template);
     }
 
-    private float getScale(Individual.Caste caste, org.swarmforge.core.species.Species species) { return 1.0f; }
+    private float getScale(Caste caste, org.swarmforge.core.species.Species species) { return 1.0f; }
 
     private int addBox(List<Vector3f> pos, List<Vector3f> norm, List<Integer> idx, int offset, Vector3f center, Vector3f ext) {
         return InsectGeometryBuilder.addBox(pos, norm, idx, offset, center, ext);
     }
 
-    private final Map<Individual.Caste, com.jme3.scene.Node> instancedNodes = new EnumMap<>(Individual.Caste.class);
-    public void registerInstancedNode(Individual.Caste caste, com.jme3.scene.Node node) { instancedNodes.put(caste, node); }
-    public com.jme3.scene.Node getInstancedNode(Individual.Caste caste) { return instancedNodes.get(caste); }
+    private final Map<Caste, com.jme3.scene.Node> instancedNodes = new EnumMap<>(Caste.class);
+    public void registerInstancedNode(Caste caste, com.jme3.scene.Node node) { instancedNodes.put(caste, node); }
+    public com.jme3.scene.Node getInstancedNode(Caste caste) { return instancedNodes.get(caste); }
 }

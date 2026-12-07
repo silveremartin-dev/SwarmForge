@@ -5,12 +5,13 @@
  * MIT License
  */
 package org.swarmforge.core.world;
+import org.swarmforge.core.domain.Caste;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.event.GodModeIntervention;
@@ -126,7 +127,7 @@ public class ClimateAndGodModeEventsTest {
         colony.addResource(ResourceType.SUGAR, i2.amount());
 
         for (int i = 0; i < i3.count(); i++) {
-            colony.addIndividual(new Individual(colony.getId(), Individual.Caste.WORKER, i3.x(), i3.y(), i3.z()));
+            colony.createWorker();
         }
 
         assertEquals(38.0f, weather.getTemperature(), 0.01f, "Weather temperature should reflect God Mode edit");

@@ -189,19 +189,19 @@ public class TickComputationGraphExecutorTest {
     void testSoaEntityCursorCensusParity() {
         var species = org.swarmforge.core.species.SpeciesRegistry.getInstance().getSpecies("formica-rufa");
         var colony = new org.swarmforge.core.domain.Colony(species, 50.0f, 50.0f, 0.0f);
-        colony.addIndividual(new org.swarmforge.core.domain.Individual(colony.getId(), org.swarmforge.core.domain.Individual.Caste.QUEEN, 50.0f, 50.0f, 0.0f));
+        colony.createQueen();
         for (int i = 0; i < 5; i++) {
-            colony.addIndividual(new org.swarmforge.core.domain.Individual(colony.getId(), org.swarmforge.core.domain.Individual.Caste.WORKER, 50.0f + i, 50.0f, 0.0f));
+            colony.createWorker();
         }
         for (int i = 0; i < 2; i++) {
-            colony.addIndividual(new org.swarmforge.core.domain.Individual(colony.getId(), org.swarmforge.core.domain.Individual.Caste.SOLDIER, 50.0f, 50.0f + i, 0.0f));
+            colony.createSoldier();
         }
         colony.syncDodBuffer();
 
         assertTrue(org.swarmforge.core.domain.ColonyCensusTracker.hasLivingQueenSoA(colony.getDodBuffer()));
-        assertEquals(1, org.swarmforge.core.domain.ColonyCensusTracker.countByCasteSoA(colony.getDodBuffer(), org.swarmforge.core.domain.Individual.Caste.QUEEN));
-        assertEquals(5, org.swarmforge.core.domain.ColonyCensusTracker.countByCasteSoA(colony.getDodBuffer(), org.swarmforge.core.domain.Individual.Caste.WORKER));
-        assertEquals(2, org.swarmforge.core.domain.ColonyCensusTracker.countByCasteSoA(colony.getDodBuffer(), org.swarmforge.core.domain.Individual.Caste.SOLDIER));
+        assertEquals(1, org.swarmforge.core.domain.ColonyCensusTracker.countByCasteSoA(colony.getDodBuffer(), org.swarmforge.core.domain.Caste.QUEEN));
+        assertEquals(5, org.swarmforge.core.domain.ColonyCensusTracker.countByCasteSoA(colony.getDodBuffer(), org.swarmforge.core.domain.Caste.WORKER));
+        assertEquals(2, org.swarmforge.core.domain.ColonyCensusTracker.countByCasteSoA(colony.getDodBuffer(), org.swarmforge.core.domain.Caste.SOLDIER));
         assertEquals(colony.getPopulation(), colony.getDodBuffer().getAliveCount());
     }
 }

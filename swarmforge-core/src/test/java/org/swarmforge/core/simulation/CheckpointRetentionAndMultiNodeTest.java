@@ -5,12 +5,13 @@
  * MIT License
  */
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.Caste;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.spatial.BorderMigrationSystem;
 import org.swarmforge.core.species.DefaultSpecies;
@@ -65,8 +66,7 @@ class CheckpointRetentionAndMultiNodeTest {
         simulation.addColony(colony);
 
         // Place ant exceeding East boundary (X = 102.0 >= 100.0)
-        Individual ant = new Individual(colony.getId(), Individual.Caste.WORKER, 102.0f, 50.0f, 5.0f);
-        colony.addIndividual(ant);
+        EntityRef ant = colony.spawnEntity(null, 0, Caste.WORKER, null, 102.0f, 50.0f, 5.0f);
 
         BorderMigrationSystem migrationSystem = new BorderMigrationSystem();
         BorderMigrationSystem.TerrariumCoord currentCoord = new BorderMigrationSystem.TerrariumCoord(0, 0);

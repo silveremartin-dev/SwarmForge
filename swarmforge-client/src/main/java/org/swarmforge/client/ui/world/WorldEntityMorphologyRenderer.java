@@ -5,10 +5,11 @@
  * MIT License
  */
 package org.swarmforge.client.ui.world;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.PredatorType;
 
 /**
@@ -23,8 +24,8 @@ import org.swarmforge.core.domain.PredatorType;
 public class WorldEntityMorphologyRenderer {
 
     public void drawRealisticBroodItem(GraphicsContext gc, double px, double py,
-                                       Individual.LifeStage stage, double baseR) {
-        if (stage == null) stage = Individual.LifeStage.EGG;
+                                       LifeStage stage, double baseR) {
+        if (stage == null) stage = LifeStage.EGG;
         double r = Math.max(1.2, baseR * 0.7);
         switch (stage) {
             case EGG -> {
@@ -68,9 +69,9 @@ public class WorldEntityMorphologyRenderer {
     }
 
     public void drawRealisticAnt(GraphicsContext gc, double px, double py, double heading,
-                                 Individual.Caste caste,
+                                 Caste caste,
                                  Color baseColor, double baseR, boolean isCarryingFood) {
-        if (caste == null) caste = Individual.Caste.WORKER;
+        if (caste == null) caste = Caste.WORKER;
 
         double scale = switch (caste) {
             case QUEEN -> 1.8;
@@ -96,9 +97,9 @@ public class WorldEntityMorphologyRenderer {
         double gasterX = px + cosH * gasterDist;
         double gasterY = py + sinH * gasterDist;
 
-        double headR = (caste == Individual.Caste.SOLDIER) ? r * 1.3 : r * 0.85;
+        double headR = (caste == Caste.SOLDIER) ? r * 1.3 : r * 0.85;
         double thoraxR = r * 0.75;
-        double gasterR = (caste == Individual.Caste.QUEEN) ? r * 1.7 : r * 1.25;
+        double gasterR = (caste == Caste.QUEEN) ? r * 1.7 : r * 1.25;
 
         // 1. LEGS (6 Articulated Legs)
         gc.setLineWidth(Math.max(1.0, r * 0.35));
@@ -160,7 +161,7 @@ public class WorldEntityMorphologyRenderer {
         gc.setLineWidth(1.0);
         gc.strokeOval(px - thoraxR, py - thoraxR, thoraxR * 2, thoraxR * 2);
 
-        if (caste == Individual.Caste.MALE || caste == Individual.Caste.QUEEN) {
+        if (caste == Caste.MALE || caste == Caste.QUEEN) {
             gc.setFill(Color.web("rgba(224, 242, 254, 0.55)"));
             gc.setStroke(Color.web("rgba(255, 255, 255, 0.85)"));
             gc.setLineWidth(0.8);
@@ -208,10 +209,10 @@ public class WorldEntityMorphologyRenderer {
         }
 
         // 7. MANDIBLES
-        gc.setStroke(caste == Individual.Caste.SOLDIER ? Color.web("#7f1d1d") : Color.web("#451a03"));
-        gc.setLineWidth(caste == Individual.Caste.SOLDIER ? Math.max(1.8, r * 0.5) : Math.max(1.0, r * 0.3));
+        gc.setStroke(caste == Caste.SOLDIER ? Color.web("#7f1d1d") : Color.web("#451a03"));
+        gc.setLineWidth(caste == Caste.SOLDIER ? Math.max(1.8, r * 0.5) : Math.max(1.0, r * 0.3));
 
-        double mandLen = (caste == Individual.Caste.SOLDIER) ? r * 1.3 : r * 0.7;
+        double mandLen = (caste == Caste.SOLDIER) ? r * 1.3 : r * 0.7;
         for (int side : new int[]{1, -1}) {
             double mRootX = headX + cosH * (headR * 0.7) + pxH * (headR * 0.4 * side);
             double mRootY = headY + sinH * (headR * 0.7) + pyH * (headR * 0.4 * side);

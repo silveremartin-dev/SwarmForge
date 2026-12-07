@@ -28,18 +28,18 @@ import java.util.Random;
 /**
  * Helper class encapsulating physiological metabolism, locomotion dynamics,
  * cognitive action execution, combat damage resolution, environmental sensory
- * sampling, and active behavior summaries for {@link Individual}.
+ * sampling, and active behavior summaries for {@link EntityRef}.
  */
-public final class IndividualActionAndPhysiologyHelper {
+public final class EntityPhysiologyHelper {
 
-    private IndividualActionAndPhysiologyHelper() {
+    private EntityPhysiologyHelper() {
     }
 
-    static boolean harvestPlant(Individual self, VegetationSystem.Plant plant) {
-        return IndividualActionExecutor.harvestPlant(self, plant);
+    static boolean harvestPlant(EntityRef self, VegetationSystem.Plant plant) {
+        return EntityActionExecutor.harvestPlant(self, plant);
     }
 
-    static void applyBiologicalCasteStats(Individual self) {
+    static void applyBiologicalCasteStats(EntityRef self) {
         CasteTemplate casteTemplate = self.getCasteTemplate();
         if (casteTemplate != null) {
             self.setMaxHealth(casteTemplate.getBaseHealth() > 0 ? casteTemplate.getBaseHealth() : 50f);
@@ -49,7 +49,7 @@ public final class IndividualActionAndPhysiologyHelper {
         }
         Species species = self.getSpecies();
         float baseSpeciesStrength = (species != null) ? species.getStrength() : 5.0f;
-        Individual.Caste caste = self.getCaste();
+        Caste caste = self.getCaste();
         if (caste != null) {
             switch (caste) {
                 case QUEEN -> {
@@ -87,7 +87,7 @@ public final class IndividualActionAndPhysiologyHelper {
         }
     }
 
-    static float getWalkingSpeed(Individual self) {
+    static float getWalkingSpeed(EntityRef self) {
         CasteTemplate casteTemplate = self.getCasteTemplate();
         Species species = self.getSpecies();
         float baseWalkingSpeed = (casteTemplate != null && casteTemplate.getWalkingSpeed() > 0)
@@ -108,10 +108,10 @@ public final class IndividualActionAndPhysiologyHelper {
         }
 
         float activityMult = 0.65f;
-        if (self.getState() == Individual.AiState.TEND_BROOD || self.getState() == Individual.AiState.IDLE) {
+        if (self.getState() == AiState.TEND_BROOD || self.getState() == AiState.IDLE) {
             activityMult = 0.40f;
         }
-        if (self.isCarryingFood() || self.getCarriedItem() != Individual.CarriedItem.NONE) {
+        if (self.isCarryingFood() || self.getCarriedItem() != CarriedItem.NONE) {
             activityMult *= 0.72f;
         }
 
@@ -125,14 +125,14 @@ public final class IndividualActionAndPhysiologyHelper {
         return Math.max(0.02f, speed);
     }
 
-    static float getRunningSpeed(Individual self) {
+    static float getRunningSpeed(EntityRef self) {
         CasteTemplate casteTemplate = self.getCasteTemplate();
         Species species = self.getSpecies();
         float baseRunningSpeed = (casteTemplate != null && casteTemplate.getRunningSpeed() > 0)
                 ? casteTemplate.getRunningSpeed()
                 : (species != null ? species.getRunningSpeed() : 0.85f);
 
-        float casteMult = (self.getCaste() == Individual.Caste.SOLDIER) ? 1.15f : ((self.getCaste() == Individual.Caste.QUEEN) ? 0.75f : 1.0f);
+        float casteMult = (self.getCaste() == Caste.SOLDIER) ? 1.15f : ((self.getCaste() == Caste.QUEEN) ? 0.75f : 1.0f);
         float speed = baseRunningSpeed * casteMult * self.getQ10ThermalFactor();
         if (self.getGenome() != null) {
             speed *= self.getGenome().getSpeedMultiplier();
@@ -143,7 +143,7 @@ public final class IndividualActionAndPhysiologyHelper {
         return Math.max(0.05f, speed);
     }
 
-    static float getFlyingSpeed(Individual self) {
+    static float getFlyingSpeed(EntityRef self) {
         if (!self.canFly()) return self.getWalkingSpeed();
         CasteTemplate casteTemplate = self.getCasteTemplate();
         Species species = self.getSpecies();
@@ -164,7 +164,7 @@ public final class IndividualActionAndPhysiologyHelper {
         return Math.max(0.20f, baseFlySpeed * self.getQ10ThermalFactor());
     }
 
-    static float getEffectiveMetabolismRate(Individual self) {
+    static float getEffectiveMetabolismRate(EntityRef self) {
         Species species = self.getSpecies();
         float speciesMetabolism = species != null ? species.getMetabolism() : 1.0f;
         float dailyConsumption = species != null ? species.getDailyFoodConsumption() : 0.3f;
@@ -180,9 +180,9 @@ public final class IndividualActionAndPhysiologyHelper {
         float activityFactor = 1.0f;
         if (self.canFly() && self.getZ() > self.getSurfaceElevation() + 0.1f) {
             activityFactor = 3.5f;
-        } else if (self.getJob() == Individual.Job.BUILDER || self.getJob() == Individual.Job.GUARD) {
+        } else if (self.getJob() == Job.BUILDER || self.getJob() == Job.GUARD) {
             activityFactor = 1.3f;
-        } else if (self.getState() == Individual.AiState.IDLE || self.getState() == Individual.AiState.TEND_BROOD) {
+        } else if (self.getState() == AiState.IDLE || self.getState() == AiState.TEND_BROOD) {
             activityFactor = 0.6f;
         }
 
@@ -193,7 +193,7 @@ public final class IndividualActionAndPhysiologyHelper {
         return Math.max(0.1f, effectiveMetabolism);
     }
 
-    static void fly3D(Individual self, float targetX, float targetY, float targetZ, float speedParam) {
+    static void fly3D(EntityRef self, float targetX, float targetY, float targetZ, float speedParam) {
         if (!self.isAlive()) return;
         float dx = targetX - self.getX();
         float dy = targetY - self.getY();
@@ -222,7 +222,7 @@ public final class IndividualActionAndPhysiologyHelper {
         self.consumeEnergy(0.0003f * (wingbeatHz / 180.0f) * self.getEffectiveMetabolismRate() * step);
     }
 
-    static float getQ10ThermalFactor(Individual self) {
+    static float getQ10ThermalFactor(EntityRef self) {
         Species species = self.getSpecies();
         float optTemp = species != null ? species.getOptimalTempCelsius() : 24.0f;
         float minTemp = species != null ? species.getMinTempCelsius() : 10.0f;
@@ -240,11 +240,8 @@ public final class IndividualActionAndPhysiologyHelper {
         }
     }
 
-    static void tick(Individual self, float deltaSeconds) {
+    static void tick(EntityRef self, float deltaSeconds) {
         if (!self.isAlive()) {
-            if (self.hasLotsTrait()) {
-                self.lotsTrait.decompositionAgeSeconds += deltaSeconds;
-            }
             return;
         }
         self.advanceAge(deltaSeconds);
@@ -302,22 +299,22 @@ public final class IndividualActionAndPhysiologyHelper {
             return;
         }
 
-        if (species != null && species.hasMandibularWearPolyethism() && (self.getJob() == Individual.Job.BUILDER || self.getCaste() == Individual.Caste.FORAGER)) {
+        if (species != null && species.hasMandibularWearPolyethism() && (self.getJob() == Job.BUILDER || self.getCaste() == Caste.FORAGER)) {
             self.advanceMandibleWear(0.0001f * deltaSeconds);
             if (self.getMandibleWear() >= 0.8f) {
-                self.setJob(Individual.Job.NURSE);
+                self.setJob(Job.NURSE);
             }
         }
 
-        if (self.getCaste() == Individual.Caste.WORKER && self.getLifeStage() == Individual.LifeStage.ADULT) {
+        if (self.getCaste() == Caste.WORKER && self.getLifeStage() == LifeStage.ADULT) {
             float expectedAdultLife = Math.max(300.0f, maxLifespanSeconds * 0.5f);
             self.setJuvenileHormone(Math.min(1.0f, self.getJuvenileHormone() + (0.9f / expectedAdultLife) * deltaSeconds));
-            if (self.getJuvenileHormone() > 0.65f && self.getJob() == Individual.Job.NURSE && self.getMandibleWear() < 0.8f) {
-                self.setJob(Individual.Job.FORAGER);
+            if (self.getJuvenileHormone() > 0.65f && self.getJob() == Job.NURSE && self.getMandibleWear() < 0.8f) {
+                self.setJob(Job.FORAGER);
             }
         }
 
-        if (self.getState() == Individual.AiState.ATTACKING || self.getState() == Individual.AiState.FLEEING) {
+        if (self.getState() == AiState.ATTACKING || self.getState() == AiState.FLEEING) {
             self.setOctopamine(Math.min(1.0f, self.getOctopamine() + 0.1f * deltaSeconds));
         } else {
             self.setOctopamine(self.getOctopamine() + (0.5f - self.getOctopamine()) * Math.min(1.0f, 0.05f * deltaSeconds));
@@ -337,36 +334,23 @@ public final class IndividualActionAndPhysiologyHelper {
                 self.setFatigue(Math.max(0.0f, self.getFatigue() - 4.0f * deltaSeconds));
             }
         }
-
-        if (self.hasLotsTrait()) {
-            if (self.lotsTrait.shiveringThermogenesis) {
-                self.consumeEnergy(0.3f * deltaSeconds);
-                self.lotsTrait.thoraxTemperatureC = Math.min(40.0f, self.lotsTrait.thoraxTemperatureC + 2.5f * deltaSeconds);
-            } else if (self.lotsTrait.wingFanning) {
-                self.consumeEnergy(0.15f * deltaSeconds);
-                self.lotsTrait.thoraxTemperatureC = Math.max(18.0f, self.lotsTrait.thoraxTemperatureC - 3.0f * deltaSeconds);
-            } else {
-                self.lotsTrait.thoraxTemperatureC += (25.0f - self.lotsTrait.thoraxTemperatureC) * 0.05f * deltaSeconds;
-            }
-        }
     }
 
-    static ActionResult executeAction(Individual self, Action action, Colony colony) {
-        return IndividualActionExecutor.executeAction(self, action, colony);
+    static ActionResult executeAction(EntityRef self, Action action, Colony colony) {
+        return EntityActionExecutor.executeAction(self, action, colony);
     }
 
-    static void jobUpdate(Individual self, ConstructionManager constructionManager) {
-        IndividualActionExecutor.jobUpdate(self, constructionManager);
+    static void jobUpdate(EntityRef self, ConstructionManager constructionManager) {
+        EntityActionExecutor.jobUpdate(self, constructionManager);
     }
 
-    static void takeDamageFromAttacker(Individual self, float amount, Individual attacker) {
-        IndividualActionExecutor.takeDamageFromAttacker(self, amount, attacker);
+    static void takeDamageFromAttacker(EntityRef self, float amount, EntityRef attacker) {
+        EntityActionExecutor.takeDamageFromAttacker(self, amount, attacker);
     }
 
-    static boolean takeDamage(Individual self, float amount, String cause) {
+    static boolean takeDamage(EntityRef self, float amount, String cause) {
         if (!self.isAlive()) return false;
-        float effectiveDamage = (self.hasLotsTrait() && self.lotsTrait.phragmoticShieldActive) ? amount * 0.20f : amount;
-        self.setHealthDirect(self.getHealth() - effectiveDamage);
+        self.setHealthDirect(self.getHealth() - amount);
         if (self.getHealth() <= 0) {
             self.setHealthDirect(0);
             self.die(cause != null ? cause : "Physical Trauma / Damage");
@@ -375,7 +359,7 @@ public final class IndividualActionAndPhysiologyHelper {
         return false;
     }
 
-    static void inheritGenetics(Individual self, Individual parent1, Individual parent2, Random rng) {
+    static void inheritGenetics(EntityRef self, EntityRef parent1, EntityRef parent2, Random rng) {
         if (parent1 != null && parent2 != null && parent1.getGenome() != null && parent2.getGenome() != null) {
             org.swarmforge.core.genetics.Genome g = org.swarmforge.core.genetics.Genome.crossover(parent1.getGenome(), parent2.getGenome());
             g.mutate(0.05f);
@@ -387,7 +371,7 @@ public final class IndividualActionAndPhysiologyHelper {
         }
     }
 
-    static Individual.SensorySample sampleSensoryEnvironment(Individual self, Terrarium terrarium, WeatherSystem weather) {
+    static SensorySample sampleSensoryEnvironment(EntityRef self, Terrarium terrarium, WeatherSystem weather) {
         int ix = (int) Math.floor(self.getX());
         int iy = (int) Math.floor(self.getY());
         int iz = (int) Math.floor(self.getZ());
@@ -408,14 +392,14 @@ public final class IndividualActionAndPhysiologyHelper {
         float solarAzimuthRad = (weather != null && species != null && species.hasPolarizedLightNavigation())
                 ? (float) Math.toRadians(weather.getSunAngle() * 15.0f) : self.getHeading();
 
-        return new Individual.SensorySample(feltTemp, feltHumidity, feltCo2Ppm, feltLightLux, geomagIntensity, vibrationDb, electricFieldVolts, solarAzimuthRad);
+        return new SensorySample(feltTemp, feltHumidity, feltCo2Ppm, feltLightLux, geomagIntensity, vibrationDb, electricFieldVolts, solarAzimuthRad);
     }
 
     static String getActiveBehaviorsSummary(Species species) {
         return SpeciesBehaviorSummarizer.getActiveBehaviorsSummary(species);
     }
 
-    static void move(Individual self, float speedMult) {
+    static void move(EntityRef self, float speedMult) {
         float effectiveSpeed = self.getCurrentMovementSpeed() * 0.1f * Math.max(0.1f, speedMult);
         self.setX(self.getX() + (float) Math.cos(self.getHeading()) * effectiveSpeed);
         self.setY(self.getY() + (float) Math.sin(self.getHeading()) * effectiveSpeed);
@@ -424,14 +408,14 @@ public final class IndividualActionAndPhysiologyHelper {
         }
     }
 
-    static void turnTowards(Individual self, float targetHeading, float turnRate) {
+    static void turnTowards(EntityRef self, float targetHeading, float turnRate) {
         float diff = targetHeading - self.getHeading();
         while (diff > Math.PI) diff -= 2 * Math.PI;
         while (diff < -Math.PI) diff += 2 * Math.PI;
         self.setHeading(self.getHeading() + Math.signum(diff) * Math.min(Math.abs(diff), turnRate));
     }
 
-    static float getAttackDamage(Individual self) {
+    static float getAttackDamage(EntityRef self) {
         Species species = self.getSpecies();
         CasteTemplate casteTemplate = self.getCasteTemplate();
         float mandibularForce = species != null ? species.getMandibularBitingForceMPa() : 15.0f;
@@ -439,12 +423,12 @@ public final class IndividualActionAndPhysiologyHelper {
             mandibularForce = casteTemplate.getMandibularBitingForceMPa();
         }
         float strength = species != null ? species.getStrength() : 5.0f;
-        float casteMult = (self.getCaste() == Individual.Caste.SOLDIER) ? 2.5f : ((self.getCaste() == Individual.Caste.QUEEN) ? 1.5f : 1.0f);
+        float casteMult = (self.getCaste() == Caste.SOLDIER) ? 2.5f : ((self.getCaste() == Caste.QUEEN) ? 1.5f : 1.0f);
         float octopamineArousal = 0.75f + 0.5f * self.getOctopamine();
         return casteMult * (mandibularForce / 15.0f) * (strength / 5.0f) * self.getBaseAttackDamage() * octopamineArousal;
     }
 
-    static float getPayloadCapacity(Individual self) {
+    static float getPayloadCapacity(EntityRef self) {
         Species species = self.getSpecies();
         CasteTemplate casteTemplate = self.getCasteTemplate();
         float basePayload = species != null ? species.getMaxCarryingPayloadRatio() : 5.0f;
@@ -455,18 +439,18 @@ public final class IndividualActionAndPhysiologyHelper {
         return basePayload * (strength / 5.0f);
     }
 
-    static float getVisionDistance(Individual self) {
+    static float getVisionDistance(EntityRef self) {
         Species species = self.getSpecies();
         float baseView = species != null ? species.getViewDistance() : 6.0f;
         float acuity = species != null ? species.getVisualAcuity() : 1.0f;
         return baseView * Math.max(0.5f, acuity);
     }
 
-    static float getMaxLifespan(Individual self) {
+    static float getMaxLifespan(EntityRef self) {
         CasteTemplate casteTemplate = self.getCasteTemplate();
         if (casteTemplate != null && casteTemplate.getLifespan() > 0) return casteTemplate.getLifespan();
         Species species = self.getSpecies();
-        Individual.Caste caste = self.getCaste();
+        Caste caste = self.getCaste();
         if (species != null) {
             return switch (caste) {
                 case QUEEN -> species.getQueenLifespan();

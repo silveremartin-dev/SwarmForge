@@ -6,9 +6,12 @@
  */
 package org.swarmforge.core.species;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,7 +23,7 @@ public class SoldierCasteTest {
         DefaultSpecies species = SpeciesRegistry.getInstance().getSpecies("atta-cephalotes");
         
         // Create an individual (using SOLDIER caste)
-        Individual soldier = new Individual(UUID.randomUUID(), Individual.Caste.SOLDIER, 0, 0, 0);
+        EntityRef soldier = TestEntityFactory.create(UUID.randomUUID(), Caste.SOLDIER, 0, 0, 0);
         
         // Apply species configuration
         species.configureIndividual(soldier);

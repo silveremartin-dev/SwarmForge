@@ -208,7 +208,7 @@ public interface Species extends java.io.Serializable, ExtendedSpeciesCapabiliti
     /**
      * Configure an individual of this species (set stats, brain, etc).
      */
-    default void configureIndividual(org.swarmforge.core.domain.Individual individual) {
+    default void configureIndividual(org.swarmforge.core.domain.EntityRef individual) {
         // Default: do nothing or basic setup
     }
 

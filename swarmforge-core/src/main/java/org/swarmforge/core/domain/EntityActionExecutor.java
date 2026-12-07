@@ -22,28 +22,28 @@ import java.util.Optional;
 
 /**
  * Executes high-level cognitive actions, plant harvesting, construction job updates,
- * and combat interactions for {@link Individual}.
+ * and combat interactions for {@link EntityRef}.
  *
- * <p>Separated from {@link IndividualActionAndPhysiologyHelper} to adhere to the
+ * <p>Separated from {@link EntityPhysiologyHelper} to adhere to the
  * Single Responsibility Principle and maintain clean file bounds.</p>
  *
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
-public final class IndividualActionExecutor {
+public final class EntityActionExecutor {
 
-    private IndividualActionExecutor() {
+    private EntityActionExecutor() {
     }
 
     /**
      * Harvests seeds or foliage from a target plant depending on plant species.
      */
-    public static boolean harvestPlant(Individual self, VegetationSystem.Plant plant) {
+    public static boolean harvestPlant(EntityRef self, VegetationSystem.Plant plant) {
         if (plant == null || !self.isAlive()) return false;
         if (plant.type == VegetationSystem.PlantType.GRASS || plant.type == VegetationSystem.PlantType.FLOWER) {
             float seeds = plant.harvestSeeds(0.5f);
             if (seeds > 0) {
-                self.setCarriedItem(Individual.CarriedItem.FOOD);
+                self.setCarriedItem(CarriedItem.FOOD);
                 self.setCarriedResourceType(ResourceType.SEED);
                 return true;
             }
@@ -51,7 +51,7 @@ public final class IndividualActionExecutor {
             float foliage = plant.harvestFoliage(0.5f);
             if (foliage > 0) {
                 self.climbTree(plant.getCurrentHeight() * 0.5f);
-                self.setCarriedItem(Individual.CarriedItem.FOOD);
+                self.setCarriedItem(CarriedItem.FOOD);
                 self.setCarriedResourceType(ResourceType.LEAF);
                 return true;
             }
@@ -62,14 +62,14 @@ public final class IndividualActionExecutor {
     /**
      * Executes the supplied cognitive {@link Action} in the context of the individual's colony.
      */
-    public static ActionResult executeAction(Individual self, Action action, Colony colony) {
+    public static ActionResult executeAction(EntityRef self, Action action, Colony colony) {
         if (!self.isAlive()) return ActionResult.failure("Dead");
 
-        if (self.getCaste() == Individual.Caste.QUEEN && colony != null) {
+        if (self.getCaste() == Caste.QUEEN && colony != null) {
             float surfaceZ = self.getSurfaceElevation();
             float targetZ = Math.max(1.0f, Math.min(surfaceZ - 1.5f, colony.getDynamicQueenChamberDepth()));
             self.setZ(self.getZ() + (targetZ - self.getZ()) * 0.1f);
-        } else if (self.getJob() == Individual.Job.NURSE && self.isAtNest()) {
+        } else if (self.getJob() == Job.NURSE && self.isAtNest()) {
             float surfaceZ = self.getSurfaceElevation();
             float targetZ = Math.max(1.0f, surfaceZ - 2.0f);
             self.setZ(self.getZ() + (targetZ - self.getZ()) * 0.1f);
@@ -96,7 +96,7 @@ public final class IndividualActionExecutor {
                     self.setX(nextX);
                     self.setY(nextY);
                     self.setHeading((float) Math.atan2(dy, dx));
-                    if (self.getCarriedItem() == Individual.CarriedItem.EARTH && self.isNearHomeSurface(colony)) {
+                    if (self.getCarriedItem() == CarriedItem.EARTH && self.isNearHomeSurface(colony)) {
                         self.depositEarthMound(colony);
                     }
                 }
@@ -109,7 +109,7 @@ public final class IndividualActionExecutor {
                     if (dx * dx + dy * dy <= 2.25f) {
                         float harvested = food.take(1.0f);
                         if (harvested > 0.0f) {
-                            self.setCarriedItem(Individual.CarriedItem.FOOD);
+                            self.setCarriedItem(CarriedItem.FOOD);
                             self.setCarriedResourceType(food.getType() != null ? food.getType() : ResourceType.SEED);
                             return ActionResult.ok();
                         }
@@ -117,7 +117,7 @@ public final class IndividualActionExecutor {
                 }
                 self.setHeading(self.getHeading() + (self.getRandom().nextFloat() - 0.5f) * 0.25f);
                 float surfaceZ = self.getSurfaceElevation();
-                if (self.getZ() < surfaceZ && (self.getCaste() != Individual.Caste.QUEEN && self.getJob() != Individual.Job.NURSE)) {
+                if (self.getZ() < surfaceZ && (self.getCaste() != Caste.QUEEN && self.getJob() != Job.NURSE)) {
                     self.setZ(Math.min(surfaceZ, self.getZ() + 0.08f));
                 }
                 self.move(0.9f);
@@ -130,7 +130,7 @@ public final class IndividualActionExecutor {
                 self.move(1.0f);
                 if (self.isAtNest() && colony != null) {
                     self.resetPathIntegration();
-                    if (self.getCarriedItem() == Individual.CarriedItem.EARTH) {
+                    if (self.getCarriedItem() == CarriedItem.EARTH) {
                         self.depositEarthMound(colony);
                     }
                     float surfaceZ = self.getSurfaceElevation();
@@ -166,7 +166,7 @@ public final class IndividualActionExecutor {
                 return ActionResult.ok();
             }
             case ATTACK -> {
-                if (action.target() instanceof Individual target) {
+                if (action.target() instanceof EntityRef target) {
                     if (colony != null && colony.getDiplomacy().isAlly(target.getColonyId())) {
                         return ActionResult.failure("Target is an Ally!");
                     }
@@ -236,7 +236,7 @@ public final class IndividualActionExecutor {
                     } else {
                         colony.addResource(ResourceType.SEED, 1.0f);
                     }
-                    self.setCarriedItem(Individual.CarriedItem.NONE);
+                    self.setCarriedItem(CarriedItem.NONE);
                     self.setHunger(0f);
                     self.setThirst(0f);
                     self.setEnergy(self.getMaxEnergy());
@@ -245,7 +245,7 @@ public final class IndividualActionExecutor {
                 return ActionResult.failure("Not carrying food");
             }
             case GROOM -> {
-                if (action.target() instanceof Individual target) {
+                if (action.target() instanceof EntityRef target) {
                     if (target.isAlive() && target.getColonyId().equals(self.getColonyId())) {
                         float distSq = (target.getX() - self.getX()) * (target.getX() - self.getX())
                                 + (target.getY() - self.getY()) * (target.getY() - self.getY())
@@ -266,8 +266,8 @@ public final class IndividualActionExecutor {
                 return ActionResult.failure("Invalid grooming target");
             }
             case NURSE -> {
-                if (action.target() instanceof Individual broodTarget) {
-                    if (broodTarget.isAlive() && broodTarget.getColonyId().equals(self.getColonyId()) && broodTarget.getLifeStage() != Individual.LifeStage.ADULT) {
+                if (action.target() instanceof EntityRef broodTarget) {
+                    if (broodTarget.isAlive() && broodTarget.getColonyId().equals(self.getColonyId()) && broodTarget.getLifeStage() != LifeStage.ADULT) {
                         float distSq = (broodTarget.getX() - self.getX()) * (broodTarget.getX() - self.getX())
                                 + (broodTarget.getY() - self.getY()) * (broodTarget.getY() - self.getY())
                                 + (broodTarget.getZ() - self.getZ()) * (broodTarget.getZ() - self.getZ());
@@ -285,7 +285,7 @@ public final class IndividualActionExecutor {
                 return ActionResult.failure("Invalid brood target");
             }
             case COMMUNICATE -> {
-                if (action.target() instanceof Individual mate) {
+                if (action.target() instanceof EntityRef mate) {
                     if (mate.isAlive() && mate.getColonyId().equals(self.getColonyId())) {
                         float distSq = (mate.getX() - self.getX()) * (mate.getX() - self.getX())
                                 + (mate.getY() - self.getY()) * (mate.getY() - self.getY())
@@ -309,8 +309,8 @@ public final class IndividualActionExecutor {
     /**
      * Updates construction building tasks for builder individuals.
      */
-    public static void jobUpdate(Individual self, ConstructionManager constructionManager) {
-        if (self.getJob() == Individual.Job.BUILDER && constructionManager != null) {
+    public static void jobUpdate(EntityRef self, ConstructionManager constructionManager) {
+        if (self.getJob() == Job.BUILDER && constructionManager != null) {
             Optional<ConstructionTask> taskOpt = constructionManager.getAvailableTask(self.getX(), self.getY(), self.getZ());
             if (taskOpt.isPresent()) {
                 ConstructionTask task = taskOpt.get();
@@ -333,15 +333,15 @@ public final class IndividualActionExecutor {
     /**
      * Resolves incoming combat damage and emits combat telemetry events.
      */
-    public static void takeDamageFromAttacker(Individual self, float amount, Individual attacker) {
+    public static void takeDamageFromAttacker(EntityRef self, float amount, EntityRef attacker) {
         float effectiveDamage = Math.max(0, amount - self.getDefense());
         self.setHealthDirect(self.getHealth() - effectiveDamage);
 
         if (attacker != null) {
             String attShort = "#" + attacker.getId().toString().substring(0, 8).toUpperCase();
             String defShort = "#" + self.getId().toString().substring(0, 8).toUpperCase();
-            String attCaste = Individual.formatCasteFr(attacker.getCaste());
-            String defCaste = Individual.formatCasteFr(self.getCaste());
+            String attCaste = Caste.formatFr(attacker.getCaste());
+            String defCaste = Caste.formatFr(self.getCaste());
             int xPos = (int) self.getX();
             int yPos = (int) self.getY();
             int zPos = (int) self.getZ();
@@ -373,7 +373,7 @@ public final class IndividualActionExecutor {
         }
     }
 
-    private static boolean isWaterHazard(Individual self, Colony colony, float nextX, float nextY) {
+    private static boolean isWaterHazard(EntityRef self, Colony colony, float nextX, float nextY) {
         Terrarium t = colony != null ? colony.getTerrarium() : null;
         if (self.canFly() || t == null) return false;
         int ix = Math.max(0, Math.min(t.getWidth() - 1, Math.round(nextX)));

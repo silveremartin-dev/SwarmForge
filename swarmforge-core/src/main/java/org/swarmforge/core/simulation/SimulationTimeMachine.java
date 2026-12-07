@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.event.EventBus;
 import org.swarmforge.core.event.GodModeIntervention;
 import org.swarmforge.core.event.SimulationEvent;
@@ -96,7 +96,7 @@ public class SimulationTimeMachine {
         if (success) {
             long curTick = simulation.getTickCount();
             for (Colony colony : simulation.getColonies()) {
-                for (Individual ind : colony.getIndividuals()) {
+                for (EntityRef ind : colony.getIndividuals()) {
                     ind.setLastDecisionTick(curTick);
                     ind.setCachedAction(null);
                     if (ind.getBrain() == null) {
@@ -124,7 +124,7 @@ public class SimulationTimeMachine {
         if (success) {
             simulation.setTickCount(tick);
             for (Colony colony : simulation.getColonies()) {
-                for (Individual ind : colony.getIndividuals()) {
+                for (EntityRef ind : colony.getIndividuals()) {
                     ind.setLastDecisionTick(tick);
                     ind.setCachedAction(null);
                     if (ind.getBrain() == null) {
@@ -185,7 +185,7 @@ public class SimulationTimeMachine {
         this.interventionJournal.addAll(cp.getInterventionsRecorded());
         long curTick = simulation.getTickCount();
         for (Colony colony : simulation.getColonies()) {
-            for (Individual ind : colony.getIndividuals()) {
+            for (EntityRef ind : colony.getIndividuals()) {
                 ind.setLastDecisionTick(curTick);
                 ind.setCachedAction(null);
                 if (ind.getBrain() == null) {

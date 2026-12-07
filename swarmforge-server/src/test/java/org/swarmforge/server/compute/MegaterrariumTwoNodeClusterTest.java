@@ -5,11 +5,12 @@
  * MIT License
  */
 package org.swarmforge.server.compute;
+import org.swarmforge.core.domain.Caste;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.simulation.Simulation;
@@ -58,20 +59,18 @@ public class MegaterrariumTwoNodeClusterTest {
 
         // 3. Populate each node with 500 individuals
         for (int i = 0; i < 500; i++) {
-            Individual antW = new Individual(colonyWest.getId(), Individual.Caste.WORKER, 50f + (i % 20), 50f + (i % 20), 5f);
-            colonyWest.addIndividual(antW);
+            EntityRef antW = colonyWest.spawnEntity(null, 0, Caste.WORKER, null, 50f + (i % 20), 50f + (i % 20), 5f);
 
-            Individual antE = new Individual(colonyEast.getId(), Individual.Caste.WORKER, 50f + (i % 20), 50f + (i % 20), 5f);
-            colonyEast.addIndividual(antE);
+            EntityRef antE = colonyEast.spawnEntity(null, 0, Caste.WORKER, null, 50f + (i % 20), 50f + (i % 20), 5f);
         }
 
         // Place a migrating ant on Node 0 heading East across border (X = 101.5f >= 100f)
-        Individual migrantToEast = new Individual(colonyWest.getId(), Individual.Caste.WORKER, 101.5f, 50f, 5f);
-        colonyWest.addIndividual(migrantToEast);
+        EntityRef migrantToEast = colonyWest.spawnEntity(null, 0, Caste.WORKER, null, 101.5f, 50f, 5f);
+        java.util.UUID migrantToEastId = migrantToEast.getId();
 
         // Place a migrating ant on Node 1 heading West across border (X = -1.2f < 0f)
-        Individual migrantToWest = new Individual(colonyEast.getId(), Individual.Caste.WORKER, -1.2f, 50f, 5f);
-        colonyEast.addIndividual(migrantToWest);
+        EntityRef migrantToWest = colonyEast.spawnEntity(null, 0, Caste.WORKER, null, -1.2f, 50f, 5f);
+        java.util.UUID migrantToWestId = migrantToWest.getId();
 
         // 4. Initialize Pheromone Grids & BoundaryHaloSync
         SparsePheromoneGrid pheroGrid0 = new SparsePheromoneGrid(width, height, depth);
@@ -100,16 +99,18 @@ public class MegaterrariumTwoNodeClusterTest {
             List<BorderMigrationSystem.MigrationPayload> migFrom0 = migrationSystem.checkAndProcessBoundaryMigrations(simNode0, coordNode0);
             for (BorderMigrationSystem.MigrationPayload m : migFrom0) {
                 if (m.targetCoord().gridX() == 1 && m.targetCoord().gridY() == 0) {
-                    colonyWest.removeIndividual(m.individual());
-                    colonyEast.addIndividual(m.individual());
+                    EntityRef src = m.individual();
+                    colonyEast.spawnEntity(src.getId(), src.getIndividualNumber(), src.getCaste(), src.getJob(), m.newX(), m.newY(), m.newZ());
+                    colonyWest.removeIndividual(src);
                 }
             }
 
             List<BorderMigrationSystem.MigrationPayload> migFrom1 = migrationSystem.checkAndProcessBoundaryMigrations(simNode1, coordNode1);
             for (BorderMigrationSystem.MigrationPayload m : migFrom1) {
                 if (m.targetCoord().gridX() == 0 && m.targetCoord().gridY() == 0) {
-                    colonyEast.removeIndividual(m.individual());
-                    colonyWest.addIndividual(m.individual());
+                    EntityRef src = m.individual();
+                    colonyWest.spawnEntity(src.getId(), src.getIndividualNumber(), src.getCaste(), src.getJob(), m.newX(), m.newY(), m.newZ());
+                    colonyEast.removeIndividual(src);
                 }
             }
 
@@ -132,8 +133,12 @@ public class MegaterrariumTwoNodeClusterTest {
 
         // 6. Assertions
         assertTrue(migratedCount.get() >= 2, "Both cross-border migrant ants should have been detected and transferred");
-        assertTrue(migrantToEast.getX() >= 0.0f && migrantToEast.getX() <= 15.0f, "Migrant to East should now reside inside Node 1 West boundary area");
-        assertTrue(migrantToWest.getX() >= 85.0f && migrantToWest.getX() <= 100.0f, "Migrant to West should now reside inside Node 0 East boundary area");
+        EntityRef arrivedEast = colonyEast.findEntity(migrantToEastId);
+        EntityRef arrivedWest = colonyWest.findEntity(migrantToWestId);
+        assertNotNull(arrivedEast, "Migrant to East should exist in Node 1 colony");
+        assertNotNull(arrivedWest, "Migrant to West should exist in Node 0 colony");
+        assertTrue(arrivedEast.getX() >= 0.0f && arrivedEast.getX() <= 15.0f, "Migrant to East should now reside inside Node 1 West boundary area");
+        assertTrue(arrivedWest.getX() >= 85.0f && arrivedWest.getX() <= 100.0f, "Migrant to West should now reside inside Node 0 East boundary area");
 
         // Verify Pheromone Halo Diffusion across the 2 nodes
         float[] blendedPheroOnNode1 = pheroGrid1.readAll(0, 50, 5);

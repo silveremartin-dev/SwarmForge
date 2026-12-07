@@ -5,10 +5,12 @@
  * MIT License
  */
 package org.swarmforge.client.ui;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
 
 import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.TunnelNetwork;
 
 import javafx.geometry.Insets;
@@ -282,17 +284,17 @@ public class ChamberInfoPane extends VBox {
         int occupants = 0;
         int queens = 0, workers = 0, soldiers = 0, males = 0, brood = 0;
         if (colony != null) {
-            for (Individual ind : colony.getLivingIndividuals()) {
+            for (EntityRef ind : colony.getLivingIndividuals()) {
                 double dist = Math.hypot(ind.getX() - node.x(), Math.hypot(ind.getY() - node.y(), ind.getZ() - node.z()));
                 if (dist <= Math.max(node.radiusX(), node.radiusZ()) * 1.8) {
                     occupants++;
-                    if (ind.getLifeStage() != Individual.LifeStage.ADULT) {
+                    if (ind.getLifeStage() != LifeStage.ADULT) {
                         brood++;
-                    } else if (ind.getCaste() == Individual.Caste.QUEEN) {
+                    } else if (ind.getCaste() == Caste.QUEEN) {
                         queens++;
-                    } else if (ind.getCaste() == Individual.Caste.SOLDIER) {
+                    } else if (ind.getCaste() == Caste.SOLDIER) {
                         soldiers++;
-                    } else if (ind.getCaste() == Individual.Caste.MALE) {
+                    } else if (ind.getCaste() == Caste.MALE) {
                         males++;
                     } else {
                         workers++;

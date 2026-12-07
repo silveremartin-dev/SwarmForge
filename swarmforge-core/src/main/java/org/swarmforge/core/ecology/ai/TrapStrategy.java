@@ -6,7 +6,7 @@
  */
 package org.swarmforge.core.ecology.ai;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.domain.Predator.HuntingState;
 import org.swarmforge.core.simulation.Simulation;
@@ -28,12 +28,12 @@ public class TrapStrategy implements HuntingStrategy {
         }
 
         // Pull ants toward trap center
-        List<Individual> nearby = simulation.getSpatialIndex().queryRadius(
+        List<EntityRef> nearby = simulation.getSpatialIndex().queryRadius(
                 predator.getX(), predator.getY(), predator.getZ(), 5.0f);
 
         boolean hunting = false;
 
-        for (Individual ant : nearby) {
+        for (EntityRef ant : nearby) {
             if (predator.isInTrap(ant)) {
                 hunting = true;
                 // Pull ant toward predator

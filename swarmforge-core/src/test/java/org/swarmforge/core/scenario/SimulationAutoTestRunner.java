@@ -141,8 +141,8 @@ public class SimulationAutoTestRunner {
         nest.addChamber(queenChamber);
         nest.addChamber(broodChamber);
 
-        Individual queen = colony.getLivingIndividuals().stream()
-            .filter(i -> i.getCaste() == Individual.Caste.QUEEN)
+        EntityRef queen = colony.getLivingIndividuals().stream()
+            .filter(i -> i.getCaste() == Caste.QUEEN)
             .findFirst()
             .orElse(null);
 
@@ -201,12 +201,11 @@ public class SimulationAutoTestRunner {
         int initialPop = colony.getPopulation();
 
         // Spawn brood manually representing queen egg laying (ponte)
-        Individual egg = new Individual(colony.getId(), Individual.Caste.WORKER, 30, 30, 0);
-        egg.setLifeStage(Individual.LifeStage.EGG);
+        EntityRef egg = colony.spawnEntity(null, 0, Caste.WORKER, null, 30, 30, 0);
+        egg.setLifeStage(LifeStage.EGG);
         egg.setMaturationThreshold(10f); // Shorten maturation threshold for test
-        colony.addIndividual(egg);
 
-        if (colony.getBroodCountByStage(Individual.LifeStage.EGG) != 1) {
+        if (colony.getBroodCountByStage(LifeStage.EGG) != 1) {
             throw new IllegalStateException("Egg was not registered in colony brood statistics");
         }
 
@@ -225,7 +224,7 @@ public class SimulationAutoTestRunner {
         Simulation sim = new Simulation(terrarium);
         Colony colony = sim.addColony("AttaCephalotes", 0, 2, 0);
 
-        Individual ant = colony.getLivingIndividuals().get(0);
+        EntityRef ant = colony.getLivingIndividuals().get(0);
 
         // Deprive ant of energy and set hunger high to trigger starvation
         ant.setEnergy(0.0f);
@@ -256,7 +255,7 @@ public class SimulationAutoTestRunner {
         }
 
         // Simulate combat
-        Individual soldier = colony.getLivingIndividuals().get(0);
+        EntityRef soldier = colony.getLivingIndividuals().get(0);
         soldier.setPosition(25, 25, 0);
         soldier.setAttackDamage(50f);
 
@@ -276,7 +275,7 @@ public class SimulationAutoTestRunner {
         Simulation sim = new Simulation(terrarium);
         Colony colony = sim.addColony("FormicaRufa", 0, 10, 0);
 
-        List<Individual> list = colony.getLivingIndividuals();
+        List<EntityRef> list = colony.getLivingIndividuals();
         // Kill 4 ants
         for (int i = 0; i < 4; i++) {
             list.get(i).takeDamage(500f);
@@ -326,7 +325,7 @@ public class SimulationAutoTestRunner {
 
         // Test ant interaction with plant & tree climbing
         Colony colony = sim.addColony("AttaCephalotes", 0, 1, 0);
-        Individual ant = colony.getLivingIndividuals().get(0);
+        EntityRef ant = colony.getLivingIndividuals().get(0);
 
         VegetationSystem.Plant tree = veg.findNearestPlant(ant.getX(), ant.getY(), 100f, PlantType.TREE);
         if (tree != null) {
@@ -384,8 +383,8 @@ public class SimulationAutoTestRunner {
         Simulation sim = new Simulation(terrarium);
         Colony colony = sim.addColony("FormicaRufa", 0, 2, 0);
 
-        Individual donor = colony.getLivingIndividuals().get(0);
-        Individual recipient = colony.getLivingIndividuals().get(1);
+        EntityRef donor = colony.getLivingIndividuals().get(0);
+        EntityRef recipient = colony.getLivingIndividuals().get(1);
         donor.setEnergy(95.0f);
         recipient.setEnergy(15.0f);
 
@@ -436,8 +435,8 @@ public class SimulationAutoTestRunner {
             throw new IllegalStateException("Diplomacy relationship failed to register ENEMY status");
         }
 
-        Individual antA = colA.getLivingIndividuals().get(0);
-        Individual antB = colB.getLivingIndividuals().get(0);
+        EntityRef antA = colA.getLivingIndividuals().get(0);
+        EntityRef antB = colB.getLivingIndividuals().get(0);
         antB.takeDamage(antA.getAttackDamage());
 
         return String.format("Inter-colony warfare verified: Colony B registered as ENEMY, Ant B took %.1f damage.",

@@ -5,10 +5,12 @@
  * MIT License
  */
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
 
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.domain.ColonyListener;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.event.EventBus;
 import org.swarmforge.core.event.SimulationEvent;
 
@@ -28,8 +30,8 @@ public class SimulationColonyObserver implements ColonyListener {
         this.simulation = simulation;
     }
 
-    private static String formatCaste(Individual.Caste caste) {
-        if (caste == null) return "Individual";
+    private static String formatCaste(Caste caste) {
+        if (caste == null) return "EntityRef";
         return switch (caste) {
             case QUEEN -> "Queen";
             case SOLDIER -> "Soldier";
@@ -41,7 +43,7 @@ public class SimulationColonyObserver implements ColonyListener {
     }
 
     @Override
-    public void onBirth(Colony colony, Individual individual) {
+    public void onBirth(Colony colony, EntityRef individual) {
         SimulationEvent.EventType type;
         String shortId = "#" + individual.getId().toString().substring(0, 8).toUpperCase();
         String colName = (colony.getSpeciesName() != null && !colony.getSpeciesName().isEmpty())
@@ -52,7 +54,7 @@ public class SimulationColonyObserver implements ColonyListener {
         int z = (int) individual.getZ();
 
         String message;
-        if (individual.getLifeStage() == Individual.LifeStage.EGG) {
+        if (individual.getLifeStage() == LifeStage.EGG) {
             type = SimulationEvent.EventType.WORKER_BORN;
             message = String.format("Egg Laying: Queen of %s laid an egg (%s %s) at (%d, %d, %d)",
                     colName, casteStr, shortId, x, y, z);
@@ -84,13 +86,13 @@ public class SimulationColonyObserver implements ColonyListener {
     }
 
     @Override
-    public void onDeath(Colony colony, Individual individual) {
+    public void onDeath(Colony colony, EntityRef individual) {
         SimulationEvent.EventType type = switch (individual.getCaste()) {
             case QUEEN -> SimulationEvent.EventType.QUEEN_DIED;
             case SOLDIER -> SimulationEvent.EventType.SOLDIER_DIED;
             default -> SimulationEvent.EventType.WORKER_DIED;
         };
-        SimulationEvent.Severity severity = (individual.getCaste() == Individual.Caste.QUEEN)
+        SimulationEvent.Severity severity = (individual.getCaste() == Caste.QUEEN)
                 ? SimulationEvent.Severity.CRITICAL
                 : SimulationEvent.Severity.WARNING;
 

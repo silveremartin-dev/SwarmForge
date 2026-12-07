@@ -36,7 +36,7 @@ class EcologyAndPredationAutoTest {
         assertEquals(1, pm.getPredatorCount());
 
         Colony colony = simulation.addColony("SolenopsisInvicta", 0, 0, 5);
-        Individual soldier = colony.getLivingIndividuals().get(0);
+        EntityRef soldier = colony.getLivingIndividuals().get(0);
         soldier.setPosition(40, 40, 0);
 
         spider.takeDamage(1000f);

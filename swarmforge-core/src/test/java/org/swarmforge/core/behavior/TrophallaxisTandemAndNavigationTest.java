@@ -6,10 +6,14 @@
  */
 package org.swarmforge.core.behavior;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.CarriedItem;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.species.DefaultSpecies;
@@ -32,8 +36,8 @@ public class TrophallaxisTandemAndNavigationTest {
     @DisplayName("1. Dynamic Trophallaxis & Social Crop: Liquid transfer and CHC profile blending")
     void testSocialCropAndTrophallaxis() {
         UUID colonyId = UUID.randomUUID();
-        Individual donor = new Individual(colonyId, Individual.Caste.FORAGER, 10f, 10f, 0f);
-        Individual recipient = new Individual(colonyId, Individual.Caste.NURSE, 10.2f, 10f, 0f);
+        EntityRef donor = TestEntityFactory.create(colonyId, Caste.FORAGER, 10f, 10f, 0f);
+        EntityRef recipient = TestEntityFactory.create(colonyId, Caste.NURSE, 10.2f, 10f, 0f);
 
         donor.setChcProfile(new float[]{0.9f, 0.1f, 0.8f, 0.2f});
         recipient.setChcProfile(new float[]{0.1f, 0.9f, 0.2f, 0.8f});
@@ -64,8 +68,8 @@ public class TrophallaxisTandemAndNavigationTest {
     @DisplayName("2. Tandem Running Dynamics: Pairing, leader/follower roles and decoupling")
     void testTandemRunningPairingAndRoles() {
         UUID colonyId = UUID.randomUUID();
-        Individual leader = new Individual(colonyId, Individual.Caste.WORKER, 20f, 20f, 0f);
-        Individual follower = new Individual(colonyId, Individual.Caste.WORKER, 20.2f, 20f, 0f);
+        EntityRef leader = TestEntityFactory.create(colonyId, Caste.WORKER, 20f, 20f, 0f);
+        EntityRef follower = TestEntityFactory.create(colonyId, Caste.WORKER, 20.2f, 20f, 0f);
 
         leader.pairTandem(follower, true);
 
@@ -99,15 +103,15 @@ public class TrophallaxisTandemAndNavigationTest {
 
         float initialSurfaceZ = terrarium.getSurfaceElevation(16f, 16f);
 
-        Individual builder = new Individual(colony.getId(), Individual.Caste.WORKER, 16f, 16f, initialSurfaceZ);
-        builder.setCarriedItem(Individual.CarriedItem.EARTH);
+        EntityRef builder = colony.spawnEntity(null, 0, Caste.WORKER, null, 16f, 16f, initialSurfaceZ);
+        builder.setCarriedItem(CarriedItem.EARTH);
 
         assertTrue(builder.isNearHomeSurface(colony), "Builder should be on surface near home");
 
         // Execute move or deposit
         builder.depositEarthMound(colony);
 
-        assertEquals(Individual.CarriedItem.NONE, builder.getCarriedItem(), "Earth pellet should be deposited");
+        assertEquals(CarriedItem.NONE, builder.getCarriedItem(), "Earth pellet should be deposited");
         float updatedSurfaceZ = terrarium.getSurfaceElevation(16f, 16f);
         assertTrue(updatedSurfaceZ >= initialSurfaceZ, "Surface elevation at nest mound should increase or stay solid");
     }
@@ -116,7 +120,7 @@ public class TrophallaxisTandemAndNavigationTest {
     @DisplayName("4. Celestial Polarized Light & Path Integration: Displacement vector and return heading")
     void testPathIntegrationDeadReckoning() {
         java.util.UUID colonyId = java.util.UUID.randomUUID();
-        Individual desertAnt = new Individual(colonyId, Individual.Caste.FORAGER, 50f, 50f, 0f);
+        EntityRef desertAnt = TestEntityFactory.create(colonyId, Caste.FORAGER, 50f, 50f, 0f);
         desertAnt.setSpecies(SpeciesRegistry.getInstance().getSpecies("cataglyphis-bombycina"));
 
         desertAnt.resetPathIntegration();

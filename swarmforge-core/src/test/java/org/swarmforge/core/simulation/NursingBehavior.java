@@ -5,8 +5,10 @@
  * MIT License
  */
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.CarriedItem;
+import org.swarmforge.core.domain.AiState;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.Colony;
 import java.util.Random;
@@ -21,7 +23,7 @@ import java.util.Random;
 public class NursingBehavior implements BehaviorStrategy {
 
     @Override
-    public void execute(Individual ind, Terrarium terrarium, Colony colony, BehaviorContext ctx) {
+    public void execute(EntityRef ind, Terrarium terrarium, Colony colony, BehaviorContext ctx) {
         if (!ind.isAlive())
             return;
 
@@ -31,40 +33,40 @@ public class NursingBehavior implements BehaviorStrategy {
         boolean isFlooded = ind.getAmbientHumidityPercent() > 85.0f || (colony != null && ind.getZ() < -1.0f && ind.getAmbientTemperatureC() < 12.0f && ind.getAmbientHumidityPercent() > 80.0f);
 
         // 1. If carrying food for brood
-        if (ind.getCarriedItem() == Individual.CarriedItem.FOOD) {
+        if (ind.getCarriedItem() == CarriedItem.FOOD) {
             if (isFlooded) {
                 // Drop food in flood emergency and switch to brood rescue
-                ind.setCarriedItem(Individual.CarriedItem.BROOD);
-                ind.setState(Individual.AiState.EVACUATE_FLOOD);
+                ind.setCarriedItem(CarriedItem.BROOD);
+                ind.setState(AiState.EVACUATE_FLOOD);
             } else if (ctx.atNest()) {
                 // Feed larvae (food transferred to brood)
-                ind.setCarriedItem(Individual.CarriedItem.NONE);
-                ind.setState(Individual.AiState.TEND_BROOD);
+                ind.setCarriedItem(CarriedItem.NONE);
+                ind.setState(AiState.TEND_BROOD);
             } else {
                 moveTowardsNest(ind, colony);
             }
         } 
         // 2. If carrying brood during thermal shuttling or flood evacuation
-        else if (ind.getCarriedItem() == Individual.CarriedItem.BROOD) {
+        else if (ind.getCarriedItem() == CarriedItem.BROOD) {
             float targetZ = isFlooded ? -0.5f : (colony != null ? colony.getDynamicQueenChamberDepth() : -2.0f);
             float currentZ = ind.getZ();
             if (Math.abs(currentZ - targetZ) < 0.5f && (!isFlooded || ind.getAmbientHumidityPercent() <= 80.0f)) {
                 // Deposited brood in safe regulated chamber
-                ind.setCarriedItem(Individual.CarriedItem.NONE);
-                ind.setState(Individual.AiState.TEND_BROOD);
+                ind.setCarriedItem(CarriedItem.NONE);
+                ind.setState(AiState.TEND_BROOD);
             } else {
                 // Move towards safe upper/optimal chamber depth
                 float stepZ = (targetZ > currentZ) ? 0.3f : -0.2f;
                 ind.setPosition(ind.getX(), ind.getY(), ind.getZ() + stepZ);
-                ind.setState(isFlooded ? Individual.AiState.EVACUATE_FLOOD : Individual.AiState.TEND_BROOD);
+                ind.setState(isFlooded ? AiState.EVACUATE_FLOOD : AiState.TEND_BROOD);
             }
         } 
         else {
             // Not carrying anything
             if (isFlooded) {
                 // Initiate emergency brood rescue: grab brood and climb up
-                ind.setCarriedItem(Individual.CarriedItem.BROOD);
-                ind.setState(Individual.AiState.EVACUATE_FLOOD);
+                ind.setCarriedItem(CarriedItem.BROOD);
+                ind.setState(AiState.EVACUATE_FLOOD);
                 ind.setPosition(ind.getX(), ind.getY(), ind.getZ() + 0.3f);
             } else if (!ctx.atNest()) {
                 // Move back to brood chamber in nest
@@ -75,7 +77,7 @@ public class NursingBehavior implements BehaviorStrategy {
                 if (ambientTemp < 20.0f || ambientTemp > 31.0f) {
                     // Temperature stress: initiate brood translocation to deeper buffered chamber
                     if (rng.nextFloat() < 0.2f) {
-                        ind.setCarriedItem(Individual.CarriedItem.BROOD);
+                        ind.setCarriedItem(CarriedItem.BROOD);
                     }
                 } else if (rng.nextFloat() < 0.1f && (colony.getFoodStored() > 0 || colony.getProteinStored() > 0)) {
                     if (colony.getProteinStored() > 0.5f) {
@@ -83,10 +85,10 @@ public class NursingBehavior implements BehaviorStrategy {
                     } else {
                         colony.setFoodStored(Math.max(0.0f, colony.getFoodStored() - 0.5f));
                     }
-                    ind.setCarriedItem(Individual.CarriedItem.FOOD);
+                    ind.setCarriedItem(CarriedItem.FOOD);
                 } else {
                     // Tend brood with micro-movements
-                    ind.setState(Individual.AiState.TEND_BROOD);
+                    ind.setState(AiState.TEND_BROOD);
                     ind.setHeading(ind.getHeading() + (rng.nextFloat() - 0.5f) * 0.3f);
                     ind.move(0.1f);
                 }
@@ -96,7 +98,7 @@ public class NursingBehavior implements BehaviorStrategy {
         ind.setEnergy(Math.max(0.0f, ind.getEnergy() - 0.0001f));
     }
 
-    private void moveTowardsNest(Individual ind, Colony colony) {
+    private void moveTowardsNest(EntityRef ind, Colony colony) {
         float dx = colony.getNestX() - ind.getX();
         float dy = colony.getNestY() - ind.getY();
         float targetAngle = (float) Math.atan2(dy, dx);

@@ -5,9 +5,10 @@
  * MIT License
  */
 package org.swarmforge.client.view;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
 
 import org.swarmforge.core.domain.CasteTemplate;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.species.Species;
 
 /**
@@ -31,7 +32,7 @@ public class InsectScaleCalculator {
         return (terrainSideMeters * 1000.0f) / Math.max(1, gridWidth);
     }
 
-    public static float getIndividualBodyLengthMm(Individual.Caste caste, Species species, CasteTemplate template) {
+    public static float getIndividualBodyLengthMm(Caste caste, Species species, CasteTemplate template) {
         if (template != null && template.getBodyLengthMm() > 0) {
             return template.getBodyLengthMm();
         }
@@ -45,7 +46,7 @@ public class InsectScaleCalculator {
             }
             float avg = species.getAverageCasteBodyLengthMm();
             if (avg > 0) {
-                return switch (caste != null ? caste : Individual.Caste.WORKER) {
+                return switch (caste != null ? caste : Caste.WORKER) {
                     case QUEEN -> avg * 2.2f;
                     case SOLDIER -> avg * 1.6f;
                     case MALE -> avg * 1.2f;
@@ -53,7 +54,7 @@ public class InsectScaleCalculator {
                 };
             }
         }
-        return switch (caste != null ? caste : Individual.Caste.WORKER) {
+        return switch (caste != null ? caste : Caste.WORKER) {
             case QUEEN -> 14.0f;
             case SOLDIER -> 9.0f;
             case MALE -> 6.0f;
@@ -61,7 +62,7 @@ public class InsectScaleCalculator {
         };
     }
 
-    public static boolean matchesCaste(CasteTemplate ct, Individual.Caste caste) {
+    public static boolean matchesCaste(CasteTemplate ct, Caste caste) {
         if (ct == null || caste == null) return false;
         String name = ct.getName() != null ? ct.getName().toUpperCase() : "";
         CasteTemplate.CasteCategory cat = ct.getCategory();
@@ -88,11 +89,11 @@ public class InsectScaleCalculator {
         };
     }
 
-    public float getScaleForIndividual(Individual.Caste caste, Individual.LifeStage stage, Species species, CasteTemplate template) {
+    public float getScaleForIndividual(Caste caste, LifeStage stage, Species species, CasteTemplate template) {
         float mmPerWorldUnit = getMmPerWorldUnit();
-        if (stage == Individual.LifeStage.EGG) return 0.8f / mmPerWorldUnit;
-        if (stage == Individual.LifeStage.LARVA) return 2.2f / mmPerWorldUnit;
-        if (stage == Individual.LifeStage.PUPA) return 4.0f / mmPerWorldUnit;
+        if (stage == LifeStage.EGG) return 0.8f / mmPerWorldUnit;
+        if (stage == LifeStage.LARVA) return 2.2f / mmPerWorldUnit;
+        if (stage == LifeStage.PUPA) return 4.0f / mmPerWorldUnit;
         return getIndividualBodyLengthMm(caste, species, template) / mmPerWorldUnit;
     }
 }

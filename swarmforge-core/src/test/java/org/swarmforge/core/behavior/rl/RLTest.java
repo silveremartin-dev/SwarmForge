@@ -6,8 +6,12 @@
  */
 package org.swarmforge.core.behavior.rl;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.CarriedItem;
+
 import org.junit.jupiter.api.Test;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 import org.swarmforge.core.behavior.ReasoningArchitecture.Action;
 import org.swarmforge.core.behavior.ReasoningArchitecture.ActionResult;
@@ -35,11 +39,11 @@ class RLTest {
         System.out.println("Running Core QTable Logic Test...");
         // Setup simple environment
         RLArchitecture brain = new RLArchitecture();
-        Individual ant = new Individual(java.util.UUID.randomUUID(), Individual.Caste.WORKER, 0, 0, 0);
+        EntityRef ant = TestEntityFactory.create(java.util.UUID.randomUUID(), Caste.WORKER, 0, 0, 0);
         ant.setHomePosition(0, 0, 0);
 
         // Mock Scenario: Ant holding food at home -> Should Drop
-        ant.setCarriedItem(Individual.CarriedItem.FOOD);
+        ant.setCarriedItem(CarriedItem.FOOD);
         ant.setPosition(0, 0, 0);
 
 

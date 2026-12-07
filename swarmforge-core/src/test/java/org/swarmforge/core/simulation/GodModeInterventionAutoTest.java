@@ -5,12 +5,13 @@
  * MIT License
  */
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.Caste;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.event.GodModeIntervention;
@@ -88,14 +89,8 @@ public class GodModeInterventionAutoTest {
 
         // Execute spawning action
         for (int i = 0; i < spawnEvt.count(); i++) {
-            Individual newWorker = new Individual(
-                    testColony.getId(),
-                    Individual.Caste.WORKER,
-                    spawnEvt.x(),
-                    spawnEvt.y(),
-                    spawnEvt.z()
+            EntityRef newWorker = testColony.spawnEntity(null, 0, Caste.WORKER, null, spawnEvt.x(), spawnEvt.y(), spawnEvt.z()
             );
-            testColony.addIndividual(newWorker);
         }
 
         assertEquals(initialPop + 10, testColony.getPopulation(), "Colony population should increase by 10 after SPAWN_INDIVIDUALS intervention");
@@ -115,10 +110,10 @@ public class GodModeInterventionAutoTest {
         );
         simulation.logIntervention(killEvt);
 
-        List<Individual> workers = testColony.getLivingIndividuals();
+        List<EntityRef> workers = testColony.getLivingIndividuals();
         int countKilled = 0;
-        for (Individual w : workers) {
-            if (w.getCaste() == Individual.Caste.WORKER && countKilled < killCount) {
+        for (EntityRef w : workers) {
+            if (w.getCaste() == Caste.WORKER && countKilled < killCount) {
                 w.takeDamage(1000f); // Lethal damage
                 countKilled++;
             }

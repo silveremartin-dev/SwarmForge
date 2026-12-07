@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation.diseases;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.event.SimulationEvent;
 
@@ -30,9 +30,9 @@ public class DiseaseManager {
     private final Simulation simulation;
     private final Random random;
 
-    // Track infections: Individual UUID -> (Disease, ticks infected, direct Individual ref for O(1) lookup)
+    // Track infections: EntityRef UUID -> (Disease, ticks infected, direct EntityRef ref for O(1) lookup)
     private final Map<UUID, InfectionRecord> infections = new ConcurrentHashMap<>();
-    private final Map<UUID, Individual> infectedRefs = new ConcurrentHashMap<>();
+    private final Map<UUID, EntityRef> infectedRefs = new ConcurrentHashMap<>();
 
     // Available diseases
     private final List<Disease> diseases = new ArrayList<>();
@@ -77,7 +77,7 @@ public class DiseaseManager {
             InfectionRecord record = entry.getValue();
 
             // O(1) lookup via cached reference, fallback only if absent
-            Individual individual = infectedRefs.get(individualId);
+            EntityRef individual = infectedRefs.get(individualId);
             if (individual == null) {
                 individual = findIndividual(individualId);
                 if (individual != null) infectedRefs.put(individualId, individual);
@@ -112,13 +112,13 @@ public class DiseaseManager {
         // Remove cured/dead
         for (UUID id : cured) {
             infections.remove(id);
-            Individual ind = infectedRefs.remove(id);
+            EntityRef ind = infectedRefs.remove(id);
             removeFromColonyRegistry(ind);
             totalRecoveries++;
         }
         for (UUID id : died) {
             infections.remove(id);
-            Individual ind = infectedRefs.remove(id);
+            EntityRef ind = infectedRefs.remove(id);
             removeFromColonyRegistry(ind);
             totalDeaths++;
         }
@@ -142,7 +142,7 @@ public class DiseaseManager {
                 continue;
             }
 
-            Individual source = infectedRefs.get(sourceId);
+            EntityRef source = infectedRefs.get(sourceId);
             if (source == null) source = findIndividual(sourceId);
             if (source == null || !source.isAlive())
                 continue;
@@ -151,7 +151,7 @@ public class DiseaseManager {
             var nearby = simulation.getSpatialIndex().queryRadius(
                     source.getX(), source.getY(), source.getZ(), transmissionRadius);
 
-            for (Individual target : nearby) {
+            for (EntityRef target : nearby) {
                 if (target == source)
                     continue;
                 if (!target.isAlive())
@@ -184,7 +184,7 @@ public class DiseaseManager {
     /**
      * Infect an individual with a disease.
      */
-    public void infect(Individual individual, Disease disease) {
+    public void infect(EntityRef individual, Disease disease) {
         if (individual == null || !individual.isAlive())
             return;
         UUID id = individual.getId();
@@ -209,7 +209,7 @@ public class DiseaseManager {
      * @param initialInfections Number of initial infected
      */
     public void startOutbreak(Disease disease, int initialInfections) {
-        List<Individual> allIndividuals = getAllIndividuals();
+        List<EntityRef> allIndividuals = getAllIndividuals();
 
         if (allIndividuals.isEmpty())
             return;
@@ -218,7 +218,7 @@ public class DiseaseManager {
         int attempts = 0;
 
         while (infected < initialInfections && attempts < initialInfections * 10) {
-            Individual target = allIndividuals.get(random.nextInt(allIndividuals.size()));
+            EntityRef target = allIndividuals.get(random.nextInt(allIndividuals.size()));
 
             if (target.isAlive() && !isInfected(target.getId()) &&
                     disease.canInfect(target.getCaste())) {
@@ -236,7 +236,7 @@ public class DiseaseManager {
     /**
      * Cure an individual.
      */
-    public boolean cure(Individual individual) {
+    public boolean cure(EntityRef individual) {
         if (individual == null) return false;
         UUID id = individual.getId();
         if (infections.remove(id) != null) {
@@ -251,7 +251,7 @@ public class DiseaseManager {
         return false;
     }
 
-    private void syncToColonyRegistry(Individual individual, Disease disease) {
+    private void syncToColonyRegistry(EntityRef individual, Disease disease) {
         if (individual == null || simulation == null || individual.getColonyId() == null) return;
         for (Colony col : simulation.getColonies()) {
             if (individual.getColonyId().equals(col.getId())) {
@@ -267,7 +267,7 @@ public class DiseaseManager {
         }
     }
 
-    private void removeFromColonyRegistry(Individual individual) {
+    private void removeFromColonyRegistry(EntityRef individual) {
         if (individual == null || simulation == null || individual.getColonyId() == null) return;
         for (Colony col : simulation.getColonies()) {
             if (individual.getColonyId().equals(col.getId())) {
@@ -277,7 +277,7 @@ public class DiseaseManager {
         }
     }
 
-    private boolean wasClearedBySocialImmunity(Individual individual) {
+    private boolean wasClearedBySocialImmunity(EntityRef individual) {
         if (individual == null || simulation == null || individual.getColonyId() == null) return false;
         for (Colony col : simulation.getColonies()) {
             if (individual.getColonyId().equals(col.getId())) {
@@ -363,10 +363,10 @@ public class DiseaseManager {
 
     // Helper methods
 
-    private Individual findIndividual(UUID id) {
+    private EntityRef findIndividual(UUID id) {
         if (id == null) return null;
         for (Colony colony : simulation.getColonies()) {
-            for (Individual ind : colony.getLivingIndividuals()) {
+            for (EntityRef ind : colony.getLivingIndividuals()) {
                 if (id.equals(ind.getId())) {
                     return ind;
                 }
@@ -375,15 +375,15 @@ public class DiseaseManager {
         return null;
     }
 
-    private List<Individual> getAllIndividuals() {
-        List<Individual> all = new ArrayList<>();
+    private List<EntityRef> getAllIndividuals() {
+        List<EntityRef> all = new ArrayList<>();
         for (Colony colony : simulation.getColonies()) {
             all.addAll(colony.getLivingIndividuals());
         }
         return all;
     }
 
-    private float distance(Individual a, Individual b) {
+    private float distance(EntityRef a, EntityRef b) {
         float dx = a.getX() - b.getX();
         float dy = a.getY() - b.getY();
         float dz = a.getZ() - b.getZ();

@@ -13,24 +13,24 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.UUID;
 
 /**
- * Unit tests for Individual class.
+ * Unit tests for EntityRef class.
  */
 class IndividualTest {
 
-    private Individual worker;
+    private EntityRef worker;
     private UUID colonyId;
 
     @BeforeEach
     void setUp() {
         colonyId = UUID.randomUUID();
-        worker = new Individual(colonyId, Individual.Caste.WORKER, 10f, 20f, 5f);
+        worker = TestEntityFactory.create(colonyId, Caste.WORKER, 10f, 20f, 5f);
     }
 
     @Test
     void testIndividualCreation() {
         assertNotNull(worker.getId());
         assertEquals(colonyId, worker.getColonyId());
-        assertEquals(Individual.Caste.WORKER, worker.getCaste());
+        assertEquals(Caste.WORKER, worker.getCaste());
         assertEquals(10f, worker.getX());
         assertEquals(20f, worker.getY());
         assertEquals(5f, worker.getZ());
@@ -38,7 +38,7 @@ class IndividualTest {
 
     @Test
     void testDefaultState() {
-        assertEquals(Individual.LifeStage.ADULT, worker.getLifeStage());
+        assertEquals(LifeStage.ADULT, worker.getLifeStage());
         assertTrue(worker.isAlive());
         assertEquals(100f, worker.getHealth());
     }
@@ -79,35 +79,35 @@ class IndividualTest {
 
     @Test
     void testCarriedItem() {
-        assertEquals(Individual.CarriedItem.NONE, worker.getCarriedItem());
+        assertEquals(CarriedItem.NONE, worker.getCarriedItem());
 
-        worker.setCarriedItem(Individual.CarriedItem.FOOD);
-        assertEquals(Individual.CarriedItem.FOOD, worker.getCarriedItem());
+        worker.setCarriedItem(CarriedItem.FOOD);
+        assertEquals(CarriedItem.FOOD, worker.getCarriedItem());
     }
 
     @Test
     void testLifeStageProgression() {
-        Individual egg = new Individual(colonyId, Individual.Caste.WORKER, 0f, 0f, 0f);
-        egg.setLifeStage(Individual.LifeStage.EGG);
+        EntityRef egg = TestEntityFactory.create(colonyId, Caste.WORKER, 0f, 0f, 0f);
+        egg.setLifeStage(LifeStage.EGG);
 
-        assertEquals(Individual.LifeStage.EGG, egg.getLifeStage());
+        assertEquals(LifeStage.EGG, egg.getLifeStage());
 
-        egg.setLifeStage(Individual.LifeStage.LARVA);
-        assertEquals(Individual.LifeStage.LARVA, egg.getLifeStage());
+        egg.setLifeStage(LifeStage.LARVA);
+        assertEquals(LifeStage.LARVA, egg.getLifeStage());
 
-        egg.setLifeStage(Individual.LifeStage.PUPA);
-        assertEquals(Individual.LifeStage.PUPA, egg.getLifeStage());
+        egg.setLifeStage(LifeStage.PUPA);
+        assertEquals(LifeStage.PUPA, egg.getLifeStage());
 
-        egg.setLifeStage(Individual.LifeStage.ADULT);
-        assertEquals(Individual.LifeStage.ADULT, egg.getLifeStage());
+        egg.setLifeStage(LifeStage.ADULT);
+        assertEquals(LifeStage.ADULT, egg.getLifeStage());
     }
 
     @Test
     void testJob() {
-        assertEquals(Individual.Job.IDLE, worker.getJob());
+        assertEquals(Job.IDLE, worker.getJob());
 
-        worker.setJob(Individual.Job.FORAGER);
-        assertEquals(Individual.Job.FORAGER, worker.getJob());
+        worker.setJob(Job.FORAGER);
+        assertEquals(Job.FORAGER, worker.getJob());
     }
 
     @Test
@@ -126,20 +126,20 @@ class IndividualTest {
     void testAge() {
         assertEquals(0f, worker.getAge());
 
-        worker.incrementAge();
+        worker.tick(1.0f);
         assertTrue(worker.getAge() > 0f);
     }
 
     @Test
     void testCasteTypes() {
-        Individual soldier = new Individual(colonyId, Individual.Caste.SOLDIER, 0, 0, 0);
-        Individual queen = new Individual(colonyId, Individual.Caste.QUEEN, 0, 0, 0);
-        Individual male = new Individual(colonyId, Individual.Caste.MALE, 0, 0, 0);
-        Individual nurse = new Individual(colonyId, Individual.Caste.NURSE, 0, 0, 0);
+        EntityRef soldier = TestEntityFactory.create(colonyId, Caste.SOLDIER, 0, 0, 0);
+        EntityRef queen = TestEntityFactory.create(colonyId, Caste.QUEEN, 0, 0, 0);
+        EntityRef male = TestEntityFactory.create(colonyId, Caste.MALE, 0, 0, 0);
+        EntityRef nurse = TestEntityFactory.create(colonyId, Caste.NURSE, 0, 0, 0);
 
-        assertEquals(Individual.Caste.SOLDIER, soldier.getCaste());
-        assertEquals(Individual.Caste.QUEEN, queen.getCaste());
-        assertEquals(Individual.Caste.MALE, male.getCaste());
-        assertEquals(Individual.Caste.NURSE, nurse.getCaste());
+        assertEquals(Caste.SOLDIER, soldier.getCaste());
+        assertEquals(Caste.QUEEN, queen.getCaste());
+        assertEquals(Caste.MALE, male.getCaste());
+        assertEquals(Caste.NURSE, nurse.getCaste());
     }
 }

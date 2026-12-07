@@ -5,11 +5,14 @@
  * MIT License
  */
 package org.swarmforge.core.behavior;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.CarriedItem;
+import org.swarmforge.core.domain.AiState;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.simulation.BehaviorStrategy;
 import org.swarmforge.core.simulation.NursingBehavior;
@@ -43,7 +46,7 @@ public class SubterraneanHydrogeologyAndBroodRescueTest {
         species.setScientificName("Lasius niger");
         Colony colony = new Colony(species, 25f, 25f, -3f);
 
-        Individual nurse = new Individual(colony.getId(), Individual.Caste.NURSE, 25f, 25f, -3.0f);
+        EntityRef nurse = colony.spawnEntity(null, 0, Caste.NURSE, null, 25f, 25f, -3.0f);
         nurse.setAmbientHumidityPercent(95.0f); // Flooded chamber
         nurse.setAmbientTemperatureC(10.0f);
 
@@ -54,8 +57,8 @@ public class SubterraneanHydrogeologyAndBroodRescueTest {
 
         nursingBehavior.execute(nurse, null, colony, ctx);
 
-        assertEquals(Individual.CarriedItem.BROOD, nurse.getCarriedItem(), "Nurse should grab brood during flood");
-        assertEquals(Individual.AiState.EVACUATE_FLOOD, nurse.getState(), "Nurse AI state should transition to EVACUATE_FLOOD");
+        assertEquals(CarriedItem.BROOD, nurse.getCarriedItem(), "Nurse should grab brood during flood");
+        assertEquals(AiState.EVACUATE_FLOOD, nurse.getState(), "Nurse AI state should transition to EVACUATE_FLOOD");
         assertTrue(nurse.getZ() > -3.0f, "Nurse should move vertically upward (+Z) towards dry chambers");
     }
 }

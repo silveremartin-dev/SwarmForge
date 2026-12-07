@@ -32,10 +32,9 @@ class SymbiosisTest {
         simulation.addFoodSource(aphid);
 
         // 3. Create Forager
-        Individual forager = colony.createWorker();
-        forager.setJob(Individual.Job.FORAGER);
+        EntityRef forager = colony.createWorker();
+        forager.setJob(Job.FORAGER);
         forager.setPosition(50f, 50f, 0f); // At nest
-        colony.addIndividual(forager);
 
         // 4. Run Simulation
         // Forager should find Aphid, take some honeydew.

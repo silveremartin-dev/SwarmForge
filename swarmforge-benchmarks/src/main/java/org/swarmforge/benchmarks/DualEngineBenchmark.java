@@ -1,6 +1,7 @@
 package org.swarmforge.benchmarks;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
 
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.engine.*;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.species.Species;
@@ -136,8 +137,8 @@ public class DualEngineBenchmark {
             float x = (float) (Math.random() * 280.0 + 10.0);
             float y = (float) (Math.random() * 280.0 + 10.0);
             float z = (float) (Math.random() * 5.0);
-            Individual.Caste caste = (i % 10 == 0) ? Individual.Caste.SOLDIER : Individual.Caste.WORKER;
-            Individual.Job job = (i % 2 == 0) ? Individual.Job.FORAGER : Individual.Job.NURSE;
+            Caste caste = (i % 10 == 0) ? Caste.SOLDIER : Caste.WORKER;
+            Job job = (i % 2 == 0) ? Job.FORAGER : Job.NURSE;
             engine.spawnAnt(colonyId, caste, job, x, y, z, species);
         }
 

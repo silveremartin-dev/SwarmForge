@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.species.DefaultSpecies;
 import org.swarmforge.core.behavior.FSMArchitecture;
@@ -49,7 +49,7 @@ class BehaviorTest {
     @Test
     void testFSMIntegration() {
         // Create an ant with FSM brain
-        Individual ant = colony.createWorker();
+        EntityRef ant = colony.createWorker();
         // Ensure it has a brain
         assertNotNull(ant.getBrain(), "Ant should have a brain initialized");
         assertTrue(ant.getBrain() instanceof FSMArchitecture, "Brain should be FSM");
@@ -85,7 +85,7 @@ class BehaviorTest {
 
     @Test
     void testBrainSwapping() {
-        Individual ant = colony.createSoldier();
+        EntityRef ant = colony.createSoldier();
         assertTrue(ant.getBrain() instanceof FSMArchitecture);
 
         // Swap to a mock brain or different architecture (e.g. check if we can set it)

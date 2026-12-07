@@ -178,8 +178,8 @@ public class BenchmarkSuiteRunner {
             ecsEngine.start();
             java.util.UUID colonyId = java.util.UUID.randomUUID();
             for (int p = 0; p < popSize; p++) {
-                ecsEngine.spawnAnt(colonyId, org.swarmforge.core.domain.Individual.Caste.WORKER,
-                        org.swarmforge.core.domain.Individual.Job.FORAGER, 50f, 50f, 0f, null);
+                ecsEngine.spawnAnt(colonyId, org.swarmforge.core.domain.Caste.WORKER,
+                        org.swarmforge.core.domain.Job.FORAGER, 50f, 50f, 0f, null);
             }
 
             // Warmup

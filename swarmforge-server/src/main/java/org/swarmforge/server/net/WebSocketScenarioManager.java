@@ -7,7 +7,7 @@ import org.java_websocket.WebSocket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.scenario.AcademicScenarios;
 import org.swarmforge.core.scenario.Scenario;
 import org.swarmforge.core.simulation.Simulation;
@@ -374,17 +374,15 @@ public final class WebSocketScenarioManager {
 
                 Colony colony = new Colony(species, posX, posY, groundLevel - 5);
                 for (int q = 0; q < colSetup.queenCount(); q++) {
-                    colony.addIndividual(colony.createQueen());
+                    colony.createQueen();
                 }
                 for (int w = 0; w < colSetup.workerCount(); w++) {
-                    Individual worker = colony.createWorker();
+                    EntityRef worker = colony.createWorker();
                     worker.setPosition(posX, posY, groundLevel - 2);
-                    colony.addIndividual(worker);
                 }
                 for (int s = 0; s < colSetup.soldierCount(); s++) {
-                    Individual soldier = colony.createSoldier();
+                    EntityRef soldier = colony.createSoldier();
                     soldier.setPosition(posX, posY, groundLevel - 2);
-                    colony.addIndividual(soldier);
                 }
 
                 sim.addColony(colony);

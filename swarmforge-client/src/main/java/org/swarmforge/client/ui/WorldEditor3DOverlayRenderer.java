@@ -1,8 +1,10 @@
 package org.swarmforge.client.ui;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
 
 import javafx.scene.paint.Color;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.domain.PredatorType;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
@@ -27,7 +29,7 @@ public final class WorldEditor3DOverlayRenderer {
         try {
             if (pane.activeSimulation != null && !pane.activeSimulation.getColonies().isEmpty()) {
                 for (Colony colony : pane.activeSimulation.getColonies()) {
-                    for (Individual ind : colony.getLivingIndividuals()) {
+                    for (EntityRef ind : colony.getLivingIndividuals()) {
                         try {
                             double ax = ind.getX();
                             double ay = ind.getY();
@@ -57,7 +59,7 @@ public final class WorldEditor3DOverlayRenderer {
                             double antR = Math.max(1.0, (antPhysPx / 3.9) * (pane.zoom / 7.5));
 
                             // Brood rendering (Eggs, Larvae, Pupae): Never appear on surface, render as biological brood clusters
-                            if (ind.getLifeStage() != null && ind.getLifeStage() != Individual.LifeStage.ADULT) {
+                            if (ind.getLifeStage() != null && ind.getLifeStage() != LifeStage.ADULT) {
                                 if (isSubterranean) {
                                     pane.morphologyRenderer.drawRealisticBroodItem(pane.gc3D, p[0], p[1], ind.getLifeStage(), antR);
                                 }
@@ -153,12 +155,12 @@ public final class WorldEditor3DOverlayRenderer {
                     double[] p = pane.project3DPoint(gx, gy, z, cx, cy, scale, radAz, radEl);
                     double antR = Math.max(1.0, 1.2 * (pane.zoom / 7.5));
                     double heading = rand.nextDouble() * Math.PI * 2;
-                    Individual.Caste caste = (i % 10 == 0) ? Individual.Caste.QUEEN : ((i % 6 == 0) ? Individual.Caste.SOLDIER : Individual.Caste.WORKER);
+                    Caste caste = (i % 10 == 0) ? Caste.QUEEN : ((i % 6 == 0) ? Caste.SOLDIER : Caste.WORKER);
                     Color casteColor;
                     if (pane.currentRenderMode == WorldEditorPane.RenderMode.REALISTIC) {
-                        casteColor = (caste == Individual.Caste.QUEEN) ? Color.web("#1c120c") : ((caste == Individual.Caste.SOLDIER) ? Color.web("#422212") : Color.web("#2b1d14"));
+                        casteColor = (caste == Caste.QUEEN) ? Color.web("#1c120c") : ((caste == Caste.SOLDIER) ? Color.web("#422212") : Color.web("#2b1d14"));
                     } else {
-                        casteColor = (caste == Individual.Caste.QUEEN) ? Color.web("#d946ef") : ((caste == Individual.Caste.SOLDIER) ? Color.web("#ef4444") : Color.web("#f59e0b"));
+                        casteColor = (caste == Caste.QUEEN) ? Color.web("#d946ef") : ((caste == Caste.SOLDIER) ? Color.web("#ef4444") : Color.web("#f59e0b"));
                     }
 
                     pane.morphologyRenderer.drawRealisticAnt(pane.gc3D, p[0], p[1], heading, caste, casteColor, antR, i % 4 == 0);
@@ -175,7 +177,7 @@ public final class WorldEditor3DOverlayRenderer {
         if (pane.activeSimulation != null) {
             boolean stillExists = false;
             for (Colony c : pane.activeSimulation.getColonies()) {
-                for (Individual ind : c.getLivingIndividuals()) {
+                for (EntityRef ind : c.getLivingIndividuals()) {
                     if (ind.getId().equals(pane.followedAnt.getId())) {
                         pane.followedAnt = ind; // Rebind to live instance in case of snapshot restore
                         stillExists = true;

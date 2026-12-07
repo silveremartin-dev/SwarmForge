@@ -5,8 +5,11 @@
  * MIT License
  */
 package org.swarmforge.core.engine;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 import java.util.Arrays;
 
@@ -15,7 +18,7 @@ import java.util.Arrays;
  * with {@link CompactDodEntityBuffer}.
  *
  * <p>Decouples high-level physiology (age, hunger, thirst, life stage, carried cargo) and FSM cognitive
- * state transitions from heap-allocated {@link Individual} objects, enabling zero-allocation batch
+ * state transitions from heap-allocated {@link EntityRef} objects, enabling zero-allocation batch
  * stepping and L1-cache-linear demographic queries.
  *
  * @author Silvère Martin-Michiellot
@@ -126,15 +129,15 @@ public final class DodCognitiveStateBuffer {
     /**
      * Initializes a slot's cognitive &amp; physiological state in O(1).
      */
-    public void initSlot(int slot, float ageSec, Individual.LifeStage stage,
+    public void initSlot(int slot, float ageSec, LifeStage stage,
                          float hungerVal, float thirstVal,
                          float hx, float hy, float hz) {
         ensureCapacity(slot + 1);
         ageInSeconds[slot] = Math.max(0.0f, ageSec);
-        lifeStage[slot] = stage != null ? (byte) stage.ordinal() : (byte) Individual.LifeStage.ADULT.ordinal();
+        lifeStage[slot] = stage != null ? (byte) stage.ordinal() : (byte) LifeStage.ADULT.ordinal();
         hunger[slot] = Math.max(0.0f, Math.min(100.0f, hungerVal));
         thirst[slot] = Math.max(0.0f, Math.min(100.0f, thirstVal));
-        carriedItem[slot] = (byte) Individual.CarriedItem.NONE.ordinal();
+        carriedItem[slot] = (byte) CarriedItem.NONE.ordinal();
         cognitiveState[slot] = STATE_IDLE;
         homeX[slot] = hx;
         homeY[slot] = hy;
@@ -160,9 +163,9 @@ public final class DodCognitiveStateBuffer {
         final float q10 = Math.max(0.2f, Math.min(5.0f, q10Factor));
         final float hungerInc = 0.05f * deltaSeconds * q10;
         final float thirstInc = 0.03f * deltaSeconds * q10;
-        final byte adultOrd = (byte) Individual.LifeStage.ADULT.ordinal();
-        final byte soldierOrd = (byte) Individual.Caste.SOLDIER.ordinal();
-        final byte noneItem = (byte) Individual.CarriedItem.NONE.ordinal();
+        final byte adultOrd = (byte) LifeStage.ADULT.ordinal();
+        final byte soldierOrd = (byte) Caste.SOLDIER.ordinal();
+        final byte noneItem = (byte) CarriedItem.NONE.ordinal();
 
         for (int i = 0; i < n; i++) {
             if (al[i] == 0) continue;
@@ -191,7 +194,7 @@ public final class DodCognitiveStateBuffer {
     /**
      * Zero-allocation SoA brood count by life stage.
      */
-    public int countByLifeStage(CompactDodEntityBuffer kinematics, Individual.LifeStage stage) {
+    public int countByLifeStage(CompactDodEntityBuffer kinematics, LifeStage stage) {
         if (kinematics == null || stage == null) return 0;
         int n = Math.min(kinematics.getCount(), capacity);
         byte target = (byte) stage.ordinal();
@@ -208,7 +211,7 @@ public final class DodCognitiveStateBuffer {
     /**
      * Zero-allocation SoA average age (in seconds) by caste.
      */
-    public float averageAgeByCaste(CompactDodEntityBuffer kinematics, Individual.Caste caste) {
+    public float averageAgeByCaste(CompactDodEntityBuffer kinematics, Caste caste) {
         if (kinematics == null || caste == null) return 0.0f;
         int n = Math.min(kinematics.getCount(), capacity);
         byte target = (byte) caste.ordinal();

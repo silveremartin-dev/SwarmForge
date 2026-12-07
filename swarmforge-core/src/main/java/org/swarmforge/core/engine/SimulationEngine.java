@@ -1,6 +1,9 @@
 package org.swarmforge.core.engine;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
 
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.Vector3f;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.species.Species;
@@ -69,16 +72,17 @@ public interface SimulationEngine extends AutoCloseable {
      * @param species  Taxonomic species definition.
      * @return Unique numerical entity ID within the engine backend.
      */
-    int spawnAnt(UUID colonyId, Individual.Caste caste, Individual.Job job,
+    int spawnAnt(UUID colonyId, Caste caste, Job job,
                  float x, float y, float z, Species species);
 
     /**
-     * Spawns an individual into the engine from an existing Individual domain model.
-     *
-     * @param individual Domain individual instance.
-     * @return Numerical entity ID.
+     * Spawns an ant entity with explicit initial energy and health directly into SoA buffers.
      */
-    int spawnIndividual(Individual individual);
+    default int spawnAnt(UUID colonyId, Caste caste, Job job,
+                         float x, float y, float z,
+                         float initialEnergy, float initialHealth, Species species) {
+        return spawnAnt(colonyId, caste, job, x, y, z, species);
+    }
 
     /**
      * Removes an entity from the simulation.
@@ -125,7 +129,7 @@ public interface SimulationEngine extends AutoCloseable {
     /**
      * Initializes cognitive and physiological SoA state for a spawned entity.
      */
-    default void initEntityCognitive(int entityId, float ageSec, Individual.LifeStage stage, float hunger, float thirst) {}
+    default void initEntityCognitive(int entityId, float ageSec, LifeStage stage, float hunger, float thirst) {}
 
     /**
      * Advances cognitive and physiological SoA state across all living entities in a single pass.
@@ -140,7 +144,7 @@ public interface SimulationEngine extends AutoCloseable {
     /**
      * Updates the carried cargo item ordinal for an entity in the cognitive SoA buffer.
      */
-    default void setEntityCarriedItem(int entityId, Individual.CarriedItem item) {}
+    default void setEntityCarriedItem(int entityId, CarriedItem item) {}
 
     /**
      * Returns the underlying engine implementation type.

@@ -263,7 +263,7 @@ public final class WorldEditorInteractionAndInspectorHelper {
             double cy = h / 2 + pane.pan3DY + 40;
             double scale = pane.zoom * 12.0;
 
-            org.swarmforge.core.domain.Individual clickedAnt = null;
+            org.swarmforge.core.domain.EntityRef clickedAnt = null;
             org.swarmforge.core.domain.Predator clickedPredator = null;
             org.swarmforge.core.simulation.TunnelNetwork.TunnelNode clickedChamber = null;
             org.swarmforge.core.domain.Colony chamberColony = null;
@@ -273,7 +273,7 @@ public final class WorldEditorInteractionAndInspectorHelper {
 
             if (pane.activeSimulation != null) {
                 for (org.swarmforge.core.domain.Colony colony : pane.activeSimulation.getColonies()) {
-                    for (org.swarmforge.core.domain.Individual ind : colony.getLivingIndividuals()) {
+                    for (org.swarmforge.core.domain.EntityRef ind : colony.getLivingIndividuals()) {
                         double ax = ind.getX();
                         double ay = ind.getY();
                         double az = ind.getZ();

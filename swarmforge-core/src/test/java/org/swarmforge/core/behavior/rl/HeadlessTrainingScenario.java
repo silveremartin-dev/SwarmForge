@@ -6,11 +6,15 @@
  */
 package org.swarmforge.core.behavior.rl;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.CarriedItem;
+
 import org.swarmforge.core.behavior.AgentView;
 import org.swarmforge.core.behavior.ReasoningArchitecture;
 import org.swarmforge.core.behavior.FSMArchitecture;
 import org.swarmforge.core.domain.FoodSource;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.simulation.SimulationContext;
 import org.swarmforge.core.species.DefaultSpecies;
@@ -34,7 +38,7 @@ import java.util.*;
 public class HeadlessTrainingScenario {
 
     private final UUID colonyId = UUID.randomUUID();
-    private final List<Individual> colonyMembers = new ArrayList<>();
+    private final List<EntityRef> colonyMembers = new ArrayList<>();
     private final SimpleNeuralNetwork network;
     private final DqnTrainer dqnTrainer;
     private final HeadlessSimulationContext context;
@@ -67,7 +71,7 @@ public class HeadlessTrainingScenario {
 
         // 1. Stable Queens with FSM
         for (int i = 0; i < numQueens; i++) {
-            Individual queen = new Individual(colonyId, Individual.Caste.QUEEN, 0, 0, 0);
+            EntityRef queen = TestEntityFactory.create(colonyId, Caste.QUEEN, 0, 0, 0);
             queen.setHomePosition(0, 0, 0);
             queen.setBrain(new FSMArchitecture());
             colonyMembers.add(queen);
@@ -75,7 +79,7 @@ public class HeadlessTrainingScenario {
 
         // 2. Stable FSM Workers
         for (int i = 0; i < numFsmWorkers; i++) {
-            Individual worker = new Individual(colonyId, Individual.Caste.WORKER, 0, 0, 0);
+            EntityRef worker = TestEntityFactory.create(colonyId, Caste.WORKER, 0, 0, 0);
             worker.setHomePosition(0, 0, 0);
             worker.setBrain(new FSMArchitecture());
             colonyMembers.add(worker);
@@ -83,7 +87,7 @@ public class HeadlessTrainingScenario {
 
         // 3. Learning Ants
         for (int i = 0; i < numLearners; i++) {
-            Individual learner = new Individual(colonyId, Individual.Caste.WORKER, 0, 0, 0);
+            EntityRef learner = TestEntityFactory.create(colonyId, Caste.WORKER, 0, 0, 0);
             learner.setHomePosition(0, 0, 0);
             colonyMembers.add(learner);
         }
@@ -129,16 +133,16 @@ public class HeadlessTrainingScenario {
      * @param steps Number of simulation ticks
      */
     public void runDqnPhase(int steps) {
-        Individual.Caste[] castes = {
-                Individual.Caste.QUEEN,
-                Individual.Caste.SOLDIER,
-                Individual.Caste.NURSE,
-                Individual.Caste.WORKER,
-                Individual.Caste.MALE
+        Caste[] castes = {
+                Caste.QUEEN,
+                Caste.SOLDIER,
+                Caste.NURSE,
+                Caste.WORKER,
+                Caste.MALE
         };
-        List<Individual> learners = new ArrayList<>();
-        for (Individual.Caste c : castes) {
-            Individual ind = new Individual(colonyId, c, 0, 0, 0);
+        List<EntityRef> learners = new ArrayList<>();
+        for (Caste c : castes) {
+            EntityRef ind = TestEntityFactory.create(colonyId, c, 0, 0, 0);
             ind.setHomePosition(0, 0, 0);
             learners.add(ind);
         }
@@ -147,7 +151,7 @@ public class HeadlessTrainingScenario {
         int rewardCount = 0;
 
         for (int t = 0; t < steps; t++) {
-            Individual learner = learners.get(t % learners.size());
+            EntityRef learner = learners.get(t % learners.size());
 
             float[] state = OnnxBrainArchitecture.buildObservationVector(learner, context);
             int actionIdx = dqnTrainer.selectAction(state);
@@ -186,7 +190,7 @@ public class HeadlessTrainingScenario {
         this.averageReward = (rewardCount > 0) ? (totalReward / rewardCount) : 0.0f;
     }
 
-    private float executeStep(Individual agent, int actionIdx) {
+    private float executeStep(EntityRef agent, int actionIdx) {
         float reward = -0.05f; // Baseline metabolic cost
         float speed = 1.0f;
         float h = agent.getHeading();
@@ -206,7 +210,7 @@ public class HeadlessTrainingScenario {
             case 2 -> agent.setHeading(h - 0.4f); // TURN_RIGHT
             case 3 -> { // FORAGE / PICK_UP
                 if (!agent.isCarryingFood() && context.hasFoodNearby(agent)) {
-                    agent.setCarriedItem(Individual.CarriedItem.FOOD);
+                    agent.setCarriedItem(CarriedItem.FOOD);
                     reward += 50.0f;
                 } else {
                     reward -= 0.5f;
@@ -214,7 +218,7 @@ public class HeadlessTrainingScenario {
             }
             case 4 -> { // DEPOSIT_FOOD
                 if (agent.isCarryingFood() && agent.isAtNest()) {
-                    agent.setCarriedItem(Individual.CarriedItem.NONE);
+                    agent.setCarriedItem(CarriedItem.NONE);
                     reward += 100.0f;
                 } else {
                     reward -= 0.5f;
@@ -273,12 +277,12 @@ public class HeadlessTrainingScenario {
         HeadlessAgentView view = new HeadlessAgentView();
 
         // Balanced caste selection across all 5 social castes
-        Individual.Caste[] castes = {
-                Individual.Caste.QUEEN,
-                Individual.Caste.SOLDIER,
-                Individual.Caste.NURSE,
-                Individual.Caste.WORKER,
-                Individual.Caste.MALE
+        Caste[] castes = {
+                Caste.QUEEN,
+                Caste.SOLDIER,
+                Caste.NURSE,
+                Caste.WORKER,
+                Caste.MALE
         };
         view.caste = castes[rng.nextInt(castes.length)];
 
@@ -434,7 +438,7 @@ public class HeadlessTrainingScenario {
         OnnxModelSerializer.serializeToFile(network, "species_brain", outputFile);
     }
 
-    public Individual getSampleLearner() {
+    public EntityRef getSampleLearner() {
         return colonyMembers.isEmpty() ? null : colonyMembers.get(colonyMembers.size() - 1);
     }
 

@@ -26,7 +26,7 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.Stop;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.simulation.Simulation;
 
@@ -188,7 +188,7 @@ public class MinimapOverlay extends VBox {
 
         // Count ants in grid cells
         for (Colony colony : simulation.getColonies()) {
-            for (Individual ant : colony.getLivingIndividuals()) {
+            for (EntityRef ant : colony.getLivingIndividuals()) {
                 int gx = (int) (ant.getX() / worldWidth * GRID_RES);
                 int gy = (int) (ant.getY() / worldHeight * GRID_RES);
                 int gz = (int) (ant.getZ() / worldDepth * GRID_RES);

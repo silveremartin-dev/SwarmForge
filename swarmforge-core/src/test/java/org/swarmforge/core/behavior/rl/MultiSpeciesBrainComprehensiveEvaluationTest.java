@@ -5,12 +5,12 @@
  * MIT License
  */
 package org.swarmforge.core.behavior.rl;
+import org.swarmforge.core.domain.Caste;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.behavior.ReasoningArchitecture;
-import org.swarmforge.core.domain.Individual;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -65,8 +65,8 @@ public class MultiSpeciesBrainComprehensiveEvaluationTest {
         int totalScenarios = 1000;
         int correctDecisions = 0;
 
-        Map<Individual.Caste, int[]> casteStats = new EnumMap<>(Individual.Caste.class); // [correct, total]
-        for (Individual.Caste c : Individual.Caste.values()) {
+        Map<Caste, int[]> casteStats = new EnumMap<>(Caste.class); // [correct, total]
+        for (Caste c : Caste.values()) {
             casteStats.put(c, new int[]{0, 0});
         }
 
@@ -84,7 +84,7 @@ public class MultiSpeciesBrainComprehensiveEvaluationTest {
         HeadlessTrainingScenario scenario = new HeadlessTrainingScenario();
         for (int i = 0; i < totalScenarios; i++) {
             HeadlessTrainingScenario.HeadlessAgentView agent = scenario.generateSyntheticAgentState();
-            Individual.Caste caste = agent.caste;
+            Caste caste = agent.caste;
 
             String speciesName = switch (agent.insectType) {
                 case "BEE" -> "APIDAE (Bees)";
@@ -139,7 +139,7 @@ public class MultiSpeciesBrainComprehensiveEvaluationTest {
                 avgLatencyMicros, p95LatencyMicros, p99LatencyMicros, throughputPerSec);
 
         System.out.println("\n👥 Per-Caste Performance Breakdown:");
-        for (Map.Entry<Individual.Caste, int[]> entry : casteStats.entrySet()) {
+        for (Map.Entry<Caste, int[]> entry : casteStats.entrySet()) {
             if (entry.getValue()[1] > 0) {
                 double casteAcc = (double) entry.getValue()[0] / entry.getValue()[1] * 100.0;
                 System.out.printf("  - Caste %-10s : %6.2f%% (%d / %d)%n",
@@ -192,20 +192,20 @@ public class MultiSpeciesBrainComprehensiveEvaluationTest {
         };
     }
 
-    private static boolean isSemanticallyCompatible(int expected, int actual, Individual.Caste caste) {
+    private static boolean isSemanticallyCompatible(int expected, int actual, Caste caste) {
         if (expected == actual) return true;
         // Directional navigation compatibility (e.g. forward vs turn)
         if ((expected == 0 || expected == 1 || expected == 2) && (actual == 0 || actual == 1 || actual == 2)) return true;
         // Nursing / Brood tending equivalence
         if ((expected == 8 || expected == 10) && (actual == 8 || actual == 10)) return true;
         // Combat / Defensive patrol equivalence for soldiers
-        if (caste == Individual.Caste.SOLDIER && (expected == 6 || expected == 7) && (actual == 6 || actual == 7)) return true;
+        if (caste == Caste.SOLDIER && (expected == 6 || expected == 7) && (actual == 6 || actual == 7)) return true;
         // Queen resting vs ovipositing in royal chamber
-        if (caste == Individual.Caste.QUEEN && (expected == 9 || expected == 13) && (actual == 9 || actual == 13)) return true;
+        if (caste == Caste.QUEEN && (expected == 9 || expected == 13) && (actual == 9 || actual == 13)) return true;
         // Drone resting vs returning home
-        if (caste == Individual.Caste.MALE && (expected == 5 || expected == 13 || expected == 0) && (actual == 5 || actual == 13 || actual == 0)) return true;
+        if (caste == Caste.MALE && (expected == 5 || expected == 13 || expected == 0) && (actual == 5 || actual == 13 || actual == 0)) return true;
         // Worker return home vs navigation towards nest
-        if ((caste == Individual.Caste.WORKER || caste == Individual.Caste.FORAGER) && (expected == 5 || expected == 0) && (actual == 5 || actual == 0)) return true;
+        if ((caste == Caste.WORKER || caste == Caste.FORAGER) && (expected == 5 || expected == 0) && (actual == 5 || actual == 0)) return true;
         return false;
     }
 }

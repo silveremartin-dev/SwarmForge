@@ -6,7 +6,7 @@
  */
 package org.swarmforge.core.ecology.ai;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.domain.Predator.HuntingState;
 import org.swarmforge.core.simulation.Simulation;
@@ -21,7 +21,7 @@ public class SwoopStrategy implements HuntingStrategy {
 
     @Override
     public void update(Predator predator, Simulation simulation) {
-        Individual target = predator.getCurrentTarget();
+        EntityRef target = predator.getCurrentTarget();
 
         if (target == null || !target.isAlive()) {
             target = findNearestSurfaceAnt(predator, simulation);
@@ -78,15 +78,15 @@ public class SwoopStrategy implements HuntingStrategy {
         }
     }
 
-    private Individual findNearestSurfaceAnt(Predator predator, Simulation simulation) {
+    private EntityRef findNearestSurfaceAnt(Predator predator, Simulation simulation) {
         float searchRadius = 50.0f;
-        List<Individual> nearby = simulation.getSpatialIndex().queryRadius(
+        List<EntityRef> nearby = simulation.getSpatialIndex().queryRadius(
                 predator.getX(), predator.getY(), predator.getZ(), searchRadius);
 
-        Individual nearest = null;
+        EntityRef nearest = null;
         float nearestDist = Float.MAX_VALUE;
 
-        for (Individual ant : nearby) {
+        for (EntityRef ant : nearby) {
             float surfZ = simulation.getTerrarium() != null ? simulation.getTerrarium().getSurfaceElevation(ant.getX(), ant.getY()) : 0.0f;
             if (ant.getZ() >= surfZ - 0.5f) { // Visible surface ants
                 float dist = predator.distanceTo(ant);

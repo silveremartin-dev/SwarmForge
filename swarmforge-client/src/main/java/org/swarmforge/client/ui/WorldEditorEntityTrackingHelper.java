@@ -8,7 +8,7 @@ package org.swarmforge.client.ui;
 
 import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.simulation.TunnelNetwork.TunnelNode;
 
@@ -29,7 +29,7 @@ public final class WorldEditorEntityTrackingHelper {
 
     private WorldEditorEntityTrackingHelper() {}
 
-    public static void setFollowedIndividual(WorldEditorPane pane, Individual individual) {
+    public static void setFollowedIndividual(WorldEditorPane pane, EntityRef individual) {
         pane.followedAnt = individual;
         pane.antTrailHistory.clear();
         if (pane.gameView != null && pane.gameView.getGameApp() != null) {
@@ -73,10 +73,10 @@ public final class WorldEditorEntityTrackingHelper {
     static void selectNextNearestIndividual(WorldEditorPane pane) {
         if (pane.activeSimulation == null) return;
 
-        List<Individual> candidates = new ArrayList<>();
+        List<EntityRef> candidates = new ArrayList<>();
         for (Colony colony : pane.activeSimulation.getColonies()) {
             if (colony != null) {
-                for (Individual ind : colony.getLivingIndividuals()) {
+                for (EntityRef ind : colony.getLivingIndividuals()) {
                     if (ind != null && ind.isAlive() && ind.getHealth() > 0) {
                         candidates.add(ind);
                     }
@@ -106,7 +106,7 @@ public final class WorldEditorEntityTrackingHelper {
             return dx * dx + dy * dy + dz * dz;
         }));
 
-        Individual bestMatch = candidates.get(0);
+        EntityRef bestMatch = candidates.get(0);
         if (candidates.size() > 1 && !pane.individualNavigationHistory.isEmpty() && bestMatch.getId() != null && bestMatch.getId().equals(pane.individualNavigationHistory.peek())) {
             bestMatch = candidates.get(1);
         }
@@ -133,7 +133,7 @@ public final class WorldEditorEntityTrackingHelper {
             UUID prevId = pane.individualNavigationHistory.pop();
             for (Colony colony : pane.activeSimulation.getColonies()) {
                 if (colony != null) {
-                    for (Individual ind : colony.getLivingIndividuals()) {
+                    for (EntityRef ind : colony.getLivingIndividuals()) {
                         if (ind != null && ind.isAlive() && ind.getId() != null && ind.getId().equals(prevId)) {
                             pane.setFollowedIndividual(ind);
                             pane.setFollowAntCameraEnabled(true);
@@ -154,7 +154,7 @@ public final class WorldEditorEntityTrackingHelper {
     static void setFollowedIndividualById(WorldEditorPane pane, String query) {
         if (query == null || query.trim().isEmpty()) return;
         String q = query.trim().toLowerCase();
-        Individual match = null;
+        EntityRef match = null;
 
         if (pane.activeSimulation != null) {
             long targetIndividualNumber = -1;
@@ -168,7 +168,7 @@ public final class WorldEditorEntityTrackingHelper {
             }
 
             for (Colony colony : pane.activeSimulation.getColonies()) {
-                for (Individual ind : colony.getLivingIndividuals()) {
+                for (EntityRef ind : colony.getLivingIndividuals()) {
                     if (targetIndividualNumber > 0 && ind.getIndividualNumber() == targetIndividualNumber) {
                         match = ind;
                         break;
@@ -184,7 +184,7 @@ public final class WorldEditorEntityTrackingHelper {
 
             if (match == null) {
                 for (Colony colony : pane.activeSimulation.getColonies()) {
-                    for (Individual ind : colony.getLivingIndividuals()) {
+                    for (EntityRef ind : colony.getLivingIndividuals()) {
                         String fullId = ind.getId() != null ? ind.getId().toString().toLowerCase() : "";
                         String caste = ind.getCaste() != null ? ind.getCaste().name().toLowerCase() : "";
                         if (fullId.contains(q) || caste.equalsIgnoreCase(q) || caste.contains(q)) {
@@ -214,7 +214,7 @@ public final class WorldEditorEntityTrackingHelper {
         int tWidth = Math.max(1, pane.activeSimulation.getTerrarium().getWidth());
         int tHeight = Math.max(1, pane.activeSimulation.getTerrarium().getHeight());
 
-        Individual ant = (pane.followedAnt != null) ? pane.followedAnt : (pane.trackedAntPane != null ? pane.trackedAntPane.getCurrentAnt() : null);
+        EntityRef ant = (pane.followedAnt != null) ? pane.followedAnt : (pane.trackedAntPane != null ? pane.trackedAntPane.getCurrentAnt() : null);
         if (ant != null) {
             targetX = (ant.getX() / (double) tWidth) * GRID_SIZE;
             targetY = (ant.getY() / (double) tHeight) * GRID_SIZE;

@@ -137,7 +137,7 @@ public final class EventLogDetailDialog {
         return switch (key) {
             case "colonyId", "colony" -> "Colony";
             case "species" -> "Species";
-            case "individualId" -> "Individual ID";
+            case "individualId" -> "EntityRef ID";
             case "caste" -> "Caste";
             case "stage" -> "Stage";
             case "job" -> "Job";

@@ -1,7 +1,7 @@
 # SwarmForge CI/CD Pipeline
 #
 # MIT License
-# Copyright (c) 2022-2025 Silvère Martin-Michiellot
+# Copyright (c) 2022-2025 SilvÃ¨re Martin-Michiellot
 # AI Assistant: Gemini (Google DeepMind)
 
 name: SwarmForge CI/CD
@@ -21,9 +21,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: "temurin"

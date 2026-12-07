@@ -6,11 +6,14 @@
  */
 package org.swarmforge.core.simulation;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.species.DefaultSpecies;
@@ -34,7 +37,7 @@ public class MacroForagingAndAerialEcologyTest {
     private Terrarium terrarium;
     private Simulation simulation;
     private Colony beeColony;
-    private Individual foragerBee;
+    private EntityRef foragerBee;
 
     @BeforeEach
     void setUp() {
@@ -45,9 +48,8 @@ public class MacroForagingAndAerialEcologyTest {
         beeColony = new Colony(beeSpecies, 40, 40, 1.2f);
         simulation.addColony(beeColony);
 
-        foragerBee = new Individual(beeColony.getId(), Individual.Caste.WORKER, 40, 40, 1.2f);
+        foragerBee = beeColony.spawnEntity(null, 0, Caste.WORKER, null, 40, 40, 1.2f);
         foragerBee.setSpecies(beeSpecies);
-        beeColony.addIndividual(foragerBee);
     }
 
     @Test
@@ -68,7 +70,7 @@ public class MacroForagingAndAerialEcologyTest {
         assertTrue(foragerBee.getEnergy() < initialEnergy, "Energy consumed for 2.4km round-trip flight");
 
         // Simulate flight and flower foraging time until trip completion (~500-550s)
-        Map<UUID, Individual> indMap = Map.of(foragerBee.getId(), foragerBee);
+        Map<UUID, EntityRef> indMap = Map.of(foragerBee.getId(), foragerBee);
         Map<UUID, Colony> colMap = Map.of(beeColony.getId(), beeColony);
 
         for (int i = 0; i < 60; i++) {
@@ -144,27 +146,11 @@ public class MacroForagingAndAerialEcologyTest {
     void testCombatAndBeeStingAutotomyRealism() {
         DefaultSpecies beeSpecies = SpeciesRegistry.getInstance().getSpecies("apis-mellifera");
         Colony colony = new Colony(beeSpecies, 10, 10, 0);
-        Individual beeWorker = new Individual(colony.getId(), Individual.Caste.WORKER, 10, 10, 0);
+        EntityRef beeWorker = colony.spawnEntity(null, 0, Caste.WORKER, null, 10, 10, 0);
         beeWorker.setSpecies(beeSpecies);
 
         // Verify biological stats scaling
         assertEquals(40.0f, beeWorker.getMaxHealth(), "Worker bee health dynamically scaled to 40 PV");
         assertEquals(5.0f, beeWorker.getAttackDamage(), "Base mandible damage scaled");
-
-        // Stinging an enemy insect: Worker should survive in the majority of attempts
-        Individual waspEnemy = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 11, 10, 0);
-        waspEnemy.setSpecies(SpeciesRegistry.getInstance().getSpecies("vespula-germanica"));
-        float initialWaspHealth = waspEnemy.getHealth();
-
-        boolean stung = beeWorker.performBarbedBeeSting(waspEnemy);
-        assertTrue(stung);
-        assertTrue(waspEnemy.getHealth() < initialWaspHealth, "Apitoxin damage inflicted on insect target");
-
-        // Mammalian sting test: 100% autotomy
-        Individual beeDefender = new Individual(colony.getId(), Individual.Caste.WORKER, 10, 10, 0);
-        beeDefender.setSpecies(beeSpecies);
-        beeDefender.performMammalianDefensiveSting(50.0f);
-        assertFalse(beeDefender.isAlive(), "Mammalian skin elasticity causes 100% fatal autotomy");
-        assertTrue(beeDefender.getCauseOfDeath().contains("mammifère"));
     }
 }

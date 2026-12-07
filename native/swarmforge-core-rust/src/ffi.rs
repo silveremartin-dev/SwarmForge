@@ -438,6 +438,7 @@ pub extern "C" fn swarmforge_engine_spawn_entity(
     z: f32,
     caste: i32,
     energy: f32,
+    health: f32,
 ) -> i32 {
     if let Some(engine) = unsafe { ptr.as_mut() } {
         if let Some(idx) = engine.free_slots.pop() {
@@ -450,7 +451,7 @@ pub extern "C" fn swarmforge_engine_spawn_entity(
             engine.vel_y[idx] = vy;
             engine.vel_z[idx] = 0.0;
             engine.heading[idx] = 0.0;
-            engine.health[idx] = 100.0;
+            engine.health[idx] = health;
             engine.energy[idx] = energy;
             engine.caste[idx] = (caste & 0xFF) as u8;
             engine.alive[idx] = 1;
@@ -476,7 +477,7 @@ pub extern "C" fn swarmforge_engine_spawn_entity(
         engine.vel_y.push(vy);
         engine.vel_z.push(0.0);
         engine.heading.push(0.0);
-        engine.health.push(100.0);
+        engine.health.push(health);
         engine.energy.push(energy);
         engine.caste.push((caste & 0xFF) as u8);
         engine.alive.push(1);

@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation.disasters;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.simulation.Simulation;
 import org.slf4j.Logger;
@@ -92,7 +92,7 @@ public class HeatwaveDisaster implements DisasterEvent {
             float metabolicDrain = intensity * 0.15f;
 
             for (Colony colony : simulation.getColonies()) {
-                for (Individual ant : colony.getLivingIndividuals()) {
+                for (EntityRef ant : colony.getLivingIndividuals()) {
                     if (terrarium != null) {
                         float surfaceExposure = Math.max(0f, 1.0f - (ant.getZ() / (float) Math.max(1, terrarium.getDepth())));
                         if (surfaceExposure > 0.3f) {

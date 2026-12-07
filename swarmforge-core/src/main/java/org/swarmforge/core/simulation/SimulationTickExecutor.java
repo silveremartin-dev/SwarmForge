@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.event.SimulationEvent;
 
 import java.util.HashMap;
@@ -41,12 +41,12 @@ public final class SimulationTickExecutor {
         var spatialIndex = sim.getSpatialIndex();
         spatialIndex.clear();
         for (Colony colony : sim.getColonies()) {
-            List<Individual> inds = colony.getIndividuals();
+            List<EntityRef> inds = colony.getIndividuals();
             synchronized (inds) {
                 for (int i = 0; i < inds.size(); i++) {
-                    Individual ind = inds.get(i);
+                    EntityRef ind = inds.get(i);
                     if (ind.isAlive()) {
-                        if (spatialIndex instanceof org.swarmforge.core.spatial.SpatialHashMap<Individual> shm) {
+                        if (spatialIndex instanceof org.swarmforge.core.spatial.SpatialHashMap<EntityRef> shm) {
                             shm.insertBulk(ind, ind.getX(), ind.getY(), ind.getZ());
                         } else {
                             spatialIndex.insert(ind, ind.getX(), ind.getY(), ind.getZ());
@@ -84,20 +84,17 @@ public final class SimulationTickExecutor {
 
         for (Colony colony : sim.getColonies()) {
             org.swarmforge.core.structure.ConstructionManager cm = cmMap != null ? cmMap.get(colony) : null;
-            List<Individual> inds = colony.getIndividuals();
-            synchronized (inds) {
-                for (int i = 0; i < inds.size(); i++) {
+            int entityCount = colony.getDodBuffer().getCount();
+            for (int slot = 0; slot < entityCount; slot++) {
+                EntityRef ref = colony.entityAtSlot(slot);
+                if (ref != null) {
                     entityUpdater.updateIndividual(
-                            inds.get(i), colony, cm, context, simulationStepSeconds, currentTick, eventQueue
+                            ref, colony, cm, context, simulationStepSeconds, currentTick, eventQueue
                     );
                 }
             }
-            int removed = colony.removeDeadIndividuals();
+            colony.removeDeadIndividuals();
             colony.tick(); // Update internal state (Fungus Gardens, Consumption)
-            // Compact SoA buffer only when dead entities were reaped (live writes already write-through)
-            if (removed > 0) {
-                colony.syncDodBuffer();
-            }
             colony.tickPhysicalEngines(
                     frame.getAmbientTemperatureC(),
                     frame.getAmbientCo2Ppm(),
@@ -110,14 +107,14 @@ public final class SimulationTickExecutor {
 
         // Only allocate lookup maps when macro-foraging trips are actively in flight
         if (sim.getMacroForagingSystem().getActiveForagersCount() > 0) {
-            Map<UUID, Individual> indMap = new HashMap<>();
+            Map<UUID, EntityRef> indMap = new HashMap<>();
             Map<UUID, Colony> colMap = new HashMap<>(sim.getColonies().size() * 2);
             for (Colony col : sim.getColonies()) {
                 colMap.put(col.getId(), col);
-                List<Individual> inds = col.getIndividuals();
+                List<EntityRef> inds = col.getIndividuals();
                 synchronized (inds) {
                     for (int i = 0, n = inds.size(); i < n; i++) {
-                        Individual ind = inds.get(i);
+                        EntityRef ind = inds.get(i);
                         if (ind.isAlive()) {
                             indMap.put(ind.getId(), ind);
                         }

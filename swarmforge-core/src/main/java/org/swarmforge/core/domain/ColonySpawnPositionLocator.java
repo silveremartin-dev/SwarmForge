@@ -23,7 +23,7 @@ public final class ColonySpawnPositionLocator {
 
     public static float[] computeInitialPositionForCaste(
             Colony colony,
-            Individual.Caste caste,
+            Caste caste,
             int index,
             int dayOfYear,
             double hourOfDay,
@@ -50,7 +50,7 @@ public final class ColonySpawnPositionLocator {
         List<Chamber> nurseryChambers = (nest != null) ? nest.getChambersOfType(Chamber.Type.NURSERY) : List.of();
         List<TunnelNetwork.TunnelNode> simNodes = (tunnelNetwork != null && tunnelNetwork.getNodes() != null) ? tunnelNetwork.getNodes() : List.of();
 
-        if (caste == Individual.Caste.QUEEN) {
+        if (caste == Caste.QUEEN) {
             var qChamber = tunnelNetwork != null ? tunnelNetwork.getNearestChamber(TunnelNetwork.ChamberType.QUEEN_CHAMBER, nestX, nestY, nestZ) : null;
             if (qChamber != null) {
                 sx = qChamber.x(); sy = qChamber.y(); sz = qChamber.z();
@@ -84,7 +84,7 @@ public final class ColonySpawnPositionLocator {
             sx += (float) Math.cos(rAngle) * rDist;
             sy += (float) Math.sin(rAngle) * rDist;
 
-        } else if (caste == Individual.Caste.NURSE) {
+        } else if (caste == Caste.NURSE) {
             if (!nurseryChambers.isEmpty()) {
                 float[] p = sampleChamberPos(nurseryChambers.get(index % nurseryChambers.size()), 1.2f, rng);
                 sx = p[0]; sy = p[1]; sz = p[2];
@@ -101,16 +101,16 @@ public final class ColonySpawnPositionLocator {
                 sz = nestZ - 3.0f;
             }
 
-        } else if (caste == Individual.Caste.SOLDIER) {
+        } else if (caste == Caste.SOLDIER) {
             float[] p = sampleSurfaceOrNestPos(colony, entranceChambers, nestChambers, simNodes, tunnelNetwork,
                     index, 0.35, 0.2f, 1.5f, nestZ - 1.0f, rng);
             sx = p[0]; sy = p[1]; sz = p[2];
 
-        } else if (caste == Individual.Caste.WORKER) {
+        } else if (caste == Caste.WORKER) {
             float[] p = sampleSurfaceOrNestPos(colony, entranceChambers, nestChambers, simNodes, tunnelNetwork,
                     index, surfaceActivityRatio, 0.3f, 2.5f, nestZ - 2.0f, rng);
             sx = p[0]; sy = p[1]; sz = p[2];
-        } else if (caste == Individual.Caste.MALE) {
+        } else if (caste == Caste.MALE) {
             if (!nestChambers.isEmpty()) {
                 float[] p = sampleChamberPos(nestChambers.get(index % nestChambers.size()), 1.0f, rng);
                 sx = p[0]; sy = p[1]; sz = p[2];
@@ -125,7 +125,7 @@ public final class ColonySpawnPositionLocator {
         sx = Math.max(1.0f, Math.min(mapWidth - 1.0f, sx));
         sy = Math.max(1.0f, Math.min(mapHeight - 1.0f, sy));
 
-        boolean strictlySubterranean = (caste == Individual.Caste.QUEEN || caste == Individual.Caste.NURSE || caste == Individual.Caste.MALE);
+        boolean strictlySubterranean = (caste == Caste.QUEEN || caste == Caste.NURSE || caste == Caste.MALE);
         return ensureValidWalkablePos(colony, sx, sy, sz, strictlySubterranean);
     }
 
@@ -167,7 +167,7 @@ public final class ColonySpawnPositionLocator {
     /**
      * Computes a strictly subterranean chamber position for brood, eggs, or queen placement.
      */
-    public static float[] computeSubterraneanChamberPos(Colony colony, Individual.Caste caste, int index) {
+    public static float[] computeSubterraneanChamberPos(Colony colony, Caste caste, int index) {
         return computeInitialPositionForCaste(colony, caste, index, 180, 14.0, 22.0f, 0.0);
     }
 

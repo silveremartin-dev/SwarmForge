@@ -5,9 +5,13 @@
  * MIT License
  */
 package org.swarmforge.client.ui;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
 
 import org.swarmforge.client.util.I18nManager;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 
 import javafx.geometry.Insets;
@@ -52,11 +56,11 @@ public class TrackedIndividualPane extends VBox {
     private final Button btnDirectFollow;
     private final VBox telemetryBox;
 
-    private Individual currentAnt = null;
+    private EntityRef currentAnt = null;
     private boolean isFollowing = false;
 
-    private Consumer<Individual> onFollowAntHandler;
-    private java.util.function.BiConsumer<Individual, CameraFollowMode> onFollowAntModeHandler;
+    private Consumer<EntityRef> onFollowAntHandler;
+    private java.util.function.BiConsumer<EntityRef, CameraFollowMode> onFollowAntModeHandler;
     private Consumer<String> onFollowAntByIdHandler;
     private Runnable onStopFollowHandler;
     private Runnable onCenterHandler;
@@ -366,7 +370,7 @@ public class TrackedIndividualPane extends VBox {
         TrackedEntityUpdater.setNoAntSelectedState(this);
     }
 
-    public void updateAnt(Individual ant, boolean following) {
+    public void updateAnt(EntityRef ant, boolean following) {
         if (!javafx.application.Platform.isFxApplicationThread()) {
             javafx.application.Platform.runLater(() -> updateAnt(ant, following));
             return;
@@ -395,19 +399,19 @@ public class TrackedIndividualPane extends VBox {
         TrackedEntityUpdater.updateChamber(this, node, colony);
     }
 
-    public static String formatCaste(Individual.Caste caste) {
+    public static String formatCaste(Caste caste) {
         return TrackedIndividualFormatter.formatCaste(caste);
     }
 
-    public static String formatLifeStage(Individual.LifeStage stage) {
+    public static String formatLifeStage(LifeStage stage) {
         return TrackedIndividualFormatter.formatLifeStage(stage);
     }
 
-    public static String formatJob(Individual.Job job) {
+    public static String formatJob(Job job) {
         return TrackedIndividualFormatter.formatJob(job);
     }
 
-    public static String formatCarriedItem(Individual.CarriedItem item) {
+    public static String formatCarriedItem(CarriedItem item) {
         return TrackedIndividualFormatter.formatCarriedItem(item);
     }
 
@@ -419,11 +423,11 @@ public class TrackedIndividualPane extends VBox {
         return TrackedIndividualFormatter.formatNodeType(type);
     }
 
-    public void setOnFollowAnt(Consumer<Individual> handler) {
+    public void setOnFollowAnt(Consumer<EntityRef> handler) {
         this.onFollowAntHandler = handler;
     }
 
-    public void setOnFollowAntMode(java.util.function.BiConsumer<Individual, CameraFollowMode> handler) {
+    public void setOnFollowAntMode(java.util.function.BiConsumer<EntityRef, CameraFollowMode> handler) {
         this.onFollowAntModeHandler = handler;
     }
 
@@ -451,7 +455,7 @@ public class TrackedIndividualPane extends VBox {
         this.onPreviousAntHandler = handler;
     }
 
-    public Individual getCurrentAnt() {
+    public EntityRef getCurrentAnt() {
         return currentAnt;
     }
 

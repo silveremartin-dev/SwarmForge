@@ -1,10 +1,12 @@
 package org.swarmforge.core.engine;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Vector3f;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.species.Species;
@@ -45,7 +47,7 @@ class SimulationEngineTest {
     }
 
     @Test
-    @DisplayName("Java ECS Engine: Lifecycle, Individual Spawning, and Step Simulation")
+    @DisplayName("Java ECS Engine: Lifecycle, EntityRef Spawning, and Step Simulation")
     void testJavaEcsEngineLifecycleAndStepping() {
         assertTrue(javaEngine.isOperational(), "JavaEcsEngine should be operational after init");
         assertEquals(SimulationEngineType.JAVA_ECS, javaEngine.getEngineType());
@@ -55,8 +57,8 @@ class SimulationEngineTest {
         UUID colonyId = UUID.randomUUID();
         Species species = SpeciesRegistry.getInstance().getSpecies("formica-rufa");
 
-        int id1 = javaEngine.spawnAnt(colonyId, Individual.Caste.WORKER, Individual.Job.FORAGER, 10.0f, 15.0f, 0.0f, species);
-        int id2 = javaEngine.spawnAnt(colonyId, Individual.Caste.SOLDIER, Individual.Job.GUARD, 12.0f, 15.0f, 0.0f, species);
+        int id1 = javaEngine.spawnAnt(colonyId, Caste.WORKER, Job.FORAGER, 10.0f, 15.0f, 0.0f, species);
+        int id2 = javaEngine.spawnAnt(colonyId, Caste.SOLDIER, Job.GUARD, 12.0f, 15.0f, 0.0f, species);
 
         assertTrue(id1 >= 0, "Spawned entity 1 must have valid ID");
         assertTrue(id2 >= 0, "Spawned entity 2 must have valid ID");
@@ -97,7 +99,7 @@ class SimulationEngineTest {
         UUID colonyId = UUID.randomUUID();
         Species species = SpeciesRegistry.getInstance().getSpecies("formica-rufa");
 
-        int id = rustEngine.spawnAnt(colonyId, Individual.Caste.QUEEN, Individual.Job.IDLE, 25.0f, 30.0f, 0.0f, species);
+        int id = rustEngine.spawnAnt(colonyId, Caste.QUEEN, Job.IDLE, 25.0f, 30.0f, 0.0f, species);
         assertTrue(id >= 0);
         assertEquals(1, rustEngine.getActiveEntityCount());
 

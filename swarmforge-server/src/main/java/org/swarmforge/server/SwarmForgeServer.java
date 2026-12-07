@@ -20,7 +20,6 @@ import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.plugin.PluginContext;
 import org.swarmforge.core.plugin.PluginManager;

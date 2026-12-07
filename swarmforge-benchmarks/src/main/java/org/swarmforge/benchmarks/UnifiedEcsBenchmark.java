@@ -1,6 +1,7 @@
 package org.swarmforge.benchmarks;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
 
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.engine.JavaEcsEngine;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import java.util.UUID;
@@ -45,7 +46,7 @@ public class UnifiedEcsBenchmark {
         engine.start();
         UUID colonyId = UUID.randomUUID();
         for (int i = 0; i < popSize; i++) {
-            engine.spawnAnt(colonyId, Individual.Caste.WORKER, Individual.Job.FORAGER, 50f, 50f, 0f, null);
+            engine.spawnAnt(colonyId, Caste.WORKER, Job.FORAGER, 50f, 50f, 0f, null);
         }
 
         // Warmup

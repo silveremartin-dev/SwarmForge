@@ -1,8 +1,10 @@
 package org.swarmforge.benchmarks;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
 
 import org.openjdk.jmh.annotations.*;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
@@ -23,10 +25,10 @@ import java.util.concurrent.TimeUnit;
  *
  * <h3>Caste Demographics (colony size = {@value #COLONY_SIZE})</h3>
  * <ul>
- *   <li>Nurses   : 20% — FSM brain, {@link Individual.Job#NURSE}</li>
- *   <li>Foragers : 35% — BDI brain, {@link Individual.Job#FORAGER}</li>
- *   <li>Soldiers : 15% — {@link Individual.Job#GUARD}</li>
- *   <li>Workers  : 30% — {@link Individual.Job#BUILDER}</li>
+ *   <li>Nurses   : 20% — FSM brain, {@link Job#NURSE}</li>
+ *   <li>Foragers : 35% — BDI brain, {@link Job#FORAGER}</li>
+ *   <li>Soldiers : 15% — {@link Job#GUARD}</li>
+ *   <li>Workers  : 30% — {@link Job#BUILDER}</li>
  * </ul>
  *
  * @author Silvère Martin-Michiellot
@@ -66,33 +68,29 @@ public class SimulationBenchmark {
         int workerCount   = COLONY_SIZE - nurseCount - foragerCount - soldierCount - 1; // -1 for queen
 
         for (int i = 0; i < nurseCount; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.NURSE, 50f, 50f, 5f);
+            EntityRef ind = colony.spawnEntity(null, 0, Caste.NURSE, Job.NURSE, 50f, 50f, 5f);
             ind.setSpecies(species);
-            ind.setJob(Individual.Job.NURSE);
             ind.setBrain(new org.swarmforge.core.behavior.FSMArchitecture());
-            colony.addIndividual(ind);
         }
         java.util.Random rng = new java.util.Random(42L);
         for (int i = 0; i < foragerCount; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.FORAGER,
+            EntityRef ind = colony.spawnEntity(null, 0, Caste.FORAGER, Job.FORAGER,
                     50f + (rng.nextFloat() * 20f - 10f),
                     50f + (rng.nextFloat() * 20f - 10f), 5f);
             ind.setSpecies(species);
-            ind.setJob(Individual.Job.FORAGER);
             ind.setBrain(new org.swarmforge.core.behavior.BDIArchitecture());
-            colony.addIndividual(ind);
         }
         for (int i = 0; i < soldierCount; i++) {
-            Individual ind = colony.createSoldier();
+            EntityRef ind = colony.createSoldier();
             ind.setPosition(50f + (rng.nextFloat() * 15f - 7.5f),
                             50f + (rng.nextFloat() * 15f - 7.5f), 5f);
-            ind.setJob(Individual.Job.GUARD);
+            ind.setJob(Job.GUARD);
         }
         for (int i = 0; i < workerCount; i++) {
-            Individual ind = colony.createWorker();
+            EntityRef ind = colony.createWorker();
             ind.setPosition(50f + (rng.nextFloat() * 10f - 5f),
                             50f + (rng.nextFloat() * 10f - 5f), 5f);
-            ind.setJob(Individual.Job.BUILDER);
+            ind.setJob(Job.BUILDER);
         }
 
         simulation.addColony(colony);

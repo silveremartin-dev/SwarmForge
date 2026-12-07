@@ -179,7 +179,7 @@ public final class StatisticsChartSetupHelper {
 
         tpsSeries.setName(i18n.get("stats.tps", "Engine Speed (TPS)"));
 
-        antHealthSeries.setName(i18n.get("stats.series.ant_health", "Individual Health (%)"));
+        antHealthSeries.setName(i18n.get("stats.series.ant_health", "EntityRef Health (%)"));
         antEnergySeries.setName(i18n.get("stats.series.ant_energy", "Energy / Lipids (%)"));
         antDistanceSeries.setName(i18n.get("stats.series.ant_distance", "Traveled Distance (m)"));
     }

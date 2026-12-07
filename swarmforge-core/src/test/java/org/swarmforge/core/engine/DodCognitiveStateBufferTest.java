@@ -5,10 +5,13 @@
  * MIT License
  */
 package org.swarmforge.core.engine;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.swarmforge.core.domain.Individual;
 
 import java.util.UUID;
 
@@ -30,17 +33,17 @@ public class DodCognitiveStateBufferTest {
         DodCognitiveStateBuffer cog = new DodCognitiveStateBuffer(16);
         UUID cid = UUID.randomUUID();
 
-        int nurse = kin.spawn(cid, Individual.Caste.WORKER, Individual.Job.NURSE, 10f, 10f, 0f);
-        cog.initSlot(nurse, 100.0f, Individual.LifeStage.ADULT, 10.0f, 5.0f, 10f, 10f, 0f);
+        int nurse = kin.spawn(cid, Caste.WORKER, Job.NURSE, 10f, 10f, 0f);
+        cog.initSlot(nurse, 100.0f, LifeStage.ADULT, 10.0f, 5.0f, 10f, 10f, 0f);
 
-        int hungryForager = kin.spawn(cid, Individual.Caste.WORKER, Individual.Job.FORAGER, 12f, 10f, 0f);
-        cog.initSlot(hungryForager, 200.0f, Individual.LifeStage.ADULT, 55.0f, 10.0f, 10f, 10f, 0f);
+        int hungryForager = kin.spawn(cid, Caste.WORKER, Job.FORAGER, 12f, 10f, 0f);
+        cog.initSlot(hungryForager, 200.0f, LifeStage.ADULT, 55.0f, 10.0f, 10f, 10f, 0f);
 
-        int soldier = kin.spawn(cid, Individual.Caste.SOLDIER, Individual.Job.GUARD, 15f, 10f, 0f);
-        cog.initSlot(soldier, 300.0f, Individual.LifeStage.ADULT, 15.0f, 10.0f, 10f, 10f, 0f);
+        int soldier = kin.spawn(cid, Caste.SOLDIER, Job.GUARD, 15f, 10f, 0f);
+        cog.initSlot(soldier, 300.0f, LifeStage.ADULT, 15.0f, 10.0f, 10f, 10f, 0f);
 
-        int larva = kin.spawn(cid, Individual.Caste.WORKER, Individual.Job.IDLE, 10f, 10f, -1f);
-        cog.initSlot(larva, 20.0f, Individual.LifeStage.LARVA, 0.0f, 0.0f, 10f, 10f, 0f);
+        int larva = kin.spawn(cid, Caste.WORKER, Job.IDLE, 10f, 10f, -1f);
+        cog.initSlot(larva, 20.0f, LifeStage.LARVA, 0.0f, 0.0f, 10f, 10f, 0f);
 
         // Step 10 seconds at Q10 = 2.0 (30°C)
         cog.stepCognitiveSoA(kin, 10.0f, 2.0f);
@@ -53,14 +56,14 @@ public class DodCognitiveStateBufferTest {
         assertEquals(DodCognitiveStateBuffer.STATE_IDLE, cog.cognitiveState[larva]);
 
         // Carrying food switches worker to RETURNING
-        cog.carriedItem[hungryForager] = (byte) Individual.CarriedItem.FOOD.ordinal();
+        cog.carriedItem[hungryForager] = (byte) CarriedItem.FOOD.ordinal();
         cog.stepCognitiveSoA(kin, 1.0f, 1.0f);
         assertEquals(DodCognitiveStateBuffer.STATE_RETURNING, cog.cognitiveState[hungryForager]);
 
         // Demographic SoA queries
-        assertEquals(3, cog.countByLifeStage(kin, Individual.LifeStage.ADULT));
-        assertEquals(1, cog.countByLifeStage(kin, Individual.LifeStage.LARVA));
-        assertEquals(311.0f, cog.averageAgeByCaste(kin, Individual.Caste.SOLDIER), 1e-3f);
+        assertEquals(3, cog.countByLifeStage(kin, LifeStage.ADULT));
+        assertEquals(1, cog.countByLifeStage(kin, LifeStage.LARVA));
+        assertEquals(311.0f, cog.averageAgeByCaste(kin, Caste.SOLDIER), 1e-3f);
     }
 
     @Test
@@ -78,23 +81,23 @@ public class DodCognitiveStateBufferTest {
             javaEngine.start();
             rustEngine.start();
 
-            int jNurse = javaEngine.spawnAnt(cid, Individual.Caste.WORKER, Individual.Job.NURSE, 20f, 20f, 0f, species);
-            int rNurse = rustEngine.spawnAnt(cid, Individual.Caste.WORKER, Individual.Job.NURSE, 20f, 20f, 0f, species);
-            int jForager = javaEngine.spawnAnt(cid, Individual.Caste.WORKER, Individual.Job.FORAGER, 25f, 20f, 0f, species);
-            int rForager = rustEngine.spawnAnt(cid, Individual.Caste.WORKER, Individual.Job.FORAGER, 25f, 20f, 0f, species);
-            int jSoldier = javaEngine.spawnAnt(cid, Individual.Caste.SOLDIER, Individual.Job.GUARD, 30f, 20f, 0f, species);
-            int rSoldier = rustEngine.spawnAnt(cid, Individual.Caste.SOLDIER, Individual.Job.GUARD, 30f, 20f, 0f, species);
-            int jLarva = javaEngine.spawnAnt(cid, Individual.Caste.WORKER, Individual.Job.IDLE, 20f, 20f, -1f, species);
-            int rLarva = rustEngine.spawnAnt(cid, Individual.Caste.WORKER, Individual.Job.IDLE, 20f, 20f, -1f, species);
+            int jNurse = javaEngine.spawnAnt(cid, Caste.WORKER, Job.NURSE, 20f, 20f, 0f, species);
+            int rNurse = rustEngine.spawnAnt(cid, Caste.WORKER, Job.NURSE, 20f, 20f, 0f, species);
+            int jForager = javaEngine.spawnAnt(cid, Caste.WORKER, Job.FORAGER, 25f, 20f, 0f, species);
+            int rForager = rustEngine.spawnAnt(cid, Caste.WORKER, Job.FORAGER, 25f, 20f, 0f, species);
+            int jSoldier = javaEngine.spawnAnt(cid, Caste.SOLDIER, Job.GUARD, 30f, 20f, 0f, species);
+            int rSoldier = rustEngine.spawnAnt(cid, Caste.SOLDIER, Job.GUARD, 30f, 20f, 0f, species);
+            int jLarva = javaEngine.spawnAnt(cid, Caste.WORKER, Job.IDLE, 20f, 20f, -1f, species);
+            int rLarva = rustEngine.spawnAnt(cid, Caste.WORKER, Job.IDLE, 20f, 20f, -1f, species);
 
-            javaEngine.initEntityCognitive(jNurse, 100f, Individual.LifeStage.ADULT, 10f, 5f);
-            rustEngine.initEntityCognitive(rNurse, 100f, Individual.LifeStage.ADULT, 10f, 5f);
-            javaEngine.initEntityCognitive(jForager, 200f, Individual.LifeStage.ADULT, 55f, 10f);
-            rustEngine.initEntityCognitive(rForager, 200f, Individual.LifeStage.ADULT, 55f, 10f);
-            javaEngine.initEntityCognitive(jSoldier, 300f, Individual.LifeStage.ADULT, 15f, 10f);
-            rustEngine.initEntityCognitive(rSoldier, 300f, Individual.LifeStage.ADULT, 15f, 10f);
-            javaEngine.initEntityCognitive(jLarva, 15f, Individual.LifeStage.LARVA, 0f, 0f);
-            rustEngine.initEntityCognitive(rLarva, 15f, Individual.LifeStage.LARVA, 0f, 0f);
+            javaEngine.initEntityCognitive(jNurse, 100f, LifeStage.ADULT, 10f, 5f);
+            rustEngine.initEntityCognitive(rNurse, 100f, LifeStage.ADULT, 10f, 5f);
+            javaEngine.initEntityCognitive(jForager, 200f, LifeStage.ADULT, 55f, 10f);
+            rustEngine.initEntityCognitive(rForager, 200f, LifeStage.ADULT, 55f, 10f);
+            javaEngine.initEntityCognitive(jSoldier, 300f, LifeStage.ADULT, 15f, 10f);
+            rustEngine.initEntityCognitive(rSoldier, 300f, LifeStage.ADULT, 15f, 10f);
+            javaEngine.initEntityCognitive(jLarva, 15f, LifeStage.LARVA, 0f, 0f);
+            rustEngine.initEntityCognitive(rLarva, 15f, LifeStage.LARVA, 0f, 0f);
 
             javaEngine.stepCognitive(10.0f, 2.0f);
             rustEngine.stepCognitive(10.0f, 2.0f);
@@ -108,8 +111,8 @@ public class DodCognitiveStateBufferTest {
             assertEquals(DodCognitiveStateBuffer.STATE_IDLE, javaEngine.getEntityCognitiveState(jLarva));
             assertEquals(javaEngine.getEntityCognitiveState(jLarva), rustEngine.getEntityCognitiveState(rLarva));
 
-            javaEngine.setEntityCarriedItem(jForager, Individual.CarriedItem.FOOD);
-            rustEngine.setEntityCarriedItem(rForager, Individual.CarriedItem.FOOD);
+            javaEngine.setEntityCarriedItem(jForager, CarriedItem.FOOD);
+            rustEngine.setEntityCarriedItem(rForager, CarriedItem.FOOD);
             javaEngine.stepCognitive(1.0f, 1.0f);
             rustEngine.stepCognitive(1.0f, 1.0f);
             assertEquals(DodCognitiveStateBuffer.STATE_RETURNING, javaEngine.getEntityCognitiveState(jForager));

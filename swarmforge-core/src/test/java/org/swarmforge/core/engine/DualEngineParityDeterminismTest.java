@@ -1,8 +1,10 @@
 package org.swarmforge.core.engine;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Vector3f;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.species.Species;
@@ -97,8 +99,8 @@ public class DualEngineParityDeterminismTest {
             for (int i = 0; i < count; i++) {
                 float initialX = 10.0f + i * 5.0f;
                 float initialY = 20.0f + i * 3.0f;
-                javaIds[i] = javaEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, initialX, initialY, 0.0f, species);
-                rustIds[i] = rustEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, initialX, initialY, 0.0f, species);
+                javaIds[i] = javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, initialX, initialY, 0.0f, species);
+                rustIds[i] = rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, initialX, initialY, 0.0f, species);
                 assertEquals(i + 1, javaEngine.getActiveEntityCount());
                 assertEquals(i + 1, rustEngine.getActiveEntityCount());
             }
@@ -156,8 +158,8 @@ public class DualEngineParityDeterminismTest {
             int[] rIds = new int[edgePositions.length];
             for (int i = 0; i < edgePositions.length; i++) {
                 float[] p = edgePositions[i];
-                jIds[i] = javaEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, p[0], p[1], p[2], species);
-                rIds[i] = rustEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, p[0], p[1], p[2], species);
+                jIds[i] = javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, p[0], p[1], p[2], species);
+                rIds[i] = rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, p[0], p[1], p[2], species);
             }
 
             // Large enough dt and step count to trigger multiple wall bounces
@@ -194,8 +196,8 @@ public class DualEngineParityDeterminismTest {
             int[] jIds = new int[count];
             int[] rIds = new int[count];
             for (int i = 0; i < count; i++) {
-                jIds[i] = javaEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, 50.0f + i, 50.0f, 0.0f, species);
-                rIds[i] = rustEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, 50.0f + i, 50.0f, 0.0f, species);
+                jIds[i] = javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 50.0f + i, 50.0f, 0.0f, species);
+                rIds[i] = rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 50.0f + i, 50.0f, 0.0f, species);
             }
 
             int[] toRemove = {2, 5, 9};
@@ -241,16 +243,8 @@ public class DualEngineParityDeterminismTest {
             javaEngine.start();
             rustEngine.start();
 
-            Individual jAnt = new Individual(TEST_COLONY_ID, Individual.Caste.WORKER, 30.0f, 30.0f, 0.0f);
-            jAnt.setEnergy(0.05f);
-            jAnt.setHealth(100.0f);
-
-            Individual rAnt = new Individual(TEST_COLONY_ID, Individual.Caste.WORKER, 30.0f, 30.0f, 0.0f);
-            rAnt.setEnergy(0.05f);
-            rAnt.setHealth(100.0f);
-
-            int jId = javaEngine.spawnIndividual(jAnt);
-            int rId = rustEngine.spawnIndividual(rAnt);
+            int jId = javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 30.0f, 30.0f, 0.0f, 0.05f, 100.0f, null);
+            int rId = rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 30.0f, 30.0f, 0.0f, 0.05f, 100.0f, null);
 
             assertEquals(1, javaEngine.getActiveEntityCount());
             assertEquals(1, rustEngine.getActiveEntityCount());
@@ -288,8 +282,8 @@ public class DualEngineParityDeterminismTest {
                 float x = 5.0f + (i % 10) * 9.0f;
                 float y = 5.0f + (i / 10) * 18.0f;
                 float z = (i % 4) * 3.0f;
-                javaEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, x, y, z, species);
-                rustEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, x, y, z, species);
+                javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, x, y, z, species);
+                rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, x, y, z, species);
             }
 
             for (int s = 0; s < 5; s++) {
@@ -325,8 +319,8 @@ public class DualEngineParityDeterminismTest {
             rustEngine.start();
 
             Species species = defaultSpecies();
-            javaEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, 10.0f, 10.0f, 0.0f, species);
-            rustEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, 10.0f, 10.0f, 0.0f, species);
+            javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 10.0f, 10.0f, 0.0f, species);
+            rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 10.0f, 10.0f, 0.0f, species);
 
             javaEngine.step(0.1f);
             rustEngine.step(0.1f);
@@ -351,8 +345,8 @@ public class DualEngineParityDeterminismTest {
             javaEngine.start();
             rustEngine.start();
 
-            int jNew = javaEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, 20.0f, 30.0f, 0.0f, species);
-            int rNew = rustEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, 20.0f, 30.0f, 0.0f, species);
+            int jNew = javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 20.0f, 30.0f, 0.0f, species);
+            int rNew = rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 20.0f, 30.0f, 0.0f, species);
 
             for (int s = 0; s < 10; s++) {
                 javaEngine.step(0.1f);
@@ -386,8 +380,8 @@ public class DualEngineParityDeterminismTest {
             for (int i = 0; i < total; i++) {
                 float x = 5.0f + (i % 50) * 3.8f;
                 float y = 5.0f + (i / 50) * 4.7f;
-                jIds[i] = javaEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, x, y, 0.0f, species);
-                rIds[i] = rustEngine.spawnAnt(TEST_COLONY_ID, Individual.Caste.WORKER, Individual.Job.FORAGER, x, y, 0.0f, species);
+                jIds[i] = javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, x, y, 0.0f, species);
+                rIds[i] = rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, x, y, 0.0f, species);
             }
 
             assertEquals(total, javaEngine.getActiveEntityCount());
@@ -445,6 +439,37 @@ public class DualEngineParityDeterminismTest {
 
             assertEquals(10L, javaEngine.getTelemetry().currentTick());
             assertEquals(10L, rustEngine.getTelemetry().currentTick());
+        }
+    }
+
+    @Test
+    @DisplayName("Dual Engine Parity: Custom Initial Energy & Health Starvation Timing")
+    void testCustomInitialHealthAndEnergyParity() {
+        SparsePheromoneGrid grid = new SparsePheromoneGrid(60, 60, 20);
+        try (SimulationEngine javaEngine = new JavaEcsEngine();
+             SimulationEngine rustEngine = new RustNativeEngine()) {
+            javaEngine.initialize(60, 60, 20, grid);
+            rustEngine.initialize(60, 60, 20, grid);
+            javaEngine.start();
+            rustEngine.start();
+
+            Species sp = defaultSpecies();
+            // Fragile ant (health=10) dies at ~2s of starvation; tougher ant (health=30) dies at ~6s
+            int jLow = javaEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 10f, 10f, 0f, 0.01f, 10.0f, sp);
+            int rLow = rustEngine.spawnAnt(TEST_COLONY_ID, Caste.WORKER, Job.FORAGER, 10f, 10f, 0f, 0.01f, 10.0f, sp);
+            int jHigh = javaEngine.spawnAnt(TEST_COLONY_ID, Caste.SOLDIER, Job.GUARD, 20f, 20f, 0f, 0.01f, 30.0f, sp);
+            int rHigh = rustEngine.spawnAnt(TEST_COLONY_ID, Caste.SOLDIER, Job.GUARD, 20f, 20f, 0f, 0.01f, 30.0f, sp);
+            assertEquals(jLow, rLow);
+            assertEquals(jHigh, rHigh);
+
+            for (int tick = 1; tick <= 20; tick++) {
+                javaEngine.step(0.5f);
+                rustEngine.step(0.5f);
+                assertEquals(javaEngine.getActiveEntityCount(), rustEngine.getActiveEntityCount(),
+                        "Active entity count diverged at tick " + tick);
+            }
+            assertEquals(0, javaEngine.getActiveEntityCount());
+            assertEquals(0, rustEngine.getActiveEntityCount());
         }
     }
 }

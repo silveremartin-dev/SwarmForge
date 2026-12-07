@@ -1,9 +1,10 @@
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.Caste;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.species.DefaultSpecies;
 
@@ -28,10 +29,9 @@ class PersistenceTest {
         species.setCommonName("Test Ant");
         species.setScientificName("Testus");
         Colony colony = new Colony(species, 50, 50, 10);
-        colony.addIndividual(new Individual(colony.getId(), Individual.Caste.QUEEN, 50, 50, 10));
-        Individual worker = new Individual(colony.getId(), Individual.Caste.WORKER, 51, 51, 10);
+        colony.createQueen();
+        EntityRef worker = colony.spawnEntity(null, 0, Caste.WORKER, null, 51, 51, 10);
         worker.setHealth(80f);
-        colony.addIndividual(worker);
 
         sim.addColony(colony);
 
@@ -58,8 +58,8 @@ class PersistenceTest {
         Colony loadedColony = sim.getColonies().get(0);
         assertEquals(2, loadedColony.getLivingIndividuals().size());
 
-        Individual loadedWorker = loadedColony.getLivingIndividuals().stream()
-                .filter(i -> i.getCaste() == Individual.Caste.WORKER)
+        EntityRef loadedWorker = loadedColony.getLivingIndividuals().stream()
+                .filter(i -> i.getCaste() == Caste.WORKER)
                 .findFirst().orElseThrow();
 
         assertEquals(80f, loadedWorker.getHealth(), 0.01f);

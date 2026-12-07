@@ -8,7 +8,6 @@ package org.swarmforge.core.scenario;
 
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.event.GodModeIntervention;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.simulation.SimulationCheckpoint;

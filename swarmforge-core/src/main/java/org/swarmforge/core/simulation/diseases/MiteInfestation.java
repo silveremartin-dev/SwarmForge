@@ -5,8 +5,9 @@
  * MIT License
  */
 package org.swarmforge.core.simulation.diseases;
+import org.swarmforge.core.domain.Caste;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 
 import java.util.Random;
@@ -77,14 +78,14 @@ public class MiteInfestation implements Disease {
         return 60; // ~1 minute
     }
 
-    private Random getRng(Individual individual, Simulation simulation) {
+    private Random getRng(EntityRef individual, Simulation simulation) {
         if (simulation != null && simulation.getRandom() != null) return simulation.getRandom();
         if (individual != null && individual.getRandom() != null) return individual.getRandom();
         return RANDOM;
     }
 
     @Override
-    public boolean processTick(Individual individual, Simulation simulation, int ticksInfected) {
+    public boolean processTick(EntityRef individual, Simulation simulation, int ticksInfected) {
         Random random = getRng(individual, simulation);
         // Check for grooming/natural recovery
         if (random.nextFloat() < getRecoveryRate()) {
@@ -113,7 +114,7 @@ public class MiteInfestation implements Disease {
     }
 
     @Override
-    public boolean attemptInfection(Individual source, Individual target, float distance) {
+    public boolean attemptInfection(EntityRef source, EntityRef target, float distance) {
         if (!target.isAlive() || distance > 2.0f) {
             return false;
         }
@@ -122,7 +123,7 @@ public class MiteInfestation implements Disease {
         float probability = getInfectionRate() * (1 - distance / 2.0f);
 
         // Nurses are more exposed (tending brood)
-        if (target.getCaste() == Individual.Caste.NURSE) {
+        if (target.getCaste() == Caste.NURSE) {
             probability *= 1.5f;
         }
 
@@ -131,7 +132,7 @@ public class MiteInfestation implements Disease {
     }
 
     @Override
-    public boolean canInfect(Individual.Caste caste) {
-        return caste != Individual.Caste.MALE; // Males less susceptible
+    public boolean canInfect(Caste caste) {
+        return caste != Caste.MALE; // Males less susceptible
     }
 }

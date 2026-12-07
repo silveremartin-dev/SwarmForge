@@ -37,8 +37,8 @@ public class InsectLifecycleAutoTest {
         assertNotNull(nest);
         assertFalse(nest.getChambers().isEmpty());
 
-        Individual queen = colony.getLivingIndividuals().stream()
-            .filter(i -> i.getCaste() == Individual.Caste.QUEEN)
+        EntityRef queen = colony.getLivingIndividuals().stream()
+            .filter(i -> i.getCaste() == Caste.QUEEN)
             .findFirst()
             .orElse(null);
 
@@ -52,13 +52,12 @@ public class InsectLifecycleAutoTest {
     void testEggLayingAndMaturation() {
         Colony colony = simulation.addColony("LasiusNiger", 1, 5, 0);
 
-        Individual egg = new Individual(colony.getId(), Individual.Caste.WORKER, 40, 40, 0);
-        egg.setLifeStage(Individual.LifeStage.EGG);
+        EntityRef egg = colony.spawnEntity(null, 0, Caste.WORKER, null, 40, 40, 0);
+        egg.setLifeStage(LifeStage.EGG);
         egg.setMaturationThreshold(100f);
-        colony.addIndividual(egg);
 
-        assertEquals(Individual.LifeStage.EGG, egg.getLifeStage());
-        assertTrue(colony.getBroodCountByStage(Individual.LifeStage.EGG) >= 1, "Egg count should be at least 1");
+        assertEquals(LifeStage.EGG, egg.getLifeStage());
+        assertTrue(colony.getBroodCountByStage(LifeStage.EGG) >= 1, "Egg count should be at least 1");
 
         // Advance ticks to trigger stage transition
         simulation.tick();
@@ -69,7 +68,7 @@ public class InsectLifecycleAutoTest {
     @DisplayName("Feeding & Energy Restoration")
     void testFeedingRestoration() {
         Colony colony = simulation.addColony("AttaCephalotes", 0, 5, 0);
-        Individual worker = colony.getLivingIndividuals().get(0);
+        EntityRef worker = colony.getLivingIndividuals().get(0);
 
         worker.setEnergy(30f);
         worker.setHunger(60f);
@@ -94,7 +93,7 @@ public class InsectLifecycleAutoTest {
 
         // Starve 3 individuals
         for (int i = 0; i < 3; i++) {
-            Individual ind = colony.getLivingIndividuals().get(i);
+            EntityRef ind = colony.getLivingIndividuals().get(i);
             ind.setEnergy(0f);
             ind.setHunger(100f);
             ind.tick();

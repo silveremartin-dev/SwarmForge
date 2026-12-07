@@ -5,8 +5,10 @@
  * MIT License
  */
 package org.swarmforge.core.simulation.diseases;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.AiState;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.event.SimulationEvent;
 
@@ -84,7 +86,7 @@ public class FungalInfection implements Disease {
     }
 
     @Override
-    public boolean processTick(Individual individual, Simulation simulation, int ticksInfected) {
+    public boolean processTick(EntityRef individual, Simulation simulation, int ticksInfected) {
         if (ticksInfected < INCUBATION_PERIOD) {
             // Incubation phase - no visible symptoms
             return false;
@@ -95,7 +97,7 @@ public class FungalInfection implements Disease {
         if (random.nextFloat() < getRecoveryRate()) {
             simulation.queueEvent(new SimulationEvent(SimulationEvent.EventType.INFO,
                     simulation.getTickCount(),
-                    "Individual recovered from fungal infection"));
+                    "EntityRef recovered from fungal infection"));
             return true;
         }
 
@@ -116,13 +118,13 @@ public class FungalInfection implements Disease {
         return false;
     }
 
-    private Random getRng(Individual individual, Simulation simulation) {
+    private Random getRng(EntityRef individual, Simulation simulation) {
         if (simulation != null && simulation.getRandom() != null) return simulation.getRandom();
         if (individual != null && individual.getRandom() != null) return individual.getRandom();
         return new Random(1337L);
     }
 
-    private void processEarlyPhase(Individual individual, Simulation simulation) {
+    private void processEarlyPhase(EntityRef individual, Simulation simulation) {
         // Slight energy drain
         individual.setEnergy(individual.getEnergy() - 0.1f);
 
@@ -133,7 +135,7 @@ public class FungalInfection implements Disease {
         }
     }
 
-    private void processAdvancedPhase(Individual individual, Simulation simulation) {
+    private void processAdvancedPhase(EntityRef individual, Simulation simulation) {
         // Significant energy drain
         individual.setEnergy(individual.getEnergy() - 0.3f);
 
@@ -144,7 +146,7 @@ public class FungalInfection implements Disease {
         // Erratic "zombie" behavior - wander aimlessly
         if (random.nextFloat() < 0.3f) {
             individual.setHeading(individual.getHeading() + (random.nextFloat() - 0.5f) * 3f);
-            individual.setState(Individual.AiState.WANDER);
+            individual.setState(AiState.WANDER);
         }
 
         // Characteristic climbing behavior (summit disease)
@@ -159,24 +161,24 @@ public class FungalInfection implements Disease {
         }
     }
 
-    private void processTerminalPhase(Individual individual, Simulation simulation) {
+    private void processTerminalPhase(EntityRef individual, Simulation simulation) {
         // Rapid health decline
         individual.takeDamage(0.5f);
 
         // Locked in place (death grip behavior of cordyceps)
-        individual.setState(Individual.AiState.IDLE);
+        individual.setState(AiState.IDLE);
 
         // Energy depleted
         individual.setEnergy(Math.max(0, individual.getEnergy() - 1f));
     }
 
-    private void processDeath(Individual individual, Simulation simulation) {
+    private void processDeath(EntityRef individual, Simulation simulation) {
         if (individual.isAlive()) {
             individual.takeDamage(100);
 
             simulation.queueEvent(new SimulationEvent(SimulationEvent.EventType.DEATH,
                     simulation.getTickCount(),
-                    "Individual died from fungal infection, releasing spores"));
+                    "EntityRef died from fungal infection, releasing spores"));
 
             // Release spores (infect nearby individuals)
             releaseSpores(individual, simulation);
@@ -186,13 +188,13 @@ public class FungalInfection implements Disease {
     /**
      * Release spores on death, potentially infecting nearby individuals.
      */
-    private void releaseSpores(Individual source, Simulation simulation) {
+    private void releaseSpores(EntityRef source, Simulation simulation) {
         float sporeRadius = 15.0f;
 
         var nearby = simulation.getSpatialIndex().queryRadius(
                 source.getX(), source.getY(), source.getZ(), sporeRadius);
 
-        for (Individual target : nearby) {
+        for (EntityRef target : nearby) {
             if (target.isAlive() && target != source) {
                 float dist = distance(source, target);
                 // Higher infection chance for spores
@@ -212,7 +214,7 @@ public class FungalInfection implements Disease {
     }
 
     @Override
-    public boolean attemptInfection(Individual source, Individual target, float distance) {
+    public boolean attemptInfection(EntityRef source, EntityRef target, float distance) {
         if (!target.isAlive() || distance > 3.0f) {
             return false;
         }
@@ -221,7 +223,7 @@ public class FungalInfection implements Disease {
         float probability = getInfectionRate() * (1 - distance / 3.0f);
 
         // Reduced infection for queens (better immune system)
-        if (target.getCaste() == Individual.Caste.QUEEN) {
+        if (target.getCaste() == Caste.QUEEN) {
             probability *= 0.3f;
         }
 
@@ -230,12 +232,12 @@ public class FungalInfection implements Disease {
     }
 
     @Override
-    public boolean canInfect(Individual.Caste caste) {
+    public boolean canInfect(Caste caste) {
         // Can infect all castes, but some are more resistant
         return true;
     }
 
-    private float distance(Individual a, Individual b) {
+    private float distance(EntityRef a, EntityRef b) {
         float dx = a.getX() - b.getX();
         float dy = a.getY() - b.getY();
         float dz = a.getZ() - b.getZ();

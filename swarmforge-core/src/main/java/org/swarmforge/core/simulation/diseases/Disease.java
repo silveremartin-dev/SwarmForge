@@ -5,8 +5,9 @@
  * MIT License
  */
 package org.swarmforge.core.simulation.diseases;
+import org.swarmforge.core.domain.Caste;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 
 /**
@@ -95,12 +96,12 @@ public interface Disease {
      * @param ticksInfected How long the individual has been infected
      * @return true if individual should be cured this tick
      */
-    boolean processTick(Individual individual, Simulation simulation, int ticksInfected);
+    boolean processTick(EntityRef individual, Simulation simulation, int ticksInfected);
 
     /**
      * Process disease effects on an infected individual using step duration deltaSeconds.
      */
-    default boolean processTick(Individual individual, Simulation simulation, int ticksInfected, float deltaSeconds) {
+    default boolean processTick(EntityRef individual, Simulation simulation, int ticksInfected, float deltaSeconds) {
         return processTick(individual, simulation, ticksInfected);
     }
 
@@ -112,10 +113,10 @@ public interface Disease {
      * @param distance Distance between individuals
      * @return true if infection occurred
      */
-    boolean attemptInfection(Individual source, Individual target, float distance);
+    boolean attemptInfection(EntityRef source, EntityRef target, float distance);
 
     /**
      * Check if this disease can infect the given caste.
      */
-    boolean canInfect(Individual.Caste caste);
+    boolean canInfect(Caste caste);
 }

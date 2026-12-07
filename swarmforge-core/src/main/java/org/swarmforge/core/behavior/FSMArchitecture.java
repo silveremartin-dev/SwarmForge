@@ -5,9 +5,11 @@
  * MIT License
  */
 package org.swarmforge.core.behavior;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.CarriedItem;
 
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.SimulationContext;
 
 import java.util.HashMap;
@@ -150,7 +152,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
         }
 
         // Nurses stay inside the nest tending brood
-        if (agent.isNurse() || (agent instanceof Individual ind && ind.getJob() == Individual.Job.NURSE)) {
+        if (agent.isNurse() || (agent instanceof EntityRef ind && ind.getJob() == Job.NURSE)) {
             if (!isNearHome(agent)) {
                 transitionTo(State.RETURNING_HOME);
                 return Action.returnHome();
@@ -185,7 +187,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
             transitionTo(State.RESTING);
             return Action.rest();
         }
-        if (agent instanceof Individual ind && ind.getSocialCropAmount() > 0.1f) {
+        if (agent instanceof EntityRef ind && ind.getSocialCropAmount() > 0.1f) {
             transitionTo(State.LARVAL_TROPHALLAXIS);
             return handleLarvalTrophallaxis(agent, ctx, fsm);
         }
@@ -266,7 +268,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
             return Action.rest();
         }
 
-        if (agent instanceof Individual ind) {
+        if (agent instanceof EntityRef ind) {
             // 1. Follow home pheromone trail if available
             if (ctx != null) {
                 float px = ctx.getHomePheromoneGradientX(agent.getX(), agent.getY(), agent.getZ());
@@ -301,7 +303,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
             transitionTo(State.EXPLORING);
             return randomMove(agent);
         }
-        if (agent instanceof Individual ind && enemy instanceof Individual enemyInd) {
+        if (agent instanceof EntityRef ind && enemy instanceof EntityRef enemyInd) {
             float dist = (float) Math.hypot(enemyInd.getX() - ind.getX(), enemyInd.getY() - ind.getY());
             if (dist <= 1.5f && ind.getFormicAcidGland() >= 20.0f && (ind.getSpecies() == null || ind.getSpecies().canFireFormicAcidArtilleryJet() || ind.isSoldier())) {
                 ind.sprayFormicAcid(enemyInd, dist);
@@ -329,7 +331,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
     // === Species-Specific Behavioral State Handlers ===
 
     private Action handleWaggleDancing(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof Individual ind && ind.getSpecies() != null && ind.getSpecies().canPerformWaggleDance()) {
+        if (agent instanceof EntityRef ind && ind.getSpecies() != null && ind.getSpecies().canPerformWaggleDance()) {
             if (ctx != null && ctx.hasFoodNearby(agent)) {
                 float[] foodPos = ctx.getNearestFoodPosition(agent);
                 if (foodPos != null) {
@@ -347,7 +349,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     private Action handleBiostructureLocked(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof Individual ind && ind.getSpecies() != null && ind.getSpecies().canPerformBiostructures()) {
+        if (agent instanceof EntityRef ind && ind.getSpecies() != null && ind.getSpecies().canPerformBiostructures()) {
             ind.setEnergy(Math.max(0.0f, ind.getEnergy() - 0.005f));
             float waterLevel = ctx != null ? ctx.getWaterLevel(agent.getX(), agent.getY(), agent.getZ()) : 0.0f;
             if (waterLevel > 0.3f) {
@@ -361,14 +363,14 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     private Action handleNecrophoreTransport(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof Individual ind) {
-            if (ind.getCarriedItem() == Individual.CarriedItem.DEAD_ANT) {
+        if (agent instanceof EntityRef ind) {
+            if (ind.getCarriedItem() == CarriedItem.DEAD_ANT) {
                 // Necrophorism: carry away from nest entrance towards external refuse midden (d > 8.0m)
                 float dx = agent.getX() - agent.getHomeX();
                 float dy = agent.getY() - agent.getHomeY();
                 float dist = (float) Math.hypot(dx, dy);
                 if (dist > 8.0f) {
-                    ind.setCarriedItem(Individual.CarriedItem.NONE);
+                    ind.setCarriedItem(CarriedItem.NONE);
                     transitionTo(State.IDLE);
                     return Action.rest();
                 }
@@ -383,7 +385,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     private Action handleThermoregulating(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof Individual ind && ctx != null) {
+        if (agent instanceof EntityRef ind && ctx != null) {
             float temp = ctx.getTemperature();
             float optT = (ind.getSpecies() != null) ? ind.getSpecies().getOptimalTempCelsius() : 25.0f;
             if (temp < optT - 5.0f) {
@@ -401,7 +403,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     private Action handleLarvalTrophallaxis(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof Individual ind) {
+        if (agent instanceof EntityRef ind) {
             // Nurse stomodeal fluid delivery to brood
             if (ind.getSocialCropAmount() > 0.1f) {
                 ind.regurgitateSocialCrop(1.5f);
@@ -417,7 +419,7 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     private Action handleTandemRunning(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof Individual ind) {
+        if (agent instanceof EntityRef ind) {
             // 1. Leader Dynamics: Guide follower with regulated tandem speed
             if (ind.isTandemLeader()) {
                 if (ctx != null && ind.getTandemPartnerId() != null) {
@@ -456,10 +458,10 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     private Action randomMove(AgentView agent) {
-        java.util.Random rng = (agent instanceof Individual ind && ind.getRandom() != null) 
+        java.util.Random rng = (agent instanceof EntityRef ind && ind.getRandom() != null) 
                 ? ind.getRandom() 
                 : new java.util.Random(1337L);
-        float heading = (agent instanceof Individual ind) ? ind.getHeading() : 0.0f;
+        float heading = (agent instanceof EntityRef ind) ? ind.getHeading() : 0.0f;
         // Directional persistence with natural wander jitter
         float jitter = (rng.nextFloat() - 0.5f) * 0.8f;
         float angle = heading + jitter;

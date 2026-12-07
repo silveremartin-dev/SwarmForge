@@ -6,11 +6,14 @@
  */
 package org.swarmforge.core.behavior.rl;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.behavior.ReasoningArchitecture;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -48,12 +51,12 @@ public class OnnxBatchAndFastPathBenchmarkTest {
         System.out.println("========================================================================");
 
         int agentCount = 1000;
-        List<Individual> agents = new ArrayList<>(agentCount);
+        List<EntityRef> agents = new ArrayList<>(agentCount);
         UUID colId = UUID.randomUUID();
-        Individual.Caste[] castes = Individual.Caste.values();
+        Caste[] castes = Caste.values();
 
         for (int i = 0; i < agentCount; i++) {
-            Individual ind = new Individual(colId, castes[i % castes.length], i * 0.1f, i * 0.1f, 0);
+            EntityRef ind = TestEntityFactory.create(colId, castes[i % castes.length], i * 0.1f, i * 0.1f, 0);
             ind.setEnergy(90.0f);
             agents.add(ind);
         }

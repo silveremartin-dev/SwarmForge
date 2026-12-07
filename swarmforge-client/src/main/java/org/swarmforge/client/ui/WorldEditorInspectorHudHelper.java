@@ -192,11 +192,11 @@ public final class WorldEditorInspectorHudHelper {
             int tH = Math.max(1, pane.activeSimulation.getTerrarium() != null ? pane.activeSimulation.getTerrarium().getHeight() : 1);
 
             for (org.swarmforge.core.domain.Colony colony : pane.activeSimulation.getColonies()) {
-                for (org.swarmforge.core.domain.Individual ind : colony.getLivingIndividuals()) {
+                for (org.swarmforge.core.domain.EntityRef ind : colony.getLivingIndividuals()) {
                     int igx = (int) Math.max(0, Math.min(GRID_SIZE - 1, (ind.getX() / (double) tW) * GRID_SIZE));
                     int igy = (int) Math.max(0, Math.min(GRID_SIZE - 1, (ind.getY() / (double) tH) * GRID_SIZE));
                     if (igx == gx && igy == gy) {
-                        if (ind.getLifeStage() != org.swarmforge.core.domain.Individual.LifeStage.ADULT) {
+                        if (ind.getLifeStage() != org.swarmforge.core.domain.LifeStage.ADULT) {
                             broodCount++;
                         } else {
                             antCount++;
@@ -367,13 +367,13 @@ public final class WorldEditorInspectorHudHelper {
             double cy = ch / 2 + pane.pan3DY + 40;
             double scale = pane.zoom * 12.0;
 
-            org.swarmforge.core.domain.Individual hoveredAnt = null;
+            org.swarmforge.core.domain.EntityRef hoveredAnt = null;
             org.swarmforge.core.domain.Predator hoveredPredator = null;
             org.swarmforge.core.simulation.TunnelNetwork.TunnelNode hoveredChamber = null;
             double minEntityDistSq = 1225.0;
             double minChamberDistSq = 625.0;
             for (org.swarmforge.core.domain.Colony colony : pane.activeSimulation.getColonies()) {
-                for (org.swarmforge.core.domain.Individual ind : colony.getLivingIndividuals()) {
+                for (org.swarmforge.core.domain.EntityRef ind : colony.getLivingIndividuals()) {
                     double ax = ind.getX();
                     double ay = ind.getY();
                     double az = ind.getZ();

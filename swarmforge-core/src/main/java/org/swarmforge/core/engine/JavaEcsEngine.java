@@ -1,8 +1,11 @@
 package org.swarmforge.core.engine;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.Vector3f;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.species.Species;
@@ -150,33 +153,26 @@ public class JavaEcsEngine implements SimulationEngine {
     }
 
     @Override
-    public int spawnAnt(UUID colonyId, Individual.Caste caste, Individual.Job job,
+    public int spawnAnt(UUID colonyId, Caste caste, Job job,
                         float x, float y, float z, Species species) {
         if (!initialized) return -1;
         int id = dodBuffer.spawn(colonyId, caste, job, x, y, z);
         int slot = dodBuffer.resolveSlot(id);
         if (slot >= 0) {
-            cognitiveBuffer.initSlot(slot, 0.0f, Individual.LifeStage.ADULT, 0.0f, 0.0f, x, y, z);
+            cognitiveBuffer.initSlot(slot, 0.0f, LifeStage.ADULT, 0.0f, 0.0f, x, y, z);
         }
         return id;
     }
 
     @Override
-    public int spawnIndividual(Individual individual) {
-        if (!initialized || individual == null) return -1;
-        int id = spawnAnt(
-                individual.getColonyId(),
-                individual.getCaste(),
-                individual.getJob(),
-                individual.getX(),
-                individual.getY(),
-                individual.getZ(),
-                individual.getSpecies()
-        );
+    public int spawnAnt(UUID colonyId, Caste caste, Job job,
+                        float x, float y, float z,
+                        float initialEnergy, float initialHealth, Species species) {
+        int id = spawnAnt(colonyId, caste, job, x, y, z, species);
         int slot = dodBuffer.resolveSlot(id);
         if (slot >= 0) {
-            dodBuffer.energy[slot] = individual.getEnergy();
-            dodBuffer.health[slot] = individual.getHealth();
+            dodBuffer.energy[slot] = initialEnergy;
+            dodBuffer.health[slot] = initialHealth;
         }
         return id;
     }
@@ -233,7 +229,7 @@ public class JavaEcsEngine implements SimulationEngine {
     }
 
     @Override
-    public void initEntityCognitive(int entityId, float ageSec, Individual.LifeStage stage, float hunger, float thirst) {
+    public void initEntityCognitive(int entityId, float ageSec, LifeStage stage, float hunger, float thirst) {
         if (!initialized || entityId < 0) return;
         int slot = dodBuffer.resolveSlot(entityId);
         if (slot >= 0) {
@@ -259,7 +255,7 @@ public class JavaEcsEngine implements SimulationEngine {
     }
 
     @Override
-    public void setEntityCarriedItem(int entityId, Individual.CarriedItem item) {
+    public void setEntityCarriedItem(int entityId, CarriedItem item) {
         if (!initialized || entityId < 0) return;
         int slot = dodBuffer.resolveSlot(entityId);
         if (slot >= 0 && slot < cognitiveBuffer.getCapacity()) {

@@ -5,9 +5,13 @@
  * MIT License
  */
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
+import org.swarmforge.core.domain.AiState;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,7 +58,7 @@ public class SimulationSnapshot implements Serializable {
     }
 
     /**
-     * Individual state snapshot (compressed).
+     * EntityRef state snapshot (compressed).
      */
     public record IndividualSnapshot(
             String id,
@@ -65,10 +69,10 @@ public class SimulationSnapshot implements Serializable {
             float energy,
             float hunger,
             boolean alive,
-            Individual.Caste caste,
-            Individual.LifeStage lifeStage,
-            Individual.AiState state,
-            Individual.CarriedItem carriedItem) implements Serializable {
+            Caste caste,
+            LifeStage lifeStage,
+            AiState state,
+            CarriedItem carriedItem) implements Serializable {
     }
 
     public SimulationSnapshot(long tick, List<ColonySnapshot> colonies, byte[] pheromoneData, int dayOfYear,
@@ -94,7 +98,7 @@ public class SimulationSnapshot implements Serializable {
         for (Colony colony : simulation.getColonies()) {
             List<IndividualSnapshot> indSnapshots = new ArrayList<>();
 
-            for (Individual ind : colony.getLivingIndividuals()) {
+            for (EntityRef ind : colony.getLivingIndividuals()) {
                 indSnapshots.add(new IndividualSnapshot(
                         ind.getId().toString(),
                         ind.getIndividualNumber(),
@@ -184,7 +188,7 @@ public class SimulationSnapshot implements Serializable {
                 }
                 long iNum = is.individualNumber() > 0 ? is.individualNumber() : 0;
                 if (iNum > maxIndividualNum) maxIndividualNum = iNum;
-                Individual ind = new Individual(indId, iNum, colony.getId(), is.caste(), is.x(), is.y(), is.z());
+                EntityRef ind = colony.spawnEntity(indId, iNum, is.caste(), null, is.x(), is.y(), is.z());
                 ind.setSpecies(species);
                 ind.setPosition(is.x(), is.y(), is.z());
                 ind.setHeading(is.heading());
@@ -197,11 +201,9 @@ public class SimulationSnapshot implements Serializable {
                 ind.setState(is.state());
                 ind.setCarriedItem(is.carriedItem());
                 ind.setBrain(new org.swarmforge.core.behavior.FSMArchitecture());
-
-                colony.addIndividual(ind);
             }
             if (maxIndividualNum > 0) {
-                Individual.setNextIndividualNumber(maxIndividualNum + 1);
+                EntityRef.setNextEntityNumber(maxIndividualNum + 1);
             }
             simulation.addColony(colony);
         }

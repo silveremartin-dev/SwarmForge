@@ -6,7 +6,7 @@
  */
 package org.swarmforge.core.simulation;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.Colony;
 
@@ -29,7 +29,7 @@ public interface BehaviorStrategy {
      * @param colony     The individual's colony
      * @param context    Additional context for decision-making
      */
-    void execute(Individual individual, Terrarium terrarium, Colony colony, BehaviorContext context);
+    void execute(EntityRef individual, Terrarium terrarium, Colony colony, BehaviorContext context);
 
     /**
      * Context passed to behaviors with sensory information.

@@ -54,7 +54,7 @@ class SurfaceVegetationAutoTest {
         tree.growth = 1.0f; // Make tree mature
 
         Colony colony = simulation.addColony("AttaCephalotes", 0, 1, 0);
-        Individual ant = colony.getLivingIndividuals().get(0);
+        EntityRef ant = colony.getLivingIndividuals().get(0);
         ant.setPosition(tree.x, tree.z, 0);
 
         boolean harvested = ant.harvestPlant(tree);

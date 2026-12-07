@@ -5,8 +5,10 @@
  * MIT License
  */
 package org.swarmforge.core.simulation.diseases;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.AiState;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.event.SimulationEvent;
 
@@ -31,7 +33,7 @@ import java.util.Random;
  */
 public class BacterialGutInfection implements Disease {
 
-    private Random getRng(Individual individual, Simulation simulation) {
+    private Random getRng(EntityRef individual, Simulation simulation) {
         if (simulation != null && simulation.getRandom() != null) return simulation.getRandom();
         if (individual != null && individual.getRandom() != null) return individual.getRandom();
         return new Random(1337L);
@@ -78,7 +80,7 @@ public class BacterialGutInfection implements Disease {
     }
 
     @Override
-    public boolean processTick(Individual individual, Simulation simulation, int ticksInfected) {
+    public boolean processTick(EntityRef individual, Simulation simulation, int ticksInfected) {
         if (ticksInfected < getIncubationPeriod()) {
             return false;
         }
@@ -88,7 +90,7 @@ public class BacterialGutInfection implements Disease {
         if (random.nextFloat() < getRecoveryRate()) {
             simulation.queueEvent(new SimulationEvent(SimulationEvent.EventType.INFO,
                     simulation.getTickCount(),
-                    "Individual recovered from gut infection"));
+                    "EntityRef recovered from gut infection"));
             return true;
         }
 
@@ -100,7 +102,7 @@ public class BacterialGutInfection implements Disease {
 
         // Occasional weakness episodes
         if (random.nextFloat() < 0.05f) {
-            individual.setState(Individual.AiState.IDLE);
+            individual.setState(AiState.IDLE);
         }
 
         // Check for death from starvation/weakness
@@ -114,7 +116,7 @@ public class BacterialGutInfection implements Disease {
     }
 
     @Override
-    public boolean attemptInfection(Individual source, Individual target, float distance) {
+    public boolean attemptInfection(EntityRef source, EntityRef target, float distance) {
         // Food-borne - only spread during trophallaxis (very close contact)
         if (distance > 1.0f || !target.isAlive()) {
             return false;
@@ -130,7 +132,7 @@ public class BacterialGutInfection implements Disease {
     }
 
     @Override
-    public boolean canInfect(Individual.Caste caste) {
+    public boolean canInfect(Caste caste) {
         return true; // All castes can be infected
     }
 }

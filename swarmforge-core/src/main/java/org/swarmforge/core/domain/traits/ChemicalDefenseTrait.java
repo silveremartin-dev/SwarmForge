@@ -7,7 +7,7 @@
 package org.swarmforge.core.domain.traits;
 
 import java.io.Serializable;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 /**
  * Chemical Defense Trait (Formicine acid artillery spraying and chemotactic blindness).
@@ -57,7 +57,7 @@ public class ChemicalDefenseTrait implements Serializable {
         }
     }
 
-    public boolean spray(Individual target, float distance) {
+    public boolean spray(EntityRef target, float distance) {
         if (target == null || !target.isAlive() || distance > MAX_SPRAY_RANGE || formicAcidGland < SPRAY_COST) {
             return false;
         }

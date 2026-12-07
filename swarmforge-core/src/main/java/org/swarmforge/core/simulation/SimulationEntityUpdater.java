@@ -5,10 +5,13 @@
  * MIT License
  */
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.LifeStage;
 
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.domain.FoodSource;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.event.SimulationEvent;
@@ -83,8 +86,8 @@ public class SimulationEntityUpdater {
     /**
      * Manages developmental stage transitions (egg -> larva -> pupa -> adult).
      */
-    public void processGrowth(Individual ind, long currentTick, double accumulatedSimulationSeconds, Queue<SimulationEvent> eventQueue) {
-        if (!ind.isAlive() || ind.getLifeStage() == Individual.LifeStage.ADULT) {
+    public void processGrowth(EntityRef ind, long currentTick, double accumulatedSimulationSeconds, Queue<SimulationEvent> eventQueue) {
+        if (!ind.isAlive() || ind.getLifeStage() == LifeStage.ADULT) {
             return;
         }
 
@@ -92,7 +95,7 @@ public class SimulationEntityUpdater {
             var sp = ind.getSpecies();
             switch (ind.getLifeStage()) {
                 case EGG -> {
-                    ind.setLifeStage(Individual.LifeStage.LARVA);
+                    ind.setLifeStage(LifeStage.LARVA);
                     float larvaDur = sp != null ? sp.getLarvaStageDuration() : 600f;
                     if (larvaDur <= 30f) larvaDur *= 60.0f;
                     ind.setMaturationThreshold(ind.getAgeInSeconds() + larvaDur);
@@ -103,7 +106,7 @@ public class SimulationEntityUpdater {
                 }
                 case LARVA -> {
                     if (ind.getEnergy() > 50) {
-                        ind.setLifeStage(Individual.LifeStage.PUPA);
+                        ind.setLifeStage(LifeStage.PUPA);
                         float pupaDur = sp != null ? sp.getPupaStageDuration() : 500f;
                         if (pupaDur <= 30f) pupaDur *= 60.0f;
                         ind.setMaturationThreshold(ind.getAgeInSeconds() + pupaDur);
@@ -114,24 +117,24 @@ public class SimulationEntityUpdater {
                     }
                 }
                 case PUPA -> {
-                    ind.setLifeStage(Individual.LifeStage.ADULT);
-                    if (ind.getCaste() == Individual.Caste.WORKER) {
+                    ind.setLifeStage(LifeStage.ADULT);
+                    if (ind.getCaste() == Caste.WORKER) {
                         float r = ind.getRandom() != null
                                 ? ind.getRandom().nextFloat()
                                 : (simulation.getRandom() != null ? simulation.getRandom().nextFloat() : 0.5f);
                         if (r < 0.2f) {
-                            ind.setJob(Individual.Job.NURSE);
+                            ind.setJob(Job.NURSE);
                         } else if (r < 0.5f) {
-                            ind.setJob(Individual.Job.GUARD);
+                            ind.setJob(Job.GUARD);
                         } else {
-                            ind.setJob(Individual.Job.FORAGER);
+                            ind.setJob(Job.FORAGER);
                         }
-                    } else if (ind.getCaste() == Individual.Caste.SOLDIER) {
-                        ind.setJob(Individual.Job.GUARD);
+                    } else if (ind.getCaste() == Caste.SOLDIER) {
+                        ind.setJob(Job.GUARD);
                     }
                     SimulationEvent evt = SimulationEvent.obtain(
-                            ind.getCaste() == Individual.Caste.QUEEN ? SimulationEvent.EventType.QUEEN_BORN :
-                                    (ind.getCaste() == Individual.Caste.SOLDIER ? SimulationEvent.EventType.SOLDIER_BORN : SimulationEvent.EventType.WORKER_BORN),
+                            ind.getCaste() == Caste.QUEEN ? SimulationEvent.EventType.QUEEN_BORN :
+                                    (ind.getCaste() == Caste.SOLDIER ? SimulationEvent.EventType.SOLDIER_BORN : SimulationEvent.EventType.WORKER_BORN),
                             SimulationEvent.Severity.INFO, currentTick, "Emergence: New Adult (" + ind.getCaste() + ") emerged", null);
                     evt.setSimTimeSeconds(accumulatedSimulationSeconds);
                     eventQueue.offer(evt);
@@ -147,7 +150,7 @@ public class SimulationEntityUpdater {
     /**
      * Updates an individual ant's microclimate, life stage, decision loop, spatial constraints, and hazards.
      */
-    public void updateIndividual(Individual individual, Colony colony,
+    public void updateIndividual(EntityRef individual, Colony colony,
                                  org.swarmforge.core.structure.ConstructionManager cm,
                                  SimulationContext context,
                                  float simulationStepSeconds, long currentTick,
@@ -171,7 +174,7 @@ public class SimulationEntityUpdater {
         individual.setAmbientHumidityPercent(ambHum);
 
         // Non-adult individuals (eggs, larvae, pupae) only undergo biological maturation
-        if (individual.getLifeStage() != Individual.LifeStage.ADULT) {
+        if (individual.getLifeStage() != LifeStage.ADULT) {
             processGrowth(individual, currentTick, simulation.getAccumulatedSimulationSeconds(), eventQueue);
             individual.tick(simulationStepSeconds);
 
@@ -244,7 +247,7 @@ public class SimulationEntityUpdater {
         }
     }
 
-    private void handlePheromoneDeposit(Individual individual, org.swarmforge.core.behavior.ReasoningArchitecture.Action action, Terrarium terrarium) {
+    private void handlePheromoneDeposit(EntityRef individual, org.swarmforge.core.behavior.ReasoningArchitecture.Action action, Terrarium terrarium) {
         if (simulation.getPheromoneGrid() == null) return;
         if (action.type() == org.swarmforge.core.behavior.ReasoningArchitecture.Action.ActionType.MOVE ||
                 action.type() == org.swarmforge.core.behavior.ReasoningArchitecture.Action.ActionType.RETURN_HOME ||
@@ -266,7 +269,7 @@ public class SimulationEntityUpdater {
         }
     }
 
-    private void clampPosition(Individual individual, Terrarium terrarium) {
+    private void clampPosition(EntityRef individual, Terrarium terrarium) {
         if (terrarium == null) return;
         float maxX = Math.max(1.0f, terrarium.getWidth() - 1.0f);
         float maxY = Math.max(1.0f, terrarium.getHeight() - 1.0f);
@@ -280,7 +283,7 @@ public class SimulationEntityUpdater {
         }
     }
 
-    private void checkWaterHazards(Individual individual, SimulationContext context, Terrarium terrarium,
+    private void checkWaterHazards(EntityRef individual, SimulationContext context, Terrarium terrarium,
                                    float simulationStepSeconds, Queue<SimulationEvent> eventQueue) {
         float waterLevel = context.getWaterLevel(individual.getX(), individual.getY(), individual.getZ());
         boolean isWaterVoxel = false;

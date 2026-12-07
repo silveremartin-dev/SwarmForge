@@ -8,7 +8,7 @@ import org.java_websocket.WebSocket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.protocol.grpc.IndividualDelta;
 import org.swarmforge.protocol.grpc.SimulationUpdate;
@@ -93,7 +93,7 @@ public final class WebSocketTelemetryBroadcaster {
             int count = 0;
             for (Colony colony : sim.getColonies()) {
                 if (count < 1000) {
-                    for (Individual ind : colony.getLivingIndividuals()) {
+                    for (EntityRef ind : colony.getLivingIndividuals()) {
                         if (count++ >= 1000)
                             break;
 

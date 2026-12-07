@@ -6,11 +6,14 @@
  */
 package org.swarmforge.core.behavior.rl;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.swarmforge.core.behavior.ReasoningArchitecture;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -38,7 +41,7 @@ class OnnxBrainArchitectureTest {
     @Test
     void testDirectByteInference() {
         try (OnnxBrainArchitecture brain = new OnnxBrainArchitecture(onnxBytes, "test_byte_model")) {
-            Individual ant = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 5.0f, 5.0f, 0.0f);
+            EntityRef ant = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 5.0f, 5.0f, 0.0f);
             ant.setEnergy(80.0f);
             ant.setHomePosition(0f, 0f, 0f);
 
@@ -57,7 +60,7 @@ class OnnxBrainArchitectureTest {
         assertTrue(modelFile.exists());
 
         try (OnnxBrainArchitecture brain = new OnnxBrainArchitecture(modelFile.getAbsolutePath())) {
-            Individual ant = new Individual(UUID.randomUUID(), Individual.Caste.SOLDIER, 10.0f, 10.0f, 0.0f);
+            EntityRef ant = TestEntityFactory.create(UUID.randomUUID(), Caste.SOLDIER, 10.0f, 10.0f, 0.0f);
             ant.setEnergy(95.0f);
 
             ReasoningArchitecture.Action action = brain.decide(ant, null);
@@ -70,7 +73,7 @@ class OnnxBrainArchitectureTest {
     @Test
     void testGracefulFallbackOnMissingFile() {
         try (OnnxBrainArchitecture brain = new OnnxBrainArchitecture("non_existent_file.onnx")) {
-            Individual ant = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 0, 0, 0);
+            EntityRef ant = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 0, 0, 0);
 
             // Should not crash, but fallback gracefully to heuristic/Q-Table
             ReasoningArchitecture.Action action = brain.decide(ant, null);
@@ -81,7 +84,7 @@ class OnnxBrainArchitectureTest {
     @Test
     void testHighThroughputInferenceBenchmark() {
         try (OnnxBrainArchitecture brain = new OnnxBrainArchitecture(onnxBytes, "benchmark_model")) {
-            Individual ant = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 0, 0, 0);
+            EntityRef ant = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 0, 0, 0);
 
             long start = System.nanoTime();
             int iterations = 10_000;

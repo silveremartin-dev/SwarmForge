@@ -6,12 +6,14 @@
  */
 package org.swarmforge.core.scenario;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.*;
-import org.swarmforge.core.domain.Individual.Caste;
-import org.swarmforge.core.domain.Individual.LifeStage;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
 import org.swarmforge.core.epidemiology.*;
 import org.swarmforge.core.genetics.*;
 import org.swarmforge.core.simulation.*;
@@ -56,23 +58,22 @@ public class AdvancedBehaviorsAndEcologicalScenariosTest {
     void testAgePolyethismTransitions() {
         Colony colony = simulation.addColony("FormicaRufa", 1, 10, 0);
 
-        Individual youngWorker = new Individual(colony.getId(), Caste.WORKER, 20f, 20f, 0f);
+        EntityRef youngWorker = colony.spawnEntity(null, 0, Caste.WORKER, null, 20f, 20f, 0f);
         youngWorker.setLifeStage(LifeStage.ADULT);
-        youngWorker.setAge(10f); // Young adult -> Nurse
-        youngWorker.setJob(Individual.Job.NURSE);
-        colony.addIndividual(youngWorker);
+        youngWorker.setAgeInSeconds(10f); // Young adult -> Nurse
+        youngWorker.setJob(Job.NURSE);
 
-        assertEquals(Individual.Job.NURSE, youngWorker.getJob(), "Young workers start as nurses caring for brood");
+        assertEquals(Job.NURSE, youngWorker.getJob(), "Young workers start as nurses caring for brood");
 
         // Age worker to middle-age (Guard phase)
-        youngWorker.setAge(500f);
+        youngWorker.setAgeInSeconds(500f);
         youngWorker.updateJobByAge();
-        assertEquals(Individual.Job.GUARD, youngWorker.getJob(), "Middle-aged workers transition to nest defense");
+        assertEquals(Job.GUARD, youngWorker.getJob(), "Middle-aged workers transition to nest defense");
 
         // Age worker to old age (Forager phase - high risk)
-        youngWorker.setAge(1500f);
+        youngWorker.setAgeInSeconds(1500f);
         youngWorker.updateJobByAge();
-        assertEquals(Individual.Job.FORAGER, youngWorker.getJob(), "Older workers transition to external foraging");
+        assertEquals(Job.FORAGER, youngWorker.getJob(), "Older workers transition to external foraging");
     }
 
     @Test
@@ -95,8 +96,8 @@ public class AdvancedBehaviorsAndEcologicalScenariosTest {
         assertTrue(infectedAnt.getSocialImmunityLevel() > 0.0f, "Target acquired social immunity boost");
 
         // Test Necrophorism on sporulating cadaver
-        Individual healthyWorker = new Individual(UUID.randomUUID(), Caste.WORKER, 10f, 10f, 0f);
-        Individual deadAnt = new Individual(UUID.randomUUID(), Caste.WORKER, 10f, 10f, 0f);
+        EntityRef healthyWorker = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 10f, 10f, 0f);
+        EntityRef deadAnt = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 10f, 10f, 0f);
         deadAnt.setHealth(0f);
 
         IndividualInfection deadInfection = new IndividualInfection(deadAnt.getId());
@@ -104,7 +105,7 @@ public class AdvancedBehaviorsAndEcologicalScenariosTest {
 
         boolean removed = immunityManager.performNecrophorism(healthyWorker, deadAnt, deadInfection);
         assertTrue(removed, "Healthy worker picks up infected cadaver for removal");
-        assertEquals(Individual.CarriedItem.DEAD_ANT, healthyWorker.getCarriedItem(), "Worker carries dead ant to midden");
+        assertEquals(CarriedItem.DEAD_ANT, healthyWorker.getCarriedItem(), "Worker carries dead ant to midden");
         assertEquals(1, immunityManager.getExternalMidden().cadavers().size(), "Cadaver safely quarantined to external midden");
     }
 
@@ -165,9 +166,8 @@ public class AdvancedBehaviorsAndEcologicalScenariosTest {
         assertTrue(beeSpecies.isWorkersCanFly(), "Honeybees have flying workers");
 
         Colony hive = new Colony(beeSpecies, 20, 20, 15);
-        Individual workerBee = new Individual(hive.getId(), Caste.WORKER, 20, 20, 15);
+        EntityRef workerBee = hive.spawnEntity(null, 0, Caste.WORKER, null, 20, 20, 15);
         workerBee.setSpecies(beeSpecies);
-        hive.addIndividual(workerBee);
 
         assertTrue(workerBee.canFly(), "Bee worker capable of 3D aerial flight");
 
@@ -202,8 +202,8 @@ public class AdvancedBehaviorsAndEcologicalScenariosTest {
         float preHoneydew = colony.getResourceAmount(ResourceType.HONEYDEW);
 
         // Simulate worker milking aphid cluster for honeydew
-        Individual worker = colony.getLivingIndividuals().get(0);
-        worker.setCarriedItem(Individual.CarriedItem.FOOD);
+        EntityRef worker = colony.getLivingIndividuals().get(0);
+        worker.setCarriedItem(CarriedItem.FOOD);
         worker.setCarriedResourceType(ResourceType.HONEYDEW);
 
         colony.addResource(ResourceType.HONEYDEW, 15.0f);
@@ -215,7 +215,7 @@ public class AdvancedBehaviorsAndEcologicalScenariosTest {
     @DisplayName("Behavior 7: Dual-Channel Pheromone Deposition & Navigation")
     void testPheromoneTrailDeposition() {
         Colony colony = simulation.addColony("FormicaRufa", 1, 5, 0);
-        Individual forager = colony.getLivingIndividuals().get(0);
+        EntityRef forager = colony.getLivingIndividuals().get(0);
 
         simulation.getPheromoneGrid().setMaxHeightAboveGround(100);
 
@@ -232,7 +232,7 @@ public class AdvancedBehaviorsAndEcologicalScenariosTest {
                 "Explorer worker deposits HOME_TRAIL pheromone at ground proximity");
 
         // Forager carrying food deposits FOOD_TRAIL while returning home
-        forager.setCarriedItem(Individual.CarriedItem.FOOD);
+        forager.setCarriedItem(CarriedItem.FOOD);
         forager.setCarriedResourceType(ResourceType.SUGAR);
 
         int returnX = 26;
@@ -281,8 +281,8 @@ public class AdvancedBehaviorsAndEcologicalScenariosTest {
         assertEquals(org.swarmforge.core.diplomacy.RelationshipStatus.ENEMY,
                 colonyA.getDiplomacyManager().getStatus(colonyB.getId()), "Colonies set to enemy relation");
 
-        Individual soldierA = colonyA.getLivingIndividuals().stream().filter(i -> i.getCaste() == Caste.SOLDIER).findFirst().orElse(null);
-        Individual soldierB = colonyB.getLivingIndividuals().stream().filter(i -> i.getCaste() == Caste.SOLDIER).findFirst().orElse(null);
+        EntityRef soldierA = colonyA.getLivingIndividuals().stream().filter(i -> i.getCaste() == Caste.SOLDIER).findFirst().orElse(null);
+        EntityRef soldierB = colonyB.getLivingIndividuals().stream().filter(i -> i.getCaste() == Caste.SOLDIER).findFirst().orElse(null);
 
         assertNotNull(soldierA);
         assertNotNull(soldierB);

@@ -8,7 +8,7 @@ package org.swarmforge.core.simulation;
 
 import org.swarmforge.core.domain.FoodSource;
 import org.swarmforge.core.behavior.AgentView;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 /**
  * Concrete implementation of SimulationContext.
@@ -64,7 +64,7 @@ public class SimulationContextImpl implements SimulationContext {
         var neighbors = simulation.getSpatialIndex().queryRadius(agent.getX(), agent.getY(),
                 agent.getZ(), 5.0f);
         org.swarmforge.core.domain.Colony agentColony = simulation.getColony(agent.getColonyId());
-        for (Individual neighbor : neighbors) {
+        for (EntityRef neighbor : neighbors) {
             if (isEnemy(agentColony, agent, neighbor)) {
                 return true;
             }
@@ -86,14 +86,14 @@ public class SimulationContextImpl implements SimulationContext {
     }
 
     @Override
-    public Individual getNearestEnemy(AgentView agent) {
+    public EntityRef getNearestEnemy(AgentView agent) {
         var neighbors = simulation.getSpatialIndex().queryRadius(agent.getX(), agent.getY(),
                 agent.getZ(), 10.0f);
-        Individual nearest = null;
+        EntityRef nearest = null;
         float minDistSq = Float.MAX_VALUE;
         org.swarmforge.core.domain.Colony agentColony = simulation.getColony(agent.getColonyId());
 
-        for (Individual neighbor : neighbors) {
+        for (EntityRef neighbor : neighbors) {
             if (isEnemy(agentColony, agent, neighbor)) {
                 float dx = neighbor.getX() - agent.getX();
                 float dy = neighbor.getY() - agent.getY();
@@ -130,7 +130,7 @@ public class SimulationContextImpl implements SimulationContext {
 
     @Override
     public Object getNearestEnemyTarget(AgentView agent) {
-        Individual ind = getNearestEnemy(agent);
+        EntityRef ind = getNearestEnemy(agent);
         Object pred = getNearestPredator(agent);
         if (ind == null) return pred;
         if (pred == null) return ind;
@@ -149,7 +149,7 @@ public class SimulationContextImpl implements SimulationContext {
         return distSqP < distSqInd ? p : ind;
     }
 
-    private boolean isEnemy(org.swarmforge.core.domain.Colony agentColony, AgentView agent, Individual neighbor) {
+    private boolean isEnemy(org.swarmforge.core.domain.Colony agentColony, AgentView agent, EntityRef neighbor) {
         if (neighbor == null || !neighbor.isAlive()) return false;
         if (neighbor.getColonyId().equals(agent.getColonyId())) return false;
         if (agentColony != null) {

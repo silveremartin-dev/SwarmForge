@@ -19,13 +19,13 @@ class PredatorTest {
 
     private Predator spider;
     private Predator beetle;
-    private Individual ant;
+    private EntityRef ant;
 
     @BeforeEach
     void setUp() {
         spider = new Predator(PredatorType.SPIDER, 10f, 10f, 5f);
         beetle = new Predator(PredatorType.BEETLE, 20f, 20f, 5f);
-        ant = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 12f, 12f, 5f);
+        ant = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 12f, 12f, 5f);
     }
 
     @Test

@@ -1,10 +1,12 @@
 package org.swarmforge.benchmarks;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
 
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.species.DefaultSpecies;
 import org.swarmforge.core.species.SpeciesRegistry;
@@ -93,31 +95,29 @@ public class ColonyBenchmarkRunner {
         int workerCount = size - (nurseCount + soldierCount + foragerCount + 1);
 
         for (int i = 0; i < nurseCount; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.NURSE, 50.0f + (float)(Math.random()*10-5), 50.0f + (float)(Math.random()*10-5), 5.0f);
+            EntityRef ind = colony.spawnEntity(null, 0, Caste.NURSE, Job.NURSE,
+                    50.0f + (float) (Math.random() * 10 - 5), 50.0f + (float) (Math.random() * 10 - 5), 5.0f);
             ind.setSpecies(species);
-            ind.setJob(Individual.Job.NURSE);
             ind.setBrain(new org.swarmforge.core.behavior.FSMArchitecture());
-            colony.addIndividual(ind);
         }
 
         for (int i = 0; i < soldierCount; i++) {
-            Individual ind = colony.createSoldier();
+            EntityRef ind = colony.createSoldier();
             ind.setPosition(50.0f + (float)(Math.random()*20-10), 50.0f + (float)(Math.random()*20-10), 5.0f);
-            ind.setJob(Individual.Job.GUARD);
+            ind.setJob(Job.GUARD);
         }
 
         for (int i = 0; i < foragerCount; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.FORAGER, 50.0f + (float)(Math.random()*30-15), 50.0f + (float)(Math.random()*30-15), 5.0f);
+            EntityRef ind = colony.spawnEntity(null, 0, Caste.FORAGER, Job.FORAGER,
+                    50.0f + (float) (Math.random() * 30 - 15), 50.0f + (float) (Math.random() * 30 - 15), 5.0f);
             ind.setSpecies(species);
-            ind.setJob(Individual.Job.FORAGER);
             ind.setBrain(new org.swarmforge.core.behavior.BDIArchitecture());
-            colony.addIndividual(ind);
         }
 
         for (int i = 0; i < workerCount; i++) {
-            Individual ind = colony.createWorker();
+            EntityRef ind = colony.createWorker();
             ind.setPosition(50.0f + (float)(Math.random()*20-10), 50.0f + (float)(Math.random()*20-10), 5.0f);
-            ind.setJob(Individual.Job.BUILDER);
+            ind.setJob(Job.BUILDER);
         }
 
         simulation.addColony(colony);

@@ -15,7 +15,7 @@ import org.swarmforge.client.ui.world.*;
 import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.client.util.ThemeManager;
 import org.swarmforge.client.view.GameViewPane;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.simulation.TunnelNetwork.TunnelNode;
@@ -98,16 +98,16 @@ public class WorldEditorPane extends BaseWorldEditorPane {
 
     public Simulation getActiveSimulation() { return activeSimulation; }
 
-    public void setOnIndividualSelected(Consumer<Individual> listener) {
+    public void setOnIndividualSelected(Consumer<EntityRef> listener) {
         this.onIndividualSelectedListener = listener;
     }
 
-    public void setFollowedIndividual(Individual individual) { WorldEditorEntityTrackingHelper.setFollowedIndividual(this, individual); }
+    public void setFollowedIndividual(EntityRef individual) { WorldEditorEntityTrackingHelper.setFollowedIndividual(this, individual); }
     public void selectNextNearestIndividual() { WorldEditorEntityTrackingHelper.selectNextNearestIndividual(this); }
     public void selectPreviousNearestIndividual() { WorldEditorEntityTrackingHelper.selectPreviousNearestIndividual(this); }
     public void resetIndividualTracking() { WorldEditorEntityTrackingHelper.resetIndividualTracking(this); }
     public void setFollowedIndividualById(String query) { WorldEditorEntityTrackingHelper.setFollowedIndividualById(this, query); }
-    public Individual getFollowedIndividual() { return followedAnt; }
+    public EntityRef getFollowedIndividual() { return followedAnt; }
 
     public void focusOnLocation(float x, float y, float z) {
         if (gameView != null && gameView.getGameApp() != null) gameView.getGameApp().focusOnPosition(x, y, z);

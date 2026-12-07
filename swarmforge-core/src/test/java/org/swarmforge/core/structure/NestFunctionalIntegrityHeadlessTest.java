@@ -269,7 +269,7 @@ public class NestFunctionalIntegrityHeadlessTest {
                     "All chambers in architecture " + arch + " must be connected to the entrance (0 orphan chambers)");
 
             // Spawning Validation
-            List<org.swarmforge.core.domain.Individual> queens = testColony.createQueens(1, false);
+            List<org.swarmforge.core.domain.EntityRef> queens = testColony.createQueens(1, false);
             assertEquals(1, queens.size());
 
             Chamber queenChamber = testNest.getChambersOfType(Chamber.Type.QUEEN_QUARTERS).stream().findFirst().orElse(null);

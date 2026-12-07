@@ -6,6 +6,8 @@
  */
 package org.swarmforge.core.simulation;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,9 +44,8 @@ public class FlyingInsectNavigationTest {
         assertEquals("BEE", species.getInsectType());
 
         Colony beeColony = new Colony(species, 30, 30, 15); // Hive at z=15 (elevated tree comb)
-        Individual bee = new Individual(beeColony.getId(), Individual.Caste.WORKER, 30, 30, 15);
+        EntityRef bee = beeColony.spawnEntity(null, 0, Caste.WORKER, null, 30, 30, 15);
         bee.setSpecies(species);
-        beeColony.addIndividual(bee);
 
         assertTrue(bee.canFly());
 
@@ -71,7 +72,7 @@ public class FlyingInsectNavigationTest {
         assertTrue(bee.getEnergy() < initialEnergy); // Flight energy consumed
 
         // Harvest nectar at flower patch
-        bee.setCarriedItem(Individual.CarriedItem.FOOD);
+        bee.setCarriedItem(CarriedItem.FOOD);
         bee.setCarriedResourceType(ResourceType.NECTAR);
         assertTrue(bee.isCarryingFood());
 
@@ -91,9 +92,8 @@ public class FlyingInsectNavigationTest {
         assertTrue(waspSpecies.isWorkersCanFly());
 
         Colony waspColony = new Colony(waspSpecies, 50, 50, 20); // Aerial paper nest at z=20
-        Individual wasp = new Individual(waspColony.getId(), Individual.Caste.WORKER, 50, 50, 20);
+        EntityRef wasp = waspColony.spawnEntity(null, 0, Caste.WORKER, null, 50, 50, 20);
         wasp.setSpecies(waspSpecies);
-        waspColony.addIndividual(wasp);
 
         // Spawn aerial caterpillar prey target near ground surface (2 units above local ground elevation)
         int caterpillarGround = getGroundHeightAt(terrarium, 70, 70);
@@ -127,7 +127,7 @@ public class FlyingInsectNavigationTest {
     @DisplayName("Wingbeat Frequency Flight Energy Expenditure Scaling")
     void testWingbeatEnergyExpenditure() {
         DefaultSpecies beeSpecies = SpeciesRegistry.getInstance().getSpecies("apis-mellifera");
-        Individual bee = new Individual(java.util.UUID.randomUUID(), Individual.Caste.WORKER, 0, 0, 10);
+        EntityRef bee = TestEntityFactory.create(java.util.UUID.randomUUID(), Caste.WORKER, 0, 0, 10);
         bee.setSpecies(beeSpecies);
 
         float startEnergy = 100f;

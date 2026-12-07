@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.simulation.Simulation;
@@ -47,8 +47,7 @@ class DiseaseManagerTest {
 
         // Add some ants
         for (int i = 0; i < 20; i++) {
-            Individual ant = colony.createWorker();
-            colony.addIndividual(ant);
+            EntityRef ant = colony.createWorker();
         }
 
         diseaseManager = new DiseaseManager(simulation);
@@ -77,7 +76,7 @@ class DiseaseManagerTest {
         Disease fungal = new FungalInfection();
         diseaseManager.registerDisease(fungal);
 
-        Individual ant = colony.getLivingIndividuals().get(0);
+        EntityRef ant = colony.getLivingIndividuals().get(0);
         diseaseManager.infect(ant, fungal);
 
         assertTrue(diseaseManager.isInfected(ant.getId().toString()));

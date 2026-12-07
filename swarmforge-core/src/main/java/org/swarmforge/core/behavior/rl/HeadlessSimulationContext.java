@@ -8,7 +8,7 @@ package org.swarmforge.core.behavior.rl;
 
 import org.swarmforge.core.behavior.AgentView;
 import org.swarmforge.core.domain.FoodSource;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.simulation.SimulationContext;
 
@@ -35,7 +35,7 @@ public class HeadlessSimulationContext implements SimulationContext {
         return enemyNearby;
     }
 
-    @Override public Individual getNearestEnemy(AgentView agent) { return null; }
+    @Override public EntityRef getNearestEnemy(AgentView agent) { return null; }
 
     @Override public boolean hasFoodNearby(AgentView agent) {
         if (agent instanceof HeadlessAgentView mv) return mv.hasFoodNearby || foodNearby;

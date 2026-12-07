@@ -5,8 +5,10 @@
  * MIT License
  */
 package org.swarmforge.core.behavior;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 /**
  * Handles complex social interactions between individuals.
@@ -21,7 +23,7 @@ public class Interaction {
      * @param receiver The ant receiving food
      * @return true if exchange occurred
      */
-    public static boolean trophallaxis(Individual giver, Individual receiver) {
+    public static boolean trophallaxis(EntityRef giver, EntityRef receiver) {
         if (giver == null || receiver == null || !giver.isAlive() || !receiver.isAlive()) {
             return false;
         }
@@ -34,7 +36,7 @@ public class Interaction {
             org.swarmforge.core.domain.ResourceType rType = giver.getSocialCropResourceType();
             float taken = giver.regurgitateSocialCrop(toTransfer);
             if (taken > 0) {
-                if (receiver.getLifeStage() == Individual.LifeStage.ADULT && receiver.getSocialCropAmount() < receiver.getSocialCropCapacity() * 0.8f) {
+                if (receiver.getLifeStage() == LifeStage.ADULT && receiver.getSocialCropAmount() < receiver.getSocialCropCapacity() * 0.8f) {
                     receiver.fillSocialCrop(taken, rType);
                 } else {
                     receiver.setEnergy(Math.min(receiver.getMaxEnergy(), receiver.getEnergy() + taken * 2.0f));
@@ -57,7 +59,7 @@ public class Interaction {
         if (!exchanged && giver.isCarryingFood() && !receiver.isCarryingFood()) {
             receiver.setCarriedItem(giver.getCarriedItem());
             receiver.setCarriedResourceType(giver.getCarriedResourceType());
-            giver.setCarriedItem(Individual.CarriedItem.NONE);
+            giver.setCarriedItem(CarriedItem.NONE);
             giver.setCarriedResourceType(null);
             exchanged = true;
         }
@@ -75,7 +77,7 @@ public class Interaction {
     /**
      * Check if two individuals are friends (Same colony or allied).
      */
-    public static boolean isFriend(Individual a, Individual b) {
+    public static boolean isFriend(EntityRef a, EntityRef b) {
         return a.getColonyId().equals(b.getColonyId());
     }
 }

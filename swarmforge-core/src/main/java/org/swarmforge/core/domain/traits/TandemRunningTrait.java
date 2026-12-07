@@ -5,10 +5,11 @@
  * MIT License
  */
 package org.swarmforge.core.domain.traits;
+import org.swarmforge.core.domain.TandemRole;
 
 import java.io.Serializable;
 import java.util.UUID;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 /**
  * Tandem Running Trait for recruitment dynamics in Formicidae (e.g. Temnothorax albipennis).
@@ -20,16 +21,16 @@ import org.swarmforge.core.domain.Individual;
 public class TandemRunningTrait implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private Individual.TandemRole role = Individual.TandemRole.NONE;
+    private TandemRole role = TandemRole.NONE;
     private UUID partnerId = null;
     private long lastContactTick = 0;
 
-    public Individual.TandemRole getRole() {
+    public TandemRole getRole() {
         return role;
     }
 
-    public void setRole(Individual.TandemRole role) {
-        this.role = (role != null) ? role : Individual.TandemRole.NONE;
+    public void setRole(TandemRole role) {
+        this.role = (role != null) ? role : TandemRole.NONE;
     }
 
     public UUID getPartnerId() {
@@ -49,22 +50,22 @@ public class TandemRunningTrait implements Serializable {
     }
 
     public boolean isLeader() {
-        return role == Individual.TandemRole.LEADER;
+        return role == TandemRole.LEADER;
     }
 
     public boolean isFollower() {
-        return role == Individual.TandemRole.FOLLOWER;
+        return role == TandemRole.FOLLOWER;
     }
 
-    public void pair(UUID selfId, Individual partner, boolean asLeader) {
+    public void pair(UUID selfId, EntityRef partner, boolean asLeader) {
         if (partner == null) return;
-        this.role = asLeader ? Individual.TandemRole.LEADER : Individual.TandemRole.FOLLOWER;
+        this.role = asLeader ? TandemRole.LEADER : TandemRole.FOLLOWER;
         this.partnerId = partner.getId();
         this.lastContactTick = 0;
     }
 
     public void reset() {
-        this.role = Individual.TandemRole.NONE;
+        this.role = TandemRole.NONE;
         this.partnerId = null;
         this.lastContactTick = 0;
     }

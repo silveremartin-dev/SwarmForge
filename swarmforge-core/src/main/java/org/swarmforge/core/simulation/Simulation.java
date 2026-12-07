@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.domain.FoodSource;
@@ -91,7 +91,7 @@ public class Simulation {
         this.tickDurationNanos = (long) (1_000_000_000L / (this.ticksPerSecond * speedMultiplier));
     }
 
-    private final org.swarmforge.core.spatial.SpatialPartition<Individual> spatialIndex;
+    private final org.swarmforge.core.spatial.SpatialPartition<EntityRef> spatialIndex;
     private final CopyOnWriteArrayList<FoodSource> foodSources;
     private final List<FoodSource> unmodifiableFoodSources;
     private final org.swarmforge.core.spatial.SpatialPartition<FoodSource> foodIndex;
@@ -363,7 +363,7 @@ public class Simulation {
         );
     }
 
-    public void processGrowth(Individual ind) {
+    public void processGrowth(EntityRef ind) {
         entityUpdater.processGrowth(ind, tickCount.get(), accumulatedSimulationSeconds, eventQueue);
     }
 
@@ -395,7 +395,7 @@ public class Simulation {
     public MacroForagingSystem getMacroForagingSystem() { return macroForagingSystem; }
     public SymbiosisSystem getSymbiosisSystem() { return symbiosisSystem; }
     public Terrarium getTerrarium() { return terrarium; }
-    public org.swarmforge.core.spatial.SpatialPartition<Individual> getSpatialIndex() { return spatialIndex; }
+    public org.swarmforge.core.spatial.SpatialPartition<EntityRef> getSpatialIndex() { return spatialIndex; }
     public List<Colony> getColonies() { return unmodifiableColonies; }
     List<Colony> getMutableColonies() { return colonies; }
 

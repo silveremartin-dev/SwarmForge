@@ -5,6 +5,10 @@
  * MIT License
  */
 package org.swarmforge.client.ui;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.CarriedItem;
+import org.swarmforge.core.domain.AiState;
 
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -17,7 +21,7 @@ import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.swarmforge.client.util.I18nManager;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -166,7 +170,7 @@ public class StatisticsTrackedAntCard {
         }
     }
 
-    public void setTrackedIndividual(Individual individual) {
+    public void setTrackedIndividual(EntityRef individual) {
         if (individual != null) {
             String idStr = individual.getFormattedId();
             setTrackedIndividualId(idStr);
@@ -174,7 +178,7 @@ public class StatisticsTrackedAntCard {
         }
     }
 
-    public void updateIndividualTelemetryFromEntity(Individual ant) {
+    public void updateIndividualTelemetryFromEntity(EntityRef ant) {
         if (ant == null) return;
         Platform.runLater(() -> {
             String shortUuid = ant.getId() != null ? ant.getId().toString().substring(0, Math.min(8, ant.getId().toString().length())) : "N/A";
@@ -188,7 +192,7 @@ public class StatisticsTrackedAntCard {
             lblIndivEnergy.setText(String.format(Locale.US, "%.1f%%", ant.getEnergy()));
             double distNest = Math.hypot(ant.getX() - ant.getHomeX(), ant.getY() - ant.getHomeY());
             lblIndivDistance.setText(i18n.get("stats.indiv.dist_fmt", distNest));
-            String payload = (ant.getCarriedItem() != null && ant.getCarriedItem() != Individual.CarriedItem.NONE)
+            String payload = (ant.getCarriedItem() != null && ant.getCarriedItem() != CarriedItem.NONE)
                     ? ant.getCarriedItem().name()
                     : "0.0 mg";
             lblIndivPayload.setText(payload);
@@ -203,15 +207,15 @@ public class StatisticsTrackedAntCard {
             lblIndivColony.setText(i18n.get("stats.indiv.colony_fmt", colStr));
 
             String ethology;
-            if (ant.getCaste() == Individual.Caste.QUEEN) {
+            if (ant.getCaste() == Caste.QUEEN) {
                 ethology = i18n.get("stats.ethology.queen", "👑 Soins Royaux / Ponte");
-            } else if (ant.getState() == Individual.AiState.FORAGE || ant.getJob() == Individual.Job.FORAGER || ant.isCarryingFood()) {
+            } else if (ant.getState() == AiState.FORAGE || ant.getJob() == Job.FORAGER || ant.isCarryingFood()) {
                 ethology = i18n.get("stats.ethology.forage", "🌾 Fourragement (Récolte / Transport)");
-            } else if (ant.getState() == Individual.AiState.DIG || ant.getJob() == Individual.Job.BUILDER || ant.getCarriedItem() == Individual.CarriedItem.EARTH) {
+            } else if (ant.getState() == AiState.DIG || ant.getJob() == Job.BUILDER || ant.getCarriedItem() == CarriedItem.EARTH) {
                 ethology = i18n.get("stats.ethology.dig", "⛏️ Excavation / Creusage");
-            } else if (ant.getState() == Individual.AiState.TEND_BROOD || ant.getJob() == Individual.Job.NURSE || ant.getCarriedItem() == Individual.CarriedItem.BROOD) {
+            } else if (ant.getState() == AiState.TEND_BROOD || ant.getJob() == Job.NURSE || ant.getCarriedItem() == CarriedItem.BROOD) {
                 ethology = i18n.get("stats.ethology.nurse", "🍼 Soins aux Larves (Nursing)");
-            } else if (ant.getState() == Individual.AiState.ATTACKING || ant.getState() == Individual.AiState.PATROL || ant.getJob() == Individual.Job.GUARD || ant.getCaste() == Individual.Caste.SOLDIER) {
+            } else if (ant.getState() == AiState.ATTACKING || ant.getState() == AiState.PATROL || ant.getJob() == Job.GUARD || ant.getCaste() == Caste.SOLDIER) {
                 ethology = i18n.get("stats.ethology.guard", "🛡️ Garde & Défense");
             } else {
                 ethology = i18n.get("stats.ethology.rest", "💤 Repos / Inactivité");

@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.structure.Chamber;
@@ -90,7 +90,7 @@ public final class HeatmapCalculator {
     private static void fillOccupancy(List<Colony> colonies, int width, int height, int zSlice, float[][] map) {
         if (colonies == null) return;
         for (Colony col : colonies) {
-            for (Individual ind : col.getLivingIndividuals()) {
+            for (EntityRef ind : col.getLivingIndividuals()) {
                 int ix = (int) Math.floor(ind.getX());
                 int iy = (int) Math.floor(ind.getY());
                 int iz = (int) Math.floor(ind.getZ());

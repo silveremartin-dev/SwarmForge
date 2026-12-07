@@ -6,7 +6,7 @@
  */
 package org.swarmforge.core.behavior.rl;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.SimulationContext;
 
 import java.util.ArrayList;
@@ -25,7 +25,7 @@ public class TrainingManager {
 
     private static final Logger LOG = Logger.getLogger(TrainingManager.class.getName());
 
-    private final List<Individual> trainees = new ArrayList<>();
+    private final List<EntityRef> trainees = new ArrayList<>();
 
     private int episodeCount = 0;
     private int maxStepsPerEpisode = 1000;
@@ -39,7 +39,7 @@ public class TrainingManager {
         // Context might be used later for more complex environmental queries
     }
 
-    public void registerTrainee(Individual individual) {
+    public void registerTrainee(EntityRef individual) {
         if (!trainees.contains(individual)) {
             trainees.add(individual);
         }
@@ -51,7 +51,7 @@ public class TrainingManager {
         boolean allFinished = true;
 
         // Check status of each trainee
-        for (Individual agent : new ArrayList<>(trainees)) { // Copy to avoid concurrent mod
+        for (EntityRef agent : new ArrayList<>(trainees)) { // Copy to avoid concurrent mod
             if (!checkEpisodeStatus(agent)) {
                 allFinished = false;
             }
@@ -68,7 +68,7 @@ public class TrainingManager {
         }
     }
 
-    private boolean checkEpisodeStatus(Individual agent) {
+    private boolean checkEpisodeStatus(EntityRef agent) {
         // Define Success Condition
         // Simple scenario: Agent finds food and returns home (or just finds food for
         // now)
@@ -93,7 +93,7 @@ public class TrainingManager {
     }
 
     private void resetAll() {
-        for (Individual agent : trainees) {
+        for (EntityRef agent : trainees) {
             resetAgent(agent);
         }
         episodeCount++;
@@ -105,18 +105,18 @@ public class TrainingManager {
         }
     }
 
-    private void resetAgent(Individual agent) {
+    private void resetAgent(EntityRef agent) {
         // Reset position to Home (Nest)
         agent.setPosition(agent.getHomeX(), agent.getHomeY(), agent.getZ());
 
         // Reset State
         agent.setEnergy(100.0f); // Full energy
-        agent.dropFood(); // Clear inventory
+        agent.setCarriedItem(org.swarmforge.core.domain.CarriedItem.NONE); // Clear inventory
 
         // We should also notify the RL Architecture to reset its transient state
         // (lastState)
-        if (agent.getReasoningArchitecture() instanceof RLArchitecture) {
-            ((RLArchitecture) agent.getReasoningArchitecture()).initialize(agent);
+        if (agent.getBrain() instanceof RLArchitecture rl) {
+            rl.initialize(agent);
         }
     }
 }

@@ -13,9 +13,9 @@ import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import org.swarmforge.core.domain.CasteTemplate;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
-import org.swarmforge.core.domain.Individual.Caste;
-import org.swarmforge.core.domain.Individual.LifeStage;
+import org.swarmforge.core.domain.EntityRef;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.LifeStage;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.species.Species;
 import org.swarmforge.protocol.grpc.IndividualDelta;
@@ -90,7 +90,7 @@ public class JmeAntVisualsUpdater {
             }
         } else if (app.simulation != null) {
             for (Colony colony : app.simulation.getColonies()) {
-                for (Individual ind : colony.getLivingIndividuals()) {
+                for (EntityRef ind : colony.getLivingIndividuals()) {
                     String id = ind.getId().toString();
                     Caste caste = ind.getCaste() != null ? ind.getCaste() : Caste.WORKER;
                     LifeStage stage = ind.getLifeStage() != null ? ind.getLifeStage() : LifeStage.ADULT;

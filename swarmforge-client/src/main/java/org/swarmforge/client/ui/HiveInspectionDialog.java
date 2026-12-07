@@ -28,7 +28,6 @@ import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.client.util.NotificationOverlay;
 import org.swarmforge.client.util.ThemeManager;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
 
 import java.util.Random;
 

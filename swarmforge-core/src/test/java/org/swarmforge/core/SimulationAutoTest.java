@@ -8,8 +8,7 @@ package org.swarmforge.core;
 
 import org.junit.jupiter.api.*;
 import org.swarmforge.core.domain.*;
-import org.swarmforge.core.domain.Individual;
-import org.swarmforge.core.domain.Individual.Caste;
+import org.swarmforge.core.domain.Caste;
 import org.swarmforge.core.simulation.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -52,9 +51,9 @@ class SimulationAutoTest {
         assertNotNull(colony);
         assertEquals(61, colony.getPopulation());
         assertTrue(colony.hasQueen());
-        assertEquals(1, colony.countByCaste(Individual.Caste.QUEEN));
-        assertEquals(50, colony.countByCaste(Individual.Caste.WORKER));
-        assertEquals(10, colony.countByCaste(Individual.Caste.SOLDIER));
+        assertEquals(1, colony.countByCaste(Caste.QUEEN));
+        assertEquals(50, colony.countByCaste(Caste.WORKER));
+        assertEquals(10, colony.countByCaste(Caste.SOLDIER));
     }
 
     @Test

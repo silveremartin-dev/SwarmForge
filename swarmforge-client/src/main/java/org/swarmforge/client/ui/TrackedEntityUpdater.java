@@ -9,7 +9,7 @@ package org.swarmforge.client.ui;
 import javafx.scene.control.Tooltip;
 import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.simulation.TunnelNetwork;
 
@@ -68,7 +68,7 @@ public final class TrackedEntityUpdater {
         pane.clearSearchStatus();
     }
 
-    static void updateAnt(TrackedIndividualPane pane, Individual ant, boolean following) {
+    static void updateAnt(TrackedIndividualPane pane, EntityRef ant, boolean following) {
         if (ant == null) {
             pane.setNoAntSelectedState();
             return;

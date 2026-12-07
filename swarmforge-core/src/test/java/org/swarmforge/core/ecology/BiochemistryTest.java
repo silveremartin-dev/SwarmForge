@@ -6,9 +6,13 @@
  */
 package org.swarmforge.core.ecology;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.CarriedItem;
+
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.behavior.Interaction;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.genetics.Genome;
 
 import java.util.UUID;
@@ -50,18 +54,18 @@ class BiochemistryTest {
     @Test
     void testTrophallaxis() {
         UUID colId = UUID.randomUUID();
-        Individual giver = new Individual(colId, Individual.Caste.WORKER, 0, 0, 0);
-        Individual receiver = new Individual(colId, Individual.Caste.WORKER, 0, 0, 0);
+        EntityRef giver = TestEntityFactory.create(colId, Caste.WORKER, 0, 0, 0);
+        EntityRef receiver = TestEntityFactory.create(colId, Caste.WORKER, 0, 0, 0);
 
-        giver.setCarriedItem(Individual.CarriedItem.FOOD);
+        giver.setCarriedItem(CarriedItem.FOOD);
         giver.setCarriedResourceType(org.swarmforge.core.domain.ResourceType.HONEYDEW);
-        receiver.setCarriedItem(Individual.CarriedItem.NONE);
+        receiver.setCarriedItem(CarriedItem.NONE);
 
         boolean success = Interaction.trophallaxis(giver, receiver);
 
         assertTrue(success, "Trophallaxis should succeed");
-        assertEquals(Individual.CarriedItem.NONE, giver.getCarriedItem());
-        assertEquals(Individual.CarriedItem.FOOD, receiver.getCarriedItem());
+        assertEquals(CarriedItem.NONE, giver.getCarriedItem());
+        assertEquals(CarriedItem.FOOD, receiver.getCarriedItem());
         assertEquals(org.swarmforge.core.domain.ResourceType.HONEYDEW, receiver.getCarriedResourceType());
     }
 }

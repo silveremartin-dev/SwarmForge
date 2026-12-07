@@ -5,10 +5,12 @@
  * MIT License
  */
 package org.swarmforge.core.simulation.behaviors;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.AiState;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
-import org.swarmforge.core.domain.Individual.Caste;
+import org.swarmforge.core.domain.EntityRef;
+import org.swarmforge.core.domain.Caste;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.event.SimulationEvent;
 
@@ -79,11 +81,11 @@ public class QueenBehavior {
      * 
      * @param queen The queen individual
      */
-    public void tick(Individual queen) {
+    public void tick(EntityRef queen) {
         tick(queen, 0.016666667f);
     }
 
-    public void tick(Individual queen, float deltaSeconds) {
+    public void tick(EntityRef queen, float deltaSeconds) {
         if (queen == null || queen.getCaste() != Caste.QUEEN || !queen.isAlive()) {
             return;
         }
@@ -107,7 +109,7 @@ public class QueenBehavior {
         }
     }
 
-    private void updateState(Individual queen) {
+    private void updateState(EntityRef queen) {
         float ageSec = queen.getAgeInSeconds();
 
         if (!queen.isAlive()) {
@@ -163,7 +165,7 @@ public class QueenBehavior {
                (windSpeed <= 5.0f);
     }
 
-    private void processVirginState(Individual queen) {
+    private void processVirginState(EntityRef queen) {
         // Check if it's time for mating flight and meteorological envelope is favorable
         if (queen.getAgeInSeconds() >= matingFlightAgeSeconds && !matingFlightComplete) {
             if (isAtmosphericConditionFavorableForNuptialFlight()) {
@@ -176,7 +178,7 @@ public class QueenBehavior {
      * Attempt a mating flight.
      * Virgin queen flies to find males from other colonies.
      */
-    private void attemptMatingFlight(Individual queen) {
+    private void attemptMatingFlight(EntityRef queen) {
         // Skip weather check for now - simplified version
         // In the future, could integrate with WeatherSystem
 
@@ -185,11 +187,11 @@ public class QueenBehavior {
                 "Queen initiating mating flight"));
 
         // Find males in the simulation
-        List<Individual> males = new ArrayList<>();
+        List<EntityRef> males = new ArrayList<>();
         for (Colony c : simulation.getColonies()) {
-            for (Individual ind : c.getLivingIndividuals()) {
+            for (EntityRef ind : c.getLivingIndividuals()) {
                 if (ind.getCaste() == Caste.MALE && ind.isAlive() &&
-                        ind.getLifeStage() == Individual.LifeStage.ADULT) {
+                        ind.getLifeStage() == LifeStage.ADULT) {
                     // Only mate with males from different colonies (avoid inbreeding)
                     if (!c.getId().equals(colony.getId())) {
                         males.add(ind);
@@ -203,7 +205,7 @@ public class QueenBehavior {
         if (!males.isEmpty()) {
             matingsCount = Math.min(males.size(), 5 + random.nextInt(10));
             for (int i = 0; i < matingsCount; i++) {
-                Individual male = males.get(random.nextInt(males.size()));
+                EntityRef male = males.get(random.nextInt(males.size()));
                 matedMaleIds.add(male.getId().toString());
                 storedSperm += 500_000 + random.nextInt(500_000); // Each male contributes
                 // Males typically die after mating
@@ -226,15 +228,15 @@ public class QueenBehavior {
                 "Mating flight complete. Queen mated with " + matingsCount + " males"));
     }
 
-    private void processMatedState(Individual queen) {
+    private void processMatedState(EntityRef queen) {
         // Transition to laying - find a suitable nest site
-        if (queen.getState() == Individual.AiState.IDLE) {
+        if (queen.getState() == AiState.IDLE) {
             // Queen should find a location to establish colony
-            queen.setState(Individual.AiState.RETURN_HOME);
+            queen.setState(AiState.RETURN_HOME);
         }
     }
 
-    private void processLayingState(Individual queen) {
+    private void processLayingState(EntityRef queen) {
         if (layingCooldownSeconds > 0.0f)
             return;
         if (storedSperm <= 0)
@@ -265,20 +267,18 @@ public class QueenBehavior {
     /**
      * Lay a single egg.
      */
-    private void layEgg(Individual queen) {
+    private void layEgg(EntityRef queen) {
         if (storedSperm <= 0 || random.nextFloat() > fertilityRate) {
             // Unfertilized egg → Male
-            Individual male = new Individual(colony.getId(), Caste.MALE, queen.getX(), queen.getY(), queen.getZ());
-            male.setLifeStage(Individual.LifeStage.EGG);
-            colony.addIndividual(male);
+            EntityRef male = colony.spawnEntity(null, 0, Caste.MALE, null, queen.getX(), queen.getY(), queen.getZ());
+            male.setLifeStage(LifeStage.EGG);
             eggsLaidTotal++;
         } else {
             // Fertilized egg → Worker (usually)
             storedSperm--;
             Caste caste = decideCaste();
-            Individual offspring = new Individual(colony.getId(), caste, queen.getX(), queen.getY(), queen.getZ());
-            offspring.setLifeStage(Individual.LifeStage.EGG);
-            colony.addIndividual(offspring);
+            EntityRef offspring = colony.spawnEntity(null, 0, caste, null, queen.getX(), queen.getY(), queen.getZ());
+            offspring.setLifeStage(LifeStage.EGG);
             eggsLaidTotal++;
         }
 
@@ -295,7 +295,7 @@ public class QueenBehavior {
     private Caste decideCaste() {
         int workers = 0, soldiers = 0, nurses = 0;
 
-        for (Individual ind : colony.getLivingIndividuals()) {
+        for (EntityRef ind : colony.getLivingIndividuals()) {
             switch (ind.getCaste()) {
                 case WORKER, FORAGER -> workers++;
                 case SOLDIER -> soldiers++;
@@ -323,7 +323,7 @@ public class QueenBehavior {
         return random.nextFloat() < 0.7f ? Caste.WORKER : random.nextFloat() < 0.5f ? Caste.SOLDIER : Caste.NURSE;
     }
 
-    private void processDecliningState(Individual queen) {
+    private void processDecliningState(EntityRef queen) {
         // Reduced egg production
         if (layingCooldownSeconds <= 0.0f) {
             if (random.nextFloat() < 0.3f) {
@@ -339,13 +339,13 @@ public class QueenBehavior {
     /**
      * Check if a new queen should take over.
      */
-    private void checkSuccession(Individual currentQueen) {
+    private void checkSuccession(EntityRef currentQueen) {
         // Look for virgin queens in the colony
-        for (Individual ind : colony.getLivingIndividuals()) {
+        for (EntityRef ind : colony.getLivingIndividuals()) {
             if (ind != currentQueen &&
                     ind.getCaste() == Caste.QUEEN &&
                     ind.isAlive() &&
-                    ind.getLifeStage() == Individual.LifeStage.ADULT) {
+                    ind.getLifeStage() == LifeStage.ADULT) {
 
                 // Potential successor found
                 simulation.queueEvent(new SimulationEvent(SimulationEvent.EventType.MILESTONE_REACHED,

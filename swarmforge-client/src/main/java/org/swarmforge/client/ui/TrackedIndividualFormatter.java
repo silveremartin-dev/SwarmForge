@@ -5,10 +5,14 @@
  * MIT License
  */
 package org.swarmforge.client.ui;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
 
 import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.simulation.TunnelNetwork;
 
@@ -35,7 +39,7 @@ public final class TrackedIndividualFormatter {
         return val;
     }
 
-    public static String formatCaste(Individual.Caste caste) {
+    public static String formatCaste(Caste caste) {
         if (caste == null) return "N/A";
         I18nManager i18n = I18nManager.getInstance();
         return switch (caste) {
@@ -49,7 +53,7 @@ public final class TrackedIndividualFormatter {
         };
     }
 
-    public static String formatLifeStage(Individual.LifeStage stage) {
+    public static String formatLifeStage(LifeStage stage) {
         if (stage == null) return "Adulte";
         I18nManager i18n = I18nManager.getInstance();
         return switch (stage) {
@@ -61,8 +65,8 @@ public final class TrackedIndividualFormatter {
         };
     }
 
-    public static String formatJob(Individual.Job job) {
-        if (job == null || job == Individual.Job.NONE) return "Généraliste";
+    public static String formatJob(Job job) {
+        if (job == null || job == Job.NONE) return "Généraliste";
         I18nManager i18n = I18nManager.getInstance();
         return switch (job) {
             case NURSE -> localizedOrFallback(i18n, "job.nurse", "🍼 Soins au couvain (Nourrice)");
@@ -76,8 +80,8 @@ public final class TrackedIndividualFormatter {
         };
     }
 
-    public static String formatCarriedItem(Individual.CarriedItem item) {
-        if (item == null || item == Individual.CarriedItem.NONE) {
+    public static String formatCarriedItem(CarriedItem item) {
+        if (item == null || item == CarriedItem.NONE) {
             return localizedOrFallback(I18nManager.getInstance(), "tracked_ant.cargo_none", "Rien (Vide)");
         }
         I18nManager i18n = I18nManager.getInstance();
@@ -130,7 +134,7 @@ public final class TrackedIndividualFormatter {
         return type.toString();
     }
 
-    public static String buildAntAiTooltip(Individual ant) {
+    public static String buildAntAiTooltip(EntityRef ant) {
         String rawBehaviors = ant.getActiveBehaviorsSummary();
         return String.format(
             "🧠 IA - État Cognitif : %s\n" +
@@ -167,13 +171,13 @@ public final class TrackedIndividualFormatter {
         int occupants = 0;
         int queens = 0, workers = 0, soldiers = 0, males = 0;
         if (colony != null) {
-            for (Individual ind : colony.getLivingIndividuals()) {
+            for (EntityRef ind : colony.getLivingIndividuals()) {
                 double dist = Math.hypot(ind.getX() - node.x(), Math.hypot(ind.getY() - node.y(), ind.getZ() - node.z()));
                 if (dist <= Math.max(node.radiusX(), node.radiusZ()) * 1.5) {
                     occupants++;
-                    if (ind.getCaste() == Individual.Caste.QUEEN) queens++;
-                    else if (ind.getCaste() == Individual.Caste.SOLDIER) soldiers++;
-                    else if (ind.getCaste() == Individual.Caste.MALE) males++;
+                    if (ind.getCaste() == Caste.QUEEN) queens++;
+                    else if (ind.getCaste() == Caste.SOLDIER) soldiers++;
+                    else if (ind.getCaste() == Caste.MALE) males++;
                     else workers++;
                 }
             }

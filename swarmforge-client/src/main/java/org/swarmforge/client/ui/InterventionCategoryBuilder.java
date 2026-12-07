@@ -93,7 +93,7 @@ public class InterventionCategoryBuilder {
         lblAction.setStyle("-fx-font-weight: bold;");
         entityActionSelect = new ComboBox<>(javafx.collections.FXCollections.observableArrayList(
                 "➕ Spawn / Inject Population (Adult / Brood)",
-                "☠️ Targeted Individual Elimination",
+                "☠️ Targeted EntityRef Elimination",
                 "🐣 Brood Depuration / Elimination",
                 "💀 Total Colony Extinction"
         ));

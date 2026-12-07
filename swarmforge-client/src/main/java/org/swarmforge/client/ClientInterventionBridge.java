@@ -8,7 +8,7 @@ package org.swarmforge.client;
 
 import org.swarmforge.client.ui.InterventionPanel;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.PheromoneType;
 import org.swarmforge.core.domain.PredatorType;
 import org.swarmforge.core.domain.ResourceType;
@@ -69,7 +69,7 @@ public class ClientInterventionBridge implements InterventionPanel.InterventionC
         if (client.localSimulation != null && !client.localSimulation.getColonies().isEmpty()) {
             Colony colony = client.localSimulation.getColonies().get(0);
             int killed = 0;
-            for (Individual ind : colony.getLivingIndividuals()) {
+            for (EntityRef ind : colony.getLivingIndividuals()) {
                 if (killed >= count) break;
                 ind.die();
                 killed++;

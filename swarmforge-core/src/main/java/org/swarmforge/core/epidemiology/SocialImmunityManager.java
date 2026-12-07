@@ -5,9 +5,10 @@
  * MIT License
  */
 package org.swarmforge.core.epidemiology;
+import org.swarmforge.core.domain.CarriedItem;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.structure.physics.NestVoxelGrid;
 
@@ -95,14 +96,14 @@ public class SocialImmunityManager implements Serializable {
     /**
      * Executes Necrophorism (Corpse Removal): carries a dead sporulating ant to external midden outside the nest.
      */
-    public boolean performNecrophorism(Individual sanitationWorker, Individual deadAnt,
+    public boolean performNecrophorism(EntityRef sanitationWorker, EntityRef deadAnt,
                                         IndividualInfection deadAntInfection) {
         if (deadAnt.isAlive() || deadAntInfection.getState() != InfectionState.SPORULATING_DEAD) {
             return false;
         }
 
         // Pick up dead ant and move to external midden
-        sanitationWorker.setCarriedItem(Individual.CarriedItem.DEAD_ANT);
+        sanitationWorker.setCarriedItem(CarriedItem.DEAD_ANT);
         deadAnt.setPosition(externalMidden.x(), externalMidden.y(), externalMidden.z());
         externalMidden.cadavers().add(deadAntInfection);
         totalCadaversQuarantined++;
@@ -114,7 +115,7 @@ public class SocialImmunityManager implements Serializable {
      */
     public EpizooticReport simulateEpidemiologyStep(
             Map<UUID, IndividualInfection> infectionRegistry,
-            List<Individual> livingIndividuals,
+            List<EntityRef> livingIndividuals,
             NestVoxelGrid grid,
             Random rng) {
         return simulateEpidemiologyStep(infectionRegistry, livingIndividuals, grid, rng, 0.016666667f);
@@ -122,14 +123,14 @@ public class SocialImmunityManager implements Serializable {
 
     public EpizooticReport simulateEpidemiologyStep(
             Map<UUID, IndividualInfection> infectionRegistry,
-            List<Individual> livingIndividuals,
+            List<EntityRef> livingIndividuals,
             NestVoxelGrid grid,
             Random rng,
             float deltaSeconds) {
 
         int susceptible = 0, exposed = 0, infected = 0, sporulatingDead = 0, immune = 0;
 
-        for (Individual ind : livingIndividuals) {
+        for (EntityRef ind : livingIndividuals) {
             IndividualInfection inf = infectionRegistry.computeIfAbsent(ind.getId(), k -> new IndividualInfection(k));
 
             // Tick infection lifecycle in seconds

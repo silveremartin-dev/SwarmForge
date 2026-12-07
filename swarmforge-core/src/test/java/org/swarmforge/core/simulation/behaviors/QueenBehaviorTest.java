@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.simulation.Simulation;
@@ -25,7 +25,7 @@ class QueenBehaviorTest {
 
     private Simulation simulation;
     private Colony colony;
-    private Individual queen;
+    private EntityRef queen;
     private QueenBehavior behavior;
 
     @BeforeEach
@@ -47,7 +47,6 @@ class QueenBehaviorTest {
         simulation.addColony(colony);
 
         queen = colony.createQueen();
-        colony.addIndividual(queen);
 
         behavior = new QueenBehavior(colony, simulation);
     }
@@ -80,7 +79,7 @@ class QueenBehaviorTest {
 
     @Test
     void testTickWithNonQueenCaste() {
-        Individual worker = colony.createWorker();
+        EntityRef worker = colony.createWorker();
         assertDoesNotThrow(() -> behavior.tick(worker));
     }
 

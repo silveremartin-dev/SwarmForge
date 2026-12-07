@@ -32,7 +32,7 @@ public final class ColonyPhysicalEngineRunner {
             StructuralStabilityAnalyzer stabilityAnalyzer,
             SocialImmunityManager socialImmunityManager,
             Map<UUID, IndividualInfection> infectionRegistry,
-            Supplier<List<Individual>> livingIndividualsSupplier,
+            Supplier<List<EntityRef>> livingIndividualsSupplier,
             int population,
             int age,
             float ambientTemp,

@@ -8,7 +8,6 @@ package org.swarmforge.core.behavior;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.structure.physics.SubstrateAcoustics;
 import org.swarmforge.core.structure.physics.VoxelMaterial;

@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation.disasters;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.simulation.Simulation;
@@ -152,8 +152,8 @@ public class FireDisaster implements DisasterEvent {
         // Damage ants progressively based on duration exposure and intensity (surface only)
         if (simulation != null) {
             for (Colony colony : simulation.getColonies()) {
-                List<Individual> ants = colony.getLivingIndividuals();
-                for (Individual ant : ants) {
+                List<EntityRef> ants = colony.getLivingIndividuals();
+                for (EntityRef ant : ants) {
                     if (ant.getZ() > 2.0f) {
                         continue; // Underground ants (Z > 2) are shielded from surface wildfire
                     }

@@ -5,7 +5,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import org.swarmforge.client.ui.world.*;
 import org.swarmforge.client.view.GameViewPane;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.simulation.TunnelNetwork.TunnelNode;
 
@@ -221,7 +221,7 @@ public abstract class BaseWorldEditorPane extends BorderPane {
 
     // Simulation & Tracking
     Simulation activeSimulation;
-    Individual followedAnt = null;
+    EntityRef followedAnt = null;
     final List<double[]> antTrailHistory = new ArrayList<>();
     boolean isFollowAntCameraEnabled = false;
     CameraFollowMode cameraFollowMode = CameraFollowMode.FREE;
@@ -272,7 +272,7 @@ public abstract class BaseWorldEditorPane extends BorderPane {
     Slider slicePlaneSlider;
 
     Consumer<Map<String, Object>> onGenerateCallback;
-    Consumer<Individual> onIndividualSelectedListener;
+    Consumer<EntityRef> onIndividualSelectedListener;
     Consumer<Double> slicePlaneChangeListener;
     final Deque<UUID> individualNavigationHistory = new ArrayDeque<>();
     int[] hover3DCell = null;
@@ -347,6 +347,6 @@ public abstract class BaseWorldEditorPane extends BorderPane {
     public String getCityName() { return cityNameField != null ? cityNameField.getText().trim() : "Fontainebleau, FR"; }
     public boolean isFollowAntCameraEnabled() { return isFollowAntCameraEnabled; }
     public CameraFollowMode getCameraFollowMode() { return cameraFollowMode; }
-    public Individual getFollowedIndividual() { return followedAnt; }
+    public EntityRef getFollowedIndividual() { return followedAnt; }
     public Simulation getActiveSimulation() { return activeSimulation; }
 }

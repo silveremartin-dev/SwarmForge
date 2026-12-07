@@ -466,6 +466,6 @@ public class OnnxBrainArchitecture implements ReasoningArchitecture, AutoCloseab
 
     @Override
     public void close() {
-        // Individual instances share cached sessions; OrtEnvironment handles lifecycle
+        // EntityRef instances share cached sessions; OrtEnvironment handles lifecycle
     }
 }

@@ -36,10 +36,9 @@ class EcologyTest {
         simulation.spawnFood(52f, 52f, 0f, 100f, ResourceType.LEAF);
 
         // 3. Create Forager directly to skip birth process
-        Individual forager = colony.createWorker();
-        forager.setJob(Individual.Job.FORAGER);
+        EntityRef forager = colony.createWorker();
+        forager.setJob(Job.FORAGER);
         forager.setPosition(50f, 50f, 0f); // At nest
-        colony.addIndividual(forager);
 
         // 4. Run Simulation
         // Forager should:

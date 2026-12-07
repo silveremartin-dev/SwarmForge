@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation;
 
 import org.swarmforge.core.behavior.AgentView;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 
 /**
  * Context interface providing sensory information to behavior architectures.
@@ -69,13 +69,13 @@ public interface SimulationContext {
     /**
      * Get the nearest enemy individual.
      */
-    Individual getNearestEnemy(AgentView agent);
+    EntityRef getNearestEnemy(AgentView agent);
 
     /**
      * Get the nearest hostile enemy individual or predator target.
      */
     default Object getNearestEnemyTarget(AgentView agent) {
-        Individual ind = getNearestEnemy(agent);
+        EntityRef ind = getNearestEnemy(agent);
         if (ind != null) return ind;
         return getNearestPredator(agent);
     }

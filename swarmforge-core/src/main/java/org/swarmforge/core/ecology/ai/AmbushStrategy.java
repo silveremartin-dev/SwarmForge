@@ -6,7 +6,7 @@
  */
 package org.swarmforge.core.ecology.ai;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.domain.Predator.HuntingState;
 import org.swarmforge.core.simulation.Simulation;
@@ -29,7 +29,7 @@ public class AmbushStrategy implements HuntingStrategy {
         }
 
         // Check for prey in trap or within direct strike reach
-        Individual target = findTargetAnt(predator, simulation);
+        EntityRef target = findTargetAnt(predator, simulation);
 
         if (target != null) {
             predator.setCurrentTarget(target);
@@ -40,13 +40,13 @@ public class AmbushStrategy implements HuntingStrategy {
         }
     }
 
-    private Individual findTargetAnt(Predator predator, Simulation simulation) {
+    private EntityRef findTargetAnt(Predator predator, Simulation simulation) {
         float attackReach = Math.max(1.8f, predator.getType().getAttackRadius() * 1.5f);
         float queryRadius = Math.max(predator.getTrapRadius(), attackReach);
-        List<Individual> nearby = simulation.getSpatialIndex().queryRadius(
+        List<EntityRef> nearby = simulation.getSpatialIndex().queryRadius(
                 predator.getX(), predator.getY(), predator.getZ(), queryRadius);
 
-        for (Individual ant : nearby) {
+        for (EntityRef ant : nearby) {
             if (ant == null || !ant.isAlive()) continue;
             // Strike if trapped in web/pit OR if within immediate physical reach
             if (predator.isInTrap(ant) || predator.distanceTo(ant) <= attackReach) {

@@ -5,13 +5,14 @@
  * MIT License
  */
 package org.swarmforge.core.simulation.disasters;
+import org.swarmforge.core.domain.Caste;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.simulation.Simulation;
@@ -47,9 +48,7 @@ class DisasterTest {
 
         // Add some ants
         for (int i = 0; i < 20; i++) {
-            Individual ant = new Individual(colony.getId(), Individual.Caste.WORKER,
-                    25f + i, 25f, 5f);
-            colony.addIndividual(ant);
+            EntityRef ant = colony.spawnEntity(null, 0, Caste.WORKER, null, 25f + i, 25f, 5f);
         }
     }
 

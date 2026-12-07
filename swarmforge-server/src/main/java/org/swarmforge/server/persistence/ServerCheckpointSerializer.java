@@ -9,7 +9,7 @@ package org.swarmforge.server.persistence;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 
@@ -85,7 +85,7 @@ public final class ServerCheckpointSerializer {
         }
     }
 
-    public byte[] serializeIndividuals(Collection<Individual> individuals) throws IOException {
+    public byte[] serializeIndividuals(Collection<EntityRef> individuals) throws IOException {
         return new byte[0];
     }
 }

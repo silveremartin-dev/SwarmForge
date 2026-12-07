@@ -7,7 +7,7 @@
 package org.swarmforge.core.simulation.disasters;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 import org.swarmforge.core.simulation.Simulation;
@@ -111,7 +111,7 @@ public class EarthquakeDisaster implements DisasterEvent {
         // Damage ants caught in collapsed areas or shaken
         if (simulation != null) {
             for (Colony colony : simulation.getColonies()) {
-                for (Individual ant : colony.getLivingIndividuals()) {
+                for (EntityRef ant : colony.getLivingIndividuals()) {
                     if (terrarium != null) {
                         int ax = (int) ant.getX();
                         int ay = (int) ant.getY();

@@ -215,31 +215,29 @@ public class ScenarioPopulator {
         Random rng = new Random(42);
 
         for (int i = 0; i < nurseCount; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.NURSE, cx + (float)(rng.nextGaussian()*3), cy + (float)(rng.nextGaussian()*3), cz);
+            EntityRef ind = colony.spawnEntity(null, 0, Caste.NURSE, Job.NURSE,
+                    cx + (float) (rng.nextGaussian() * 3), cy + (float) (rng.nextGaussian() * 3), cz);
             ind.setSpecies(species);
-            ind.setJob(Individual.Job.NURSE);
             ind.setBrain(new org.swarmforge.core.behavior.FSMArchitecture());
-            colony.addIndividual(ind);
         }
 
         for (int i = 0; i < soldierCount; i++) {
-            Individual ind = colony.createSoldier();
+            EntityRef ind = colony.createSoldier();
             ind.setPosition(cx + (float)(rng.nextGaussian()*5), cy + (float)(rng.nextGaussian()*5), cz);
-            ind.setJob(Individual.Job.GUARD);
+            ind.setJob(Job.GUARD);
         }
 
         for (int i = 0; i < foragerCount; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.FORAGER, cx + (float)(rng.nextGaussian()*8), cy + (float)(rng.nextGaussian()*8), cz);
+            EntityRef ind = colony.spawnEntity(null, 0, Caste.FORAGER, Job.FORAGER,
+                    cx + (float) (rng.nextGaussian() * 8), cy + (float) (rng.nextGaussian() * 8), cz);
             ind.setSpecies(species);
-            ind.setJob(Individual.Job.FORAGER);
             ind.setBrain(new org.swarmforge.core.behavior.BDIArchitecture());
-            colony.addIndividual(ind);
         }
 
         for (int i = 0; i < workerCount; i++) {
-            Individual ind = colony.createWorker();
+            EntityRef ind = colony.createWorker();
             ind.setPosition(cx + (float)(rng.nextGaussian()*5), cy + (float)(rng.nextGaussian()*5), cz);
-            ind.setJob(Individual.Job.BUILDER);
+            ind.setJob(Job.BUILDER);
         }
     }
 

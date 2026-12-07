@@ -4,7 +4,7 @@ import java.util.UUID;
 
 /**
  * Interface representing the view of an agent for the AI.
- * Allows decoupling ReasoningArchitecture from the heavy Individual class,
+ * Allows decoupling ReasoningArchitecture from the heavy EntityRef class,
  * enabling ECS integration via Adapter pattern.
  */
 public interface AgentView {

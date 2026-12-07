@@ -6,10 +6,14 @@
  */
 package org.swarmforge.core.behavior.rl;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.CarriedItem;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.swarmforge.core.behavior.ReasoningArchitecture;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.species.Species;
 
 import java.io.File;
@@ -73,7 +77,7 @@ class SpeciesBrainTrainingTest {
             HeadlessTrainingScenario.HeadlessSimulationContext ctx = (HeadlessTrainingScenario.HeadlessSimulationContext) scenario.getContext();
 
             // A. Test Reine (QUEEN) : Dans le nid avec de l'énergie -> Ponte d'œufs (LAY_EGG) ou Soin
-            Individual queen = new Individual(UUID.randomUUID(), Individual.Caste.QUEEN, 0, 0, 0);
+            EntityRef queen = TestEntityFactory.create(UUID.randomUUID(), Caste.QUEEN, 0, 0, 0);
             queen.setHomePosition(0, 0, 0);
             queen.setEnergy(90.0f);
             ReasoningArchitecture.Action queenAction = onnxBrain.decide(queen, ctx);
@@ -83,7 +87,7 @@ class SpeciesBrainTrainingTest {
             // B. Test Soldat (SOLDIER) : Alarme / Ennemi détecté -> Attaque (ATTACK) ou Patrouille défensive
             ctx.alarmIntensity = 0.8f;
             ctx.enemyNearby = true;
-            Individual soldier = new Individual(UUID.randomUUID(), Individual.Caste.SOLDIER, 10, 10, 0);
+            EntityRef soldier = TestEntityFactory.create(UUID.randomUUID(), Caste.SOLDIER, 10, 10, 0);
             ReasoningArchitecture.Action soldierAction = onnxBrain.decide(soldier, ctx);
             assertNotNull(soldierAction);
             System.out.printf("⚔️ [Soldat] Décision en situation d'alarme/ennemi : %s (attendu: ATTACK ou DEFEND_PATROL)%n", soldierAction.type());
@@ -91,7 +95,7 @@ class SpeciesBrainTrainingTest {
             ctx.enemyNearby = false;
 
             // C. Test Nourrice (NURSE) : Dans le nid avec couvain -> Soin du couvain (TEND_BROOD / NURSE)
-            Individual nurse = new Individual(UUID.randomUUID(), Individual.Caste.NURSE, 0, 0, 0);
+            EntityRef nurse = TestEntityFactory.create(UUID.randomUUID(), Caste.NURSE, 0, 0, 0);
             nurse.setHomePosition(0, 0, 0);
             nurse.setEnergy(85.0f);
             ReasoningArchitecture.Action nurseAction = onnxBrain.decide(nurse, ctx);
@@ -100,17 +104,17 @@ class SpeciesBrainTrainingTest {
 
             // D. Test Ouvrière / Récolteuse (WORKER) :
             // D1. Portant de la nourriture au nid -> Dépôt (DEPOSIT_FOOD)
-            Individual workerAtNest = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 0, 0, 0);
+            EntityRef workerAtNest = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 0, 0, 0);
             workerAtNest.setHomePosition(0, 0, 0);
-            workerAtNest.setCarriedItem(Individual.CarriedItem.FOOD);
+            workerAtNest.setCarriedItem(CarriedItem.FOOD);
             ReasoningArchitecture.Action workerDeposit = onnxBrain.decide(workerAtNest, ctx);
             assertNotNull(workerDeposit);
             System.out.printf("🌾 [Ouvrière] Décision au nid avec nourriture : %s (attendu: DEPOSIT_FOOD)%n", workerDeposit.type());
 
             // D2. En quête de nourriture -> Foraging
             ctx.foodNearby = true;
-            Individual workerForager = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 12, 12, 0);
-            workerForager.setCarriedItem(Individual.CarriedItem.NONE);
+            EntityRef workerForager = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 12, 12, 0);
+            workerForager.setCarriedItem(CarriedItem.NONE);
             ReasoningArchitecture.Action workerForage = onnxBrain.decide(workerForager, ctx);
             assertNotNull(workerForage);
             System.out.printf("🌱 [Ouvrière] Décision devant une source de nourriture : %s (attendu: FORAGE)%n", workerForage.type());
@@ -119,7 +123,7 @@ class SpeciesBrainTrainingTest {
             // E. Test Espèces différentes (Abeille / Apidae & Termite / Isoptera)
             org.swarmforge.core.species.DefaultSpecies beeSpecies = new org.swarmforge.core.species.DefaultSpecies();
             beeSpecies.setInsectType("BEE");
-            Individual beeWorker = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 15, 15, 0);
+            EntityRef beeWorker = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 15, 15, 0);
             beeWorker.setSpecies(beeSpecies);
             ReasoningArchitecture.Action beeAction = onnxBrain.decide(beeWorker, ctx);
             assertNotNull(beeAction);
@@ -128,7 +132,7 @@ class SpeciesBrainTrainingTest {
 
         // 6. Étape 5 : Test du constructeur Classpath par défaut
         try (OnnxBrainArchitecture defaultBrain = new OnnxBrainArchitecture()) {
-            Individual ant = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 0, 0, 0);
+            EntityRef ant = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 0, 0, 0);
             ReasoningArchitecture.Action defAction = defaultBrain.decide(ant, scenario.getContext());
             assertNotNull(defAction);
             System.out.println("🌟 Constructeur par défaut (Classpath ONNX) fonctionnel : " + defAction.type());

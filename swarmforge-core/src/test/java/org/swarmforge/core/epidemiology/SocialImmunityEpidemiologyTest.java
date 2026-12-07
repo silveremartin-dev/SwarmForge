@@ -6,11 +6,14 @@
  */
 package org.swarmforge.core.epidemiology;
 
+import org.swarmforge.core.domain.TestEntityFactory;
+import org.swarmforge.core.domain.CarriedItem;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
-import org.swarmforge.core.domain.Individual.Caste;
+import org.swarmforge.core.domain.EntityRef;
+import org.swarmforge.core.domain.Caste;
 import org.swarmforge.core.domain.ResourceType;
 import org.swarmforge.core.species.Species;
 import org.swarmforge.core.structure.physics.NestType;
@@ -32,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class SocialImmunityEpidemiologyTest {
 
     @Test
-    @DisplayName("Test Individual Infection & Spore Germination")
+    @DisplayName("Test EntityRef Infection & Spore Germination")
     void testIndividualInfection() {
         UUID id = UUID.randomUUID();
         IndividualInfection infection = new IndividualInfection(id);
@@ -95,8 +98,8 @@ public class SocialImmunityEpidemiologyTest {
     @Test
     @DisplayName("Test Necrophorism & Quarantining Cadavers to External Midden")
     void testNecrophorism() {
-        Individual worker = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 10f, 10f, 0f);
-        Individual deadAnt = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 10f, 10f, 0f);
+        EntityRef worker = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 10f, 10f, 0f);
+        EntityRef deadAnt = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 10f, 10f, 0f);
         deadAnt.setHealth(0); // Dead ant
 
         IndividualInfection deadInfection = new IndividualInfection(deadAnt.getId());
@@ -107,7 +110,7 @@ public class SocialImmunityEpidemiologyTest {
         boolean success = manager.performNecrophorism(worker, deadAnt, deadInfection);
         assertTrue(success);
 
-        assertEquals(Individual.CarriedItem.DEAD_ANT, worker.getCarriedItem());
+        assertEquals(CarriedItem.DEAD_ANT, worker.getCarriedItem());
         assertEquals(200f, deadAnt.getX());
         assertEquals(200f, deadAnt.getY());
         assertEquals(1, manager.getExternalMidden().cadavers().size());
@@ -120,8 +123,8 @@ public class SocialImmunityEpidemiologyTest {
         SocialImmunityManager manager = new SocialImmunityManager(100f, 100f, 0f);
         NestVoxelGrid grid = new NestVoxelGrid(5, 5, 5, NestType.SUBTERRANEAN_MOUND);
 
-        Individual ant1 = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 2f, 2f, 2f);
-        Individual ant2 = new Individual(UUID.randomUUID(), Individual.Caste.WORKER, 2f, 2f, 2f);
+        EntityRef ant1 = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 2f, 2f, 2f);
+        EntityRef ant2 = TestEntityFactory.create(UUID.randomUUID(), Caste.WORKER, 2f, 2f, 2f);
 
         Map<UUID, IndividualInfection> registry = new HashMap<>();
 

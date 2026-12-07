@@ -1,8 +1,9 @@
 package org.swarmforge.core.engine;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
 
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.VectorSpecies;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.Vector3f;
 import org.swarmforge.core.spatial.Morton3D;
 
@@ -50,7 +51,7 @@ public final class CompactDodEntityBuffer {
     public long[] mortonCodes;
     public int[] slotToEntityId;
     private int[] entityIdToSlot;
-    private Individual[] slotOwners;
+    private int nextEntityId = 0;
 
     private int count = 0;
     private int capacity = 0;
@@ -91,8 +92,14 @@ public final class CompactDodEntityBuffer {
         colonyLsb = (colonyLsb == null) ? new long[newCap] : Arrays.copyOf(colonyLsb, newCap);
         mortonCodes = (mortonCodes == null) ? new long[newCap] : Arrays.copyOf(mortonCodes, newCap);
         slotToEntityId = (slotToEntityId == null) ? new int[newCap] : Arrays.copyOf(slotToEntityId, newCap);
-        entityIdToSlot = (entityIdToSlot == null) ? new int[newCap] : Arrays.copyOf(entityIdToSlot, newCap);
-        slotOwners = (slotOwners == null) ? new Individual[newCap] : Arrays.copyOf(slotOwners, newCap);
+        if (entityIdToSlot == null) {
+            entityIdToSlot = new int[newCap];
+            Arrays.fill(entityIdToSlot, -1);
+        } else if (entityIdToSlot.length < newCap) {
+            int oldLen = entityIdToSlot.length;
+            entityIdToSlot = Arrays.copyOf(entityIdToSlot, newCap);
+            Arrays.fill(entityIdToSlot, oldLen, newCap, -1);
+        }
 
         this.capacity = newCap;
     }
@@ -101,7 +108,7 @@ public final class CompactDodEntityBuffer {
      * Spawns an ant entity into the compact DOD buffer.
      * @return Index (entity ID) in the DOD buffer.
      */
-    public synchronized int spawn(UUID colonyId, Individual.Caste casteType, Individual.Job jobType, float x, float y, float z) {
+    public synchronized int spawn(UUID colonyId, Caste casteType, Job jobType, float x, float y, float z) {
         ensureCapacity(count + 1);
         return spawnUnchecked(colonyId, casteType, jobType, x, y, z);
     }
@@ -109,7 +116,7 @@ public final class CompactDodEntityBuffer {
     /**
      * Lock-free entity spawn for batch synchronization when capacity is already ensured.
      */
-    public int spawnUnchecked(UUID colonyId, Individual.Caste casteType, Individual.Job jobType,
+    public int spawnUnchecked(UUID colonyId, Caste casteType, Job jobType,
                               float x, float y, float z) {
         int idx = count;
 
@@ -143,16 +150,23 @@ public final class CompactDodEntityBuffer {
         }
 
         mortonCodes[idx] = Morton3D.encode((int) Math.max(0, x), (int) Math.max(0, y), (int) Math.max(0, z));
-        slotToEntityId[idx] = idx;
-        entityIdToSlot[idx] = idx;
+        int eid = nextEntityId++;
+        if (eid >= entityIdToSlot.length) {
+            int oldLen = entityIdToSlot.length;
+            int newLen = Math.max(eid + 1, (int) (oldLen * GROWTH_FACTOR) + 16);
+            entityIdToSlot = Arrays.copyOf(entityIdToSlot, newLen);
+            Arrays.fill(entityIdToSlot, oldLen, newLen, -1);
+        }
+        slotToEntityId[idx] = eid;
+        entityIdToSlot[eid] = idx;
         count++;
         aliveCount.incrementAndGet();
-        return idx;
+        return eid;
     }
 
     /** Resolves an external stable entity ID to its current compacted SoA array slot in O(1) time. */
     public int resolveSlot(int entityId) {
-        return (entityId < 0 || entityId >= count) ? -1 : entityIdToSlot[entityId];
+        return (entityId < 0 || entityId >= nextEntityId) ? -1 : entityIdToSlot[entityId];
     }
 
     /** Marks an entity as dead/despawned in the DOD buffer in O(1) time. */
@@ -168,18 +182,17 @@ public final class CompactDodEntityBuffer {
         return true;
     }
 
-    /** Binds an {@link Individual} owner reference to a SoA slot for O(1) swap-with-last compaction. */
-    public void setSlotOwner(int slot, Individual owner) {
-        if (slot >= 0 && slot < capacity) slotOwners[slot] = owner;
+    /** Removes a SoA slot in O(1) time via swap-with-last compaction across paired SoA buffers. */
+    public synchronized int removeSlotSwapWithLast(int slot, DodCognitiveStateBuffer cog) {
+        return removeSlotSwapWithLast(slot, cog, null);
     }
 
-    /**
-     * Removes a SoA slot in O(1) time via swap-with-last compaction, keeping {@link DodCognitiveStateBuffer}
-     * and the moved {@link Individual}'s {@code dodSlot} index 100% synchronized with zero heap allocations.
-     */
-    public synchronized int removeSlotSwapWithLast(int slot, DodCognitiveStateBuffer cog) {
+    /** Removes a SoA slot in O(1) time via swap-with-last compaction across all 3 paired SoA buffers. */
+    public synchronized int removeSlotSwapWithLast(int slot, DodCognitiveStateBuffer cog, DodEntityMetadataBuffer meta) {
         if (slot < 0 || slot >= count) return -1;
         if (alive[slot] != 0) aliveCount.decrementAndGet();
+        int removedEid = slotToEntityId[slot];
+        if (removedEid >= 0 && removedEid < entityIdToSlot.length) entityIdToSlot[removedEid] = -1;
         int last = count - 1;
         if (slot != last) {
             posX[slot] = posX[last]; posY[slot] = posY[last]; posZ[slot] = posZ[last];
@@ -191,11 +204,9 @@ public final class CompactDodEntityBuffer {
             slotToEntityId[slot] = movedEid;
             if (movedEid >= 0 && movedEid < entityIdToSlot.length) entityIdToSlot[movedEid] = slot;
             if (cog != null) cog.copySlot(last, slot);
-            Individual moved = slotOwners[last];
-            slotOwners[slot] = moved;
-            if (moved != null) moved.setDodSlotIndex(slot);
+            if (meta != null) meta.copySlot(last, slot);
         }
-        slotOwners[last] = null;
+        if (meta != null) meta.clearRefs(last);
         alive[last] = 0;
         count = last;
         return last;
@@ -319,13 +330,11 @@ public final class CompactDodEntityBuffer {
     private byte[] scCaste, scJob, scAlive;
     private long[] scMsb, scLsb, scMorton;
     private int[] scSlotToEntityId;
-    private Individual[] scSlotOwners;
 
-    public synchronized void sortSpatialCache() {
-        sortSpatialCache(null);
-    }
+    public synchronized void sortSpatialCache() { sortSpatialCache(null, null); }
+    public synchronized void sortSpatialCache(DodCognitiveStateBuffer cogBuffer) { sortSpatialCache(cogBuffer, null); }
 
-    public synchronized void sortSpatialCache(DodCognitiveStateBuffer cogBuffer) {
+    public synchronized void sortSpatialCache(DodCognitiveStateBuffer cogBuffer, DodEntityMetadataBuffer metaBuffer) {
         if (count <= 1) return;
         for (int i = 0; i < count; i++) {
             mortonCodes[i] = Morton3D.encode((int) Math.max(0, posX[i]), (int) Math.max(0, posY[i]), (int) Math.max(0, posZ[i]));
@@ -339,7 +348,6 @@ public final class CompactDodEntityBuffer {
             scCaste = new byte[capacity]; scJob = new byte[capacity]; scAlive = new byte[capacity];
             scMsb = new long[capacity]; scLsb = new long[capacity]; scMorton = new long[capacity];
             scSlotToEntityId = new int[capacity];
-            scSlotOwners = new Individual[capacity];
         }
 
         for (int dst = 0; dst < count; dst++) {
@@ -352,9 +360,6 @@ public final class CompactDodEntityBuffer {
             int eid = slotToEntityId[src];
             scSlotToEntityId[dst] = eid;
             entityIdToSlot[eid] = dst;
-            Individual owner = slotOwners[src];
-            scSlotOwners[dst] = owner;
-            if (owner != null) owner.setDodSlotIndex(dst);
         }
 
         float[] tf; byte[] tb; long[] tl; int[] ti;
@@ -364,11 +369,9 @@ public final class CompactDodEntityBuffer {
         tb = caste; caste = scCaste; scCaste = tb; tb = job; job = scJob; scJob = tb; tb = alive; alive = scAlive; scAlive = tb;
         tl = colonyMsb; colonyMsb = scMsb; scMsb = tl; tl = colonyLsb; colonyLsb = scLsb; scLsb = tl; tl = mortonCodes; mortonCodes = scMorton; scMorton = tl;
         ti = slotToEntityId; slotToEntityId = scSlotToEntityId; scSlotToEntityId = ti;
-        Individual[] to = slotOwners; slotOwners = scSlotOwners; scSlotOwners = to;
 
-        if (cogBuffer != null) {
-            cogBuffer.permuteByIndices(indices, count);
-        }
+        if (cogBuffer != null) cogBuffer.permuteByIndices(indices, count);
+        if (metaBuffer != null) metaBuffer.permuteByIndices(indices, count);
     }
 
     /**
@@ -451,8 +454,9 @@ public final class CompactDodEntityBuffer {
     }
 
     public void clear() {
-        if (slotOwners != null && count > 0) Arrays.fill(slotOwners, 0, count, null);
         this.count = 0;
+        this.nextEntityId = 0;
+        if (entityIdToSlot != null) Arrays.fill(entityIdToSlot, -1);
         this.aliveCount.set(0);
     }
 

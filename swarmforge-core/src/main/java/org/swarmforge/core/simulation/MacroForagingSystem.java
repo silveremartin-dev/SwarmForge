@@ -5,11 +5,13 @@
  * MIT License
  */
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.CarriedItem;
 
 import org.swarmforge.core.engine.SimulationSubsystem;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.ResourceType;
 
 import java.io.Serializable;
@@ -183,14 +185,14 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
     /**
      * Dispatches a flying forager onto a macro-scale foraging excursion.
      */
-    public boolean dispatchForager(Individual bee, Colony colony, LandscapePatch patch) {
+    public boolean dispatchForager(EntityRef bee, Colony colony, LandscapePatch patch) {
         return dispatchForager(bee, colony, patch, null);
     }
 
     /**
      * Dispatches a flying forager with weather and wind drift integration.
      */
-    public boolean dispatchForager(Individual bee, Colony colony, LandscapePatch patch, org.swarmforge.core.world.WeatherSystem weather) {
+    public boolean dispatchForager(EntityRef bee, Colony colony, LandscapePatch patch, org.swarmforge.core.world.WeatherSystem weather) {
         if (bee == null || colony == null || !bee.isAlive()) return false;
 
         // Weather cutoff limits: wind > 25 km/h (6.94 m/s), rain > 2 mm/h, or T < 10°C
@@ -253,7 +255,7 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
      * Updates macro foraging progress during simulation tick.
      * @param deltaSeconds Elapsed time in seconds for the simulation step.
      */
-    public void update(float deltaSeconds, Map<UUID, Individual> individuals, Map<UUID, Colony> colonies) {
+    public void update(float deltaSeconds, Map<UUID, EntityRef> individuals, Map<UUID, Colony> colonies) {
         if (activeTrips.isEmpty()) return;
 
         Iterator<Map.Entry<UUID, MacroTrip>> it = activeTrips.entrySet().iterator();
@@ -262,7 +264,7 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
             UUID beeId = entry.getKey();
             MacroTrip trip = entry.getValue();
 
-            Individual bee = individuals != null ? individuals.get(beeId) : null;
+            EntityRef bee = individuals != null ? individuals.get(beeId) : null;
             if (bee == null || !bee.isAlive()) {
                 it.remove();
                 continue;
@@ -279,14 +281,14 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
                 float nestZ = colony != null ? colony.getNestZ() : bee.getHomeZ();
 
                 bee.setPosition(nestX, nestY, nestZ);
-                bee.setCarriedItem(Individual.CarriedItem.FOOD);
+                bee.setCarriedItem(CarriedItem.FOOD);
                 bee.setCarriedResourceType(trip.harvestedNectarMg() > 0 ? ResourceType.NECTAR : ResourceType.SUGAR);
 
                 // Deposit harvest to colony raw stores
                 colonyStoredNectarMg.merge(trip.colonyId(), trip.harvestedNectarMg(), Float::sum);
 
                 // Process dance communication
-                bee.setJob(Individual.Job.FORAGER);
+                bee.setJob(Job.FORAGER);
             } else {
                 // Update trip progress
                 activeTrips.put(beeId, new MacroTrip(

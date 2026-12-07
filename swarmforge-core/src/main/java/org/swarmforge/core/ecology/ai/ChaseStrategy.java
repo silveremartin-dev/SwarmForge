@@ -6,7 +6,7 @@
  */
 package org.swarmforge.core.ecology.ai;
 
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Predator;
 import org.swarmforge.core.domain.Predator.HuntingState;
 import org.swarmforge.core.simulation.Simulation;
@@ -22,7 +22,7 @@ public class ChaseStrategy implements HuntingStrategy {
 
     @Override
     public void update(Predator predator, Simulation simulation) {
-        Individual target = predator.getCurrentTarget();
+        EntityRef target = predator.getCurrentTarget();
 
         // Find new target if current is invalid
         if (target == null || !target.isAlive()) {
@@ -56,15 +56,15 @@ public class ChaseStrategy implements HuntingStrategy {
         }
     }
 
-    private Individual findNearestAnt(Predator predator, Simulation simulation) {
+    private EntityRef findNearestAnt(Predator predator, Simulation simulation) {
         float searchRadius = predator.getType().getVisionRange();
-        List<Individual> nearby = simulation.getSpatialIndex().queryRadius(
+        List<EntityRef> nearby = simulation.getSpatialIndex().queryRadius(
                 predator.getX(), predator.getY(), predator.getZ(), searchRadius);
 
-        Individual nearest = null;
+        EntityRef nearest = null;
         float nearestDist = Float.MAX_VALUE;
 
-        for (Individual ant : nearby) {
+        for (EntityRef ant : nearby) {
             if (predator.canSee(ant)) {
                 float dist = predator.distanceTo(ant);
                 if (dist < nearestDist) {

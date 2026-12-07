@@ -12,7 +12,7 @@ import java.util.logging.Logger;
  * Cache keys:
  * - sim:{worldId}:state - Current simulation state
  * - sim:{worldId}:tick - Current tick number
- * - sim:{worldId}:individuals - Individual positions (hash)
+ * - sim:{worldId}:individuals - EntityRef positions (hash)
  * - sim:{worldId}:pheromones:{z} - Pheromone layer (hash by morton key)
  *
  * @author Silvère Martin-Michiellot

@@ -3,7 +3,7 @@ package org.swarmforge.core.simulation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 
 import java.util.List;
@@ -39,15 +39,15 @@ public class SimulationDeterminismTest {
         Colony c1 = sim1.getColonies().get(0);
         Colony c2 = sim2.getColonies().get(0);
 
-        List<Individual> ants1 = c1.getLivingIndividuals();
-        List<Individual> ants2 = c2.getLivingIndividuals();
+        List<EntityRef> ants1 = c1.getLivingIndividuals();
+        List<EntityRef> ants2 = c2.getLivingIndividuals();
 
-        assertEquals(ants1.size(), ants2.size(), "Individual populations must match exactly");
+        assertEquals(ants1.size(), ants2.size(), "EntityRef populations must match exactly");
         assertTrue(ants1.size() > 0, "Simulation should have active ants");
 
         for (int i = 0; i < ants1.size(); i++) {
-            Individual a1 = ants1.get(i);
-            Individual a2 = ants2.get(i);
+            EntityRef a1 = ants1.get(i);
+            EntityRef a2 = ants2.get(i);
 
             assertEquals(a1.getX(), a2.getX(), 0.0001f, "Ant " + i + " X position must match bitwise");
             assertEquals(a1.getY(), a2.getY(), 0.0001f, "Ant " + i + " Y position must match bitwise");
@@ -59,7 +59,7 @@ public class SimulationDeterminismTest {
     }
 
     private Simulation createSeededSimulation(long seed) {
-        Individual.resetIndividualNumberGenerator();
+        EntityRef.resetEntityNumberGenerator();
         Terrarium terrarium = new Terrarium(64, 64, 32);
         Simulation sim = new Simulation(terrarium, seed);
         sim.addColony("FormicaRufa", 1, 30, 5, 20, 32.0f, 32.0f);

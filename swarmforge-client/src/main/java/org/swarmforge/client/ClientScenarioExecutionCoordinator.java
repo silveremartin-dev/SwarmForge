@@ -19,7 +19,7 @@ import org.swarmforge.client.util.I18nManager;
 import org.swarmforge.client.util.NotificationOverlay;
 import org.swarmforge.client.util.ThemeManager;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.event.EventBus;
 import org.swarmforge.core.event.SimulationEvent;
@@ -197,7 +197,7 @@ public final class ClientScenarioExecutionCoordinator {
             if (client.simWorldViewer != null) {
                 client.simWorldViewer.resetIndividualTracking();
             }
-            Individual.resetIndividualNumberGenerator();
+            EntityRef.resetEntityNumberGenerator();
 
             if (client.simControlPanel != null && client.simControlPanel.isServerExecutionMode()) {
                 String host = client.simControlPanel.getServerHost();

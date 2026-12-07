@@ -42,8 +42,7 @@ class ColonyTest {
 
     @Test
     void testAddIndividual() {
-        Individual worker = new Individual(colony.getId(), Individual.Caste.WORKER, 50f, 50f, 5f);
-        colony.addIndividual(worker);
+        EntityRef worker = colony.spawnEntity(null, 0, Caste.WORKER, null, 50f, 50f, 5f);
 
         assertEquals(1, colony.getLivingIndividuals().size());
         assertTrue(colony.getLivingIndividuals().contains(worker));
@@ -51,8 +50,7 @@ class ColonyTest {
 
     @Test
     void testRemoveDeadIndividuals() {
-        Individual worker = new Individual(colony.getId(), Individual.Caste.WORKER, 50f, 50f, 5f);
-        colony.addIndividual(worker);
+        EntityRef worker = colony.spawnEntity(null, 0, Caste.WORKER, null, 50f, 50f, 5f);
         worker.takeDamage(100); // Kill the worker
         colony.removeDeadIndividuals();
 
@@ -82,11 +80,9 @@ class ColonyTest {
 
     @Test
     void testGetLivingIndividuals() {
-        Individual alive = new Individual(colony.getId(), Individual.Caste.WORKER, 50f, 50f, 5f);
-        Individual dead = new Individual(colony.getId(), Individual.Caste.WORKER, 50f, 50f, 5f);
+        EntityRef alive = colony.spawnEntity(null, 0, Caste.WORKER, null, 50f, 50f, 5f);
+        EntityRef dead = colony.spawnEntity(null, 0, Caste.WORKER, null, 50f, 50f, 5f);
 
-        colony.addIndividual(alive);
-        colony.addIndividual(dead);
         dead.takeDamage(100); // Kill this worker
 
         var living = colony.getLivingIndividuals();
@@ -97,16 +93,13 @@ class ColonyTest {
 
     @Test
     void testCountByCaste() {
-        Individual worker1 = new Individual(colony.getId(), Individual.Caste.WORKER, 50f, 50f, 5f);
-        Individual worker2 = new Individual(colony.getId(), Individual.Caste.WORKER, 50f, 50f, 5f);
-        Individual soldier = new Individual(colony.getId(), Individual.Caste.SOLDIER, 50f, 50f, 5f);
+        EntityRef worker1 = colony.spawnEntity(null, 0, Caste.WORKER, null, 50f, 50f, 5f);
+        EntityRef worker2 = colony.spawnEntity(null, 0, Caste.WORKER, null, 50f, 50f, 5f);
+        EntityRef soldier = colony.spawnEntity(null, 0, Caste.SOLDIER, null, 50f, 50f, 5f);
 
-        colony.addIndividual(worker1);
-        colony.addIndividual(worker2);
-        colony.addIndividual(soldier);
 
-        assertEquals(2, colony.countByCaste(Individual.Caste.WORKER));
-        assertEquals(1, colony.countByCaste(Individual.Caste.SOLDIER));
+        assertEquals(2, colony.countByCaste(Caste.WORKER));
+        assertEquals(1, colony.countByCaste(Caste.SOLDIER));
     }
 
     static class TestListener implements ColonyListener {
@@ -114,12 +107,12 @@ class ColonyTest {
         boolean deathCalled = false;
 
         @Override
-        public void onBirth(Colony c, Individual ind) {
+        public void onBirth(Colony c, EntityRef ind) {
             birthCalled = true;
         }
 
         @Override
-        public void onDeath(Colony c, Individual ind) {
+        public void onDeath(Colony c, EntityRef ind) {
             deathCalled = true;
         }
     }
@@ -129,8 +122,7 @@ class ColonyTest {
         TestListener listener = new TestListener();
         colony.addListener(listener);
 
-        Individual worker = new Individual(colony.getId(), Individual.Caste.WORKER, 50f, 50f, 5f);
-        colony.addIndividual(worker);
+        EntityRef worker = colony.spawnEntity(null, 0, Caste.WORKER, null, 50f, 50f, 5f);
 
         assertTrue(listener.birthCalled);
     }
@@ -139,8 +131,7 @@ class ColonyTest {
     void testHasQueen() {
         assertFalse(colony.hasQueen());
 
-        Individual queen = new Individual(colony.getId(), Individual.Caste.QUEEN, 50f, 50f, 5f);
-        colony.addIndividual(queen);
+        EntityRef queen = colony.spawnEntity(null, 0, Caste.QUEEN, null, 50f, 50f, 5f);
 
         assertTrue(colony.hasQueen());
     }

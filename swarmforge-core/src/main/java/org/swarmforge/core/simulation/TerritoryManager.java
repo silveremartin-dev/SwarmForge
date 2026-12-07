@@ -5,9 +5,10 @@
  * MIT License
  */
 package org.swarmforge.core.simulation;
+import org.swarmforge.core.domain.Caste;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.event.SimulationEvent;
 
 import java.util.*;
@@ -88,9 +89,9 @@ public class TerritoryManager {
 
         // Count ants per colony per cell
         for (Colony colony : simulation.getColonies()) {
-            for (Individual ant : colony.getLivingIndividuals()) {
-                if (ant.getCaste() == Individual.Caste.WORKER ||
-                        ant.getCaste() == Individual.Caste.SOLDIER) {
+            for (EntityRef ant : colony.getLivingIndividuals()) {
+                if (ant.getCaste() == Caste.WORKER ||
+                        ant.getCaste() == Caste.SOLDIER) {
 
                     int cellX = (int) (ant.getX() / cellSize);
                     int cellY = (int) (ant.getY() / cellSize);
@@ -158,7 +159,7 @@ public class TerritoryManager {
      * Returns float[]{x, y} if conflict, null otherwise.
      */
     private float[] findConflictPosition(Colony c1, Colony c2) {
-        List<Individual> c1Living = c1.getLivingIndividuals();
+        List<EntityRef> c1Living = c1.getLivingIndividuals();
         if (c1Living.isEmpty()) return null;
 
         UUID c2Id = c2.getId();
@@ -167,11 +168,11 @@ public class TerritoryManager {
 
         if (spatialIndex != null && spatialIndex.size() > 0) {
             for (int i = 0, n = c1Living.size(); i < n; i++) {
-                Individual a1 = c1Living.get(i);
-                if (a1.getCaste() != Individual.Caste.SOLDIER) continue;
-                List<Individual> nearby = spatialIndex.queryRadius(a1.getX(), a1.getY(), a1.getZ(), aggressionRange);
+                EntityRef a1 = c1Living.get(i);
+                if (a1.getCaste() != Caste.SOLDIER) continue;
+                List<EntityRef> nearby = spatialIndex.queryRadius(a1.getX(), a1.getY(), a1.getZ(), aggressionRange);
                 for (int j = 0, m = nearby.size(); j < m; j++) {
-                    Individual a2 = nearby.get(j);
+                    EntityRef a2 = nearby.get(j);
                     if (a2.isAlive() && c2Id.equals(a2.getColonyId())) {
                         return new float[] { a1.getX(), a1.getY() };
                     }
@@ -181,13 +182,13 @@ public class TerritoryManager {
         }
 
         // Fallback when spatial index is not yet populated (e.g., isolated unit tests)
-        List<Individual> c2Living = c2.getLivingIndividuals();
+        List<EntityRef> c2Living = c2.getLivingIndividuals();
         if (c2Living.isEmpty()) return null;
         for (int i = 0, n = c1Living.size(); i < n; i++) {
-            Individual a1 = c1Living.get(i);
-            if (a1.getCaste() != Individual.Caste.SOLDIER) continue;
+            EntityRef a1 = c1Living.get(i);
+            if (a1.getCaste() != Caste.SOLDIER) continue;
             for (int j = 0, m = c2Living.size(); j < m; j++) {
-                Individual a2 = c2Living.get(j);
+                EntityRef a2 = c2Living.get(j);
                 float dx = a1.getX() - a2.getX();
                 float dy = a1.getY() - a2.getY();
                 float dz = a1.getZ() - a2.getZ();
@@ -203,17 +204,17 @@ public class TerritoryManager {
      * Resolve a conflict between two colonies.
      */
     private void resolveConflict(Colony attacker, Colony defender, float conflictX, float conflictY) {
-        List<Individual> attackerLiving = attacker.getLivingIndividuals();
-        List<Individual> attackerSoldiers = new ArrayList<>();
+        List<EntityRef> attackerLiving = attacker.getLivingIndividuals();
+        List<EntityRef> attackerSoldiers = new ArrayList<>();
         for (int i = 0, n = attackerLiving.size(); i < n; i++) {
-            Individual ind = attackerLiving.get(i);
-            if (ind.getCaste() == Individual.Caste.SOLDIER) attackerSoldiers.add(ind);
+            EntityRef ind = attackerLiving.get(i);
+            if (ind.getCaste() == Caste.SOLDIER) attackerSoldiers.add(ind);
         }
-        List<Individual> defenderLiving = defender.getLivingIndividuals();
-        List<Individual> defenderSoldiers = new ArrayList<>();
+        List<EntityRef> defenderLiving = defender.getLivingIndividuals();
+        List<EntityRef> defenderSoldiers = new ArrayList<>();
         for (int i = 0, n = defenderLiving.size(); i < n; i++) {
-            Individual ind = defenderLiving.get(i);
-            if (ind.getCaste() == Individual.Caste.SOLDIER) defenderSoldiers.add(ind);
+            EntityRef ind = defenderLiving.get(i);
+            if (ind.getCaste() == Caste.SOLDIER) defenderSoldiers.add(ind);
         }
 
         if (attackerSoldiers.isEmpty() || defenderSoldiers.isEmpty())
@@ -238,12 +239,12 @@ public class TerritoryManager {
 
         // Apply casualties
         for (int i = 0; i < attackerCasualties && i < attackerSoldiers.size(); i++) {
-            Individual ind = attackerSoldiers.get(i);
+            EntityRef ind = attackerSoldiers.get(i);
             ind.die("Territorial Warfare Casualties");
             ind.setHealth(0);
         }
         for (int i = 0; i < defenderCasualties && i < defenderSoldiers.size(); i++) {
-            Individual ind = defenderSoldiers.get(i);
+            EntityRef ind = defenderSoldiers.get(i);
             ind.die("Territorial Warfare Casualties");
             ind.setHealth(0);
         }
@@ -265,8 +266,8 @@ public class TerritoryManager {
                 // Attack Queen (Regicide)
                 if (random.nextFloat() < 0.1f) { // 10% chance if reached nest
                     for (int i = 0, n = defenderLiving.size(); i < n; i++) {
-                        Individual queen = defenderLiving.get(i);
-                        if (queen.getCaste() == Individual.Caste.QUEEN && queen.isAlive()) {
+                        EntityRef queen = defenderLiving.get(i);
+                        if (queen.getCaste() == Caste.QUEEN && queen.isAlive()) {
                             queen.die("Regicide / Nest Raid Assassination");
                             queen.takeDamage(1000f); // Assassinate
                             simulation.queueEvent(new SimulationEvent(

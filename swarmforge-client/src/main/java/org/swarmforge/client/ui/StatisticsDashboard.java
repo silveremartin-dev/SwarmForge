@@ -58,8 +58,8 @@ public class StatisticsDashboard extends VBox {
     public void setScenarioName(String scenarioName) { if (scenarioName != null && !scenarioName.isBlank()) this.scenarioName = scenarioName; }
     private final I18nManager i18n = I18nManager.getInstance();
     public void setTrackedIndividualId(String individualId) { trackedAntCard.setTrackedIndividualId(individualId); }
-    public void setTrackedIndividual(org.swarmforge.core.domain.Individual individual) { trackedAntCard.setTrackedIndividual(individual); }
-    public void updateIndividualTelemetryFromEntity(org.swarmforge.core.domain.Individual ant) { trackedAntCard.updateIndividualTelemetryFromEntity(ant); }
+    public void setTrackedIndividual(org.swarmforge.core.domain.EntityRef individual) { trackedAntCard.setTrackedIndividual(individual); }
+    public void updateIndividualTelemetryFromEntity(org.swarmforge.core.domain.EntityRef ant) { trackedAntCard.updateIndividualTelemetryFromEntity(ant); }
     private final VBox chartsContainer = new VBox(14);
     private final ComboBox<String> comboGraphView = new ComboBox<>(), comboTimeWindow = new ComboBox<>();
     private record SeriesSpec(String labelKey, String ttKey, LineChart<Number, Number> chart, XYChart.Series<Number, Number> series) {}
@@ -271,7 +271,7 @@ public class StatisticsDashboard extends VBox {
                 i18n.get("stats.view.resources", "Resources & Biomass (Food, Water)"),
                 i18n.get("stats.view.ecosystem", "Ecosystem & Climate (Temp, Rain)"),
                 i18n.get("stats.view.tps", "Engine Performance (TPS)"),
-                i18n.get("stats.view.telemetry", "Individual Telemetry (Specific Ant)")
+                i18n.get("stats.view.telemetry", "EntityRef Telemetry (Specific Ant)")
         );
         if (selected >= 0 && selected < comboGraphView.getItems().size()) {
             comboGraphView.getSelectionModel().select(selected);
@@ -412,7 +412,7 @@ public class StatisticsDashboard extends VBox {
                 // 6. Performance Chart
                 tpsSeries.getData().add(new XYChart.Data<>(timeSeconds, stats.tickRate));
 
-                // 7. Individual Ant Telemetry Chart & KPI Update
+                // 7. EntityRef Ant Telemetry Chart & KPI Update
                 double simulatedHealth = Math.max(50.0, 100.0 - (stats.simTicks % 100) * 0.1);
                 double simulatedEnergy = Math.max(20.0, 95.0 - (stats.simTicks % 150) * 0.2);
                 double simulatedDistance = (stats.simTicks * 0.08);

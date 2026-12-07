@@ -122,7 +122,7 @@ public class TaxonomicArchetypeAndBiometeorologyTest {
             @Override public float getFoodPheromoneGradientX(float x, float y, float z) { return 0; }
             @Override public float getFoodPheromoneGradientY(float x, float y, float z) { return 0; }
             @Override public boolean hasEnemyNearby(org.swarmforge.core.behavior.AgentView agent) { return false; }
-            @Override public org.swarmforge.core.domain.Individual getNearestEnemy(org.swarmforge.core.behavior.AgentView agent) { return null; }
+            @Override public org.swarmforge.core.domain.EntityRef getNearestEnemy(org.swarmforge.core.behavior.AgentView agent) { return null; }
             @Override public long getCurrentTick() { return 100; }
             @Override public float getTemperature() { return 6.0f; } // 6°C
             @Override public boolean isRaining() { return false; }

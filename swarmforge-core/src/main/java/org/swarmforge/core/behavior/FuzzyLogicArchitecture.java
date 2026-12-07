@@ -133,7 +133,7 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
             case ATTACK -> Action.attack(context != null ? context.getNearestEnemy(agent) : null);
             case FLEE -> Action.returnHome();
             case EXPLORE -> {
-                java.util.Random rng = (agent instanceof org.swarmforge.core.domain.Individual ind && ind.getRandom() != null)
+                java.util.Random rng = (agent instanceof org.swarmforge.core.domain.EntityRef ind && ind.getRandom() != null)
                         ? ind.getRandom()
                         : new java.util.Random(1337L);
                 float angle = rng.nextFloat() * (float) (Math.PI * 2);

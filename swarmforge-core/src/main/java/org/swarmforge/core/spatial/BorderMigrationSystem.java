@@ -9,7 +9,7 @@ package org.swarmforge.core.spatial;
 import org.swarmforge.core.engine.SimulationSubsystem;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.simulation.Simulation;
 
@@ -35,7 +35,7 @@ public class BorderMigrationSystem implements SimulationSubsystem {
     }
 
     public record MigrationPayload(
-            Individual individual,
+            EntityRef individual,
             TerrariumCoord sourceCoord,
             TerrariumCoord targetCoord,
             float newX,
@@ -74,7 +74,7 @@ public class BorderMigrationSystem implements SimulationSubsystem {
         float height = terrarium.getHeight();
 
         for (Colony colony : simulation.getColonies()) {
-            for (Individual ind : colony.getLivingIndividuals()) {
+            for (EntityRef ind : colony.getLivingIndividuals()) {
                 float x = ind.getX();
                 float y = ind.getY();
                 float z = ind.getZ();

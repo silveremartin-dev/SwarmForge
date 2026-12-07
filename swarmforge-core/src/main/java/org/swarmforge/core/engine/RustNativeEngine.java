@@ -1,8 +1,11 @@
 package org.swarmforge.core.engine;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
+import org.swarmforge.core.domain.LifeStage;
+import org.swarmforge.core.domain.CarriedItem;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.swarmforge.core.domain.Individual;
 import org.swarmforge.core.domain.Vector3f;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.species.Species;
@@ -125,7 +128,7 @@ public class RustNativeEngine implements SimulationEngine {
                 hStep = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_step",
                         mOfVoid.invoke(null, (Object) makeLayouts(cMemoryLayout, lAddr, layoutFloat)));
                 hSpawnEntity = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_spawn_entity",
-                        mOf.invoke(null, layoutInt, makeLayouts(cMemoryLayout, lAddr, layoutFloat, layoutFloat, layoutFloat, layoutInt, layoutFloat)));
+                        mOf.invoke(null, layoutInt, makeLayouts(cMemoryLayout, lAddr, layoutFloat, layoutFloat, layoutFloat, layoutInt, layoutFloat, layoutFloat)));
                 hDespawnEntity = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_despawn_entity",
                         mOf.invoke(null, layoutInt, makeLayouts(cMemoryLayout, lAddr, layoutInt)));
                 hGetEntityCount = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_get_entity_count",
@@ -146,7 +149,7 @@ public class RustNativeEngine implements SimulationEngine {
                         mOfVoid.invoke(null, (Object) makeLayouts(cMemoryLayout, lAddr, layoutInt, layoutInt)));
 
                 hStep = adapt(hStep, MethodType.methodType(void.class, Object.class, float.class));
-                hSpawnEntity = adapt(hSpawnEntity, MethodType.methodType(int.class, Object.class, float.class, float.class, float.class, int.class, float.class));
+                hSpawnEntity = adapt(hSpawnEntity, MethodType.methodType(int.class, Object.class, float.class, float.class, float.class, int.class, float.class, float.class));
                 hDespawnEntity = adapt(hDespawnEntity, MethodType.methodType(int.class, Object.class, int.class));
                 hGetEntityCount = adapt(hGetEntityCount, MethodType.methodType(int.class, Object.class));
                 hGetEntityPos = adapt(hGetEntityPos, MethodType.methodType(int.class, Object.class, int.class, Object.class));
@@ -301,30 +304,23 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public int spawnAnt(UUID colonyId, Individual.Caste caste, Individual.Job job,
+    public int spawnAnt(UUID colonyId, Caste caste, Job job,
                         float x, float y, float z, Species species) {
-        if (!initialized) return -1;
-        if (fallbackEngine != null) return fallbackEngine.spawnAnt(colonyId, caste, job, x, y, z, species);
-        if (engineHandle == null || hSpawnEntity == null) return -1;
-        try {
-            int casteOrd = (caste != null) ? caste.ordinal() : 0;
-            return (int) hSpawnEntity.invokeExact((Object) engineHandle, x, y, z, casteOrd, 100.0f);
-        } catch (Throwable t) {
-            log.error("Rust native spawnAnt failed: {}", t.getMessage());
-            return -1;
-        }
+        return spawnAnt(colonyId, caste, job, x, y, z, 100.0f, 100.0f, species);
     }
 
     @Override
-    public int spawnIndividual(Individual individual) {
-        if (!initialized || individual == null) return -1;
-        if (fallbackEngine != null) return fallbackEngine.spawnIndividual(individual);
+    public int spawnAnt(UUID colonyId, Caste caste, Job job,
+                        float x, float y, float z,
+                        float initialEnergy, float initialHealth, Species species) {
+        if (!initialized) return -1;
+        if (fallbackEngine != null) return fallbackEngine.spawnAnt(colonyId, caste, job, x, y, z, initialEnergy, initialHealth, species);
         if (engineHandle == null || hSpawnEntity == null) return -1;
         try {
-            int casteOrd = (individual.getCaste() != null) ? individual.getCaste().ordinal() : 0;
-            return (int) hSpawnEntity.invokeExact((Object) engineHandle, individual.getX(), individual.getY(), individual.getZ(), casteOrd, individual.getEnergy());
+            int casteOrd = (caste != null) ? caste.ordinal() : 0;
+            return (int) hSpawnEntity.invokeExact((Object) engineHandle, x, y, z, casteOrd, initialEnergy, initialHealth);
         } catch (Throwable t) {
-            log.error("Rust native spawnIndividual failed: {}", t.getMessage());
+            log.error("Rust native spawnAnt failed: {}", t.getMessage());
             return -1;
         }
     }
@@ -444,12 +440,12 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public void initEntityCognitive(int entityId, float ageSec, Individual.LifeStage stage, float hunger, float thirst) {
+    public void initEntityCognitive(int entityId, float ageSec, LifeStage stage, float hunger, float thirst) {
         if (!initialized || entityId < 0) return;
         if (fallbackEngine != null) { fallbackEngine.initEntityCognitive(entityId, ageSec, stage, hunger, thirst); return; }
         if (engineHandle != null && hInitCognitive != null) {
             try {
-                int stageOrd = stage != null ? stage.ordinal() : Individual.LifeStage.ADULT.ordinal();
+                int stageOrd = stage != null ? stage.ordinal() : LifeStage.ADULT.ordinal();
                 hInitCognitive.invoke(engineHandle, entityId, ageSec, stageOrd, hunger, thirst);
             } catch (Throwable t) { log.error("Rust native initEntityCognitive failed: {}", t.getMessage()); }
         }
@@ -477,7 +473,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public void setEntityCarriedItem(int entityId, Individual.CarriedItem item) {
+    public void setEntityCarriedItem(int entityId, CarriedItem item) {
         if (!initialized || entityId < 0) return;
         if (fallbackEngine != null) { fallbackEngine.setEntityCarriedItem(entityId, item); return; }
         if (engineHandle != null && hSetCarriedItem != null) {

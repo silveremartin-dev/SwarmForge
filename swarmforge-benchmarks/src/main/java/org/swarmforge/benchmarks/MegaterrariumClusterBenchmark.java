@@ -5,9 +5,11 @@
  * MIT License
  */
 package org.swarmforge.benchmarks;
+import org.swarmforge.core.domain.Caste;
+import org.swarmforge.core.domain.Job;
 
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.simulation.Simulation;
@@ -73,13 +75,10 @@ public class MegaterrariumClusterBenchmark {
         Colony colony = new Colony(species, 50f, 50f, 5f);
         sim.addColony(colony);
 
-        java.util.List<Individual> list = new java.util.ArrayList<>(totalPopulation);
         for (int i = 0; i < totalPopulation; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.WORKER,
+            colony.spawnEntity(null, 0, Caste.WORKER, Job.FORAGER,
                     (float) (Math.random() * 98 + 1), (float) (Math.random() * 98 + 1), 5f);
-            list.add(ind);
         }
-        colony.addIndividualsBulk(list);
 
         // Warmup
         for (int w = 0; w < 3; w++) sim.tick();
@@ -115,22 +114,20 @@ public class MegaterrariumClusterBenchmark {
         Simulation sim0 = new Simulation(terr0);
         Colony col0 = new Colony(new DefaultSpecies(), 50f, 50f, 5f);
         sim0.addColony(col0);
-        java.util.List<Individual> list0 = new java.util.ArrayList<>(popPerNode);
         for (int i = 0; i < popPerNode; i++) {
-            list0.add(new Individual(col0.getId(), Individual.Caste.WORKER, (float) (Math.random() * 98 + 1), (float) (Math.random() * 98 + 1), 5f));
+            col0.spawnEntity(null, 0, Caste.WORKER, Job.FORAGER,
+                    (float) (Math.random() * 98 + 1), (float) (Math.random() * 98 + 1), 5f);
         }
-        col0.addIndividualsBulk(list0);
 
         // Node 1
         Terrarium terr1 = new Terrarium(width, height, depth);
         Simulation sim1 = new Simulation(terr1);
         Colony col1 = new Colony(new DefaultSpecies(), 50f, 50f, 5f);
         sim1.addColony(col1);
-        java.util.List<Individual> list1 = new java.util.ArrayList<>(popPerNode);
         for (int i = 0; i < popPerNode; i++) {
-            list1.add(new Individual(col1.getId(), Individual.Caste.WORKER, (float) (Math.random() * 98 + 1), (float) (Math.random() * 98 + 1), 5f));
+            col1.spawnEntity(null, 0, Caste.WORKER, Job.FORAGER,
+                    (float) (Math.random() * 98 + 1), (float) (Math.random() * 98 + 1), 5f);
         }
-        col1.addIndividualsBulk(list1);
 
         BorderMigrationSystem migrationSystem = new BorderMigrationSystem();
         BorderMigrationSystem.TerrariumCoord coord0 = new BorderMigrationSystem.TerrariumCoord(0, 0);

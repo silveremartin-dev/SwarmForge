@@ -28,7 +28,7 @@ import javafx.application.Platform;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.domain.Terrarium;
 import org.swarmforge.core.domain.TerrariumCell;
 
@@ -163,14 +163,14 @@ public class JmeViewportInteractionController {
     void selectAndFollowAnt(String antId, String stage) {
         app.followedAntId = antId;
         String fStage = stage != null ? stage : "ADULT";
-        LOG.debug("Following Individual: {}", app.followedAntId);
+        LOG.debug("Following EntityRef: {}", app.followedAntId);
         if (app.selectionListener != null) {
             String roleName = "Ouvrière (Worker)";
             String taskName = "Forager";
             float health = 95.0f, energy = 88.0f, hydration = 80.0f, distanceTravelled = 450.0f;
             if (app.simulation != null && !app.simulation.getColonies().isEmpty()) {
                 for (Colony colony : app.simulation.getColonies()) {
-                    for (Individual ind : colony.getLivingIndividuals()) {
+                    for (EntityRef ind : colony.getLivingIndividuals()) {
                         if (ind.getId().toString().equals(antId)) {
                             health = (float) ind.getEnergy();
                             energy = (float) ind.getEnergy();

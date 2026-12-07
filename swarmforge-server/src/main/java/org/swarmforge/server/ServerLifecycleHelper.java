@@ -12,7 +12,7 @@ import io.netty.handler.ssl.util.SelfSignedCertificate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.swarmforge.core.domain.Colony;
-import org.swarmforge.core.domain.Individual;
+import org.swarmforge.core.domain.EntityRef;
 import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.server.net.SwarmForgeWebSocketServer;
 import org.swarmforge.server.persistence.DatabaseManager;
@@ -97,7 +97,7 @@ public final class ServerLifecycleHelper {
                                 cache.setTick(simId, sim.getTickCount());
                                 java.util.Map<String, String> batch = new java.util.HashMap<>();
                                 for (Colony colony : sim.getColonies()) {
-                                    for (Individual ind : colony.getLivingIndividuals()) {
+                                    for (EntityRef ind : colony.getLivingIndividuals()) {
                                         batch.put(ind.getId().toString(),
                                                 ind.getX() + "," + ind.getY() + "," + ind.getZ());
                                     }

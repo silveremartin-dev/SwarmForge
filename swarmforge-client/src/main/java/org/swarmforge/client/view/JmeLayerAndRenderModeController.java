@@ -10,7 +10,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import org.swarmforge.client.ui.WorldEditorPane.RenderMode;
-import org.swarmforge.core.domain.Individual.Caste;
+import org.swarmforge.core.domain.Caste;
 
 /**
  * Manages 3D layer visibility (terrain, tunnels, ants, pheromones, weather, vegetation)

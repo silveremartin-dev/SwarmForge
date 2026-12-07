@@ -67,25 +67,21 @@ public class SpeciesComparisonBenchmark {
         int workerCount = size - (nurseCount + soldierCount + foragerCount + 1);
 
         for (int i = 0; i < nurseCount; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.NURSE, 50.0f, 50.0f, 5.0f);
+            EntityRef ind = colony.spawnEntity(null, 0, Caste.NURSE, Job.NURSE, 50.0f, 50.0f, 5.0f);
             ind.setSpecies(species);
-            ind.setJob(Individual.Job.NURSE);
             ind.setBrain(new org.swarmforge.core.behavior.FSMArchitecture());
-            colony.addIndividual(ind);
         }
         for (int i = 0; i < soldierCount; i++) {
-            Individual ind = colony.createSoldier();
+            EntityRef ind = colony.createSoldier();
             ind.setSpecies(species);
         }
         for (int i = 0; i < foragerCount; i++) {
-            Individual ind = new Individual(colony.getId(), Individual.Caste.FORAGER, 50.0f, 50.0f, 5.0f);
+            EntityRef ind = colony.spawnEntity(null, 0, Caste.FORAGER, Job.FORAGER, 50.0f, 50.0f, 5.0f);
             ind.setSpecies(species);
-            ind.setJob(Individual.Job.FORAGER);
             ind.setBrain(new org.swarmforge.core.behavior.BDIArchitecture());
-            colony.addIndividual(ind);
         }
         for (int i = 0; i < workerCount; i++) {
-            Individual ind = colony.createWorker();
+            EntityRef ind = colony.createWorker();
             ind.setSpecies(species);
         }
 
