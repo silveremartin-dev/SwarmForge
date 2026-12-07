@@ -75,7 +75,7 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
         txtRestPort.setTooltip(new Tooltip(i18n.get("sim.server.dialog.net.rest.tt")));
 
         Label lblNetTitle = new Label(i18n.get("sim.server.dialog.net.title", "🌐 Paramètres Réseau & Ports :"));
-        lblNetTitle.setStyle("-fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        lblNetTitle.getStyleClass().add("card-title");
 
         GridPane gridNet = new GridPane();
         gridNet.setHgap(8);
@@ -128,23 +128,21 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
 
         // 3. Neutral Compute Daemon & Scenario Architecture Notice
         VBox scenarioInfoCard = new VBox(4);
-        scenarioInfoCard.setStyle("-fx-background-color: rgba(16, 185, 129, 0.08); -fx-border-color: rgba(16, 185, 129, 0.3); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8;");
+        scenarioInfoCard.getStyleClass().add("card-pane");
         Label lblInfoTitle = new Label(i18n.get("sim.server.dialog.neutral_server.title", "🗺️ Moteur Distribué & Déploiement de Scénario :"));
-        lblInfoTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: #10b981;");
+        lblInfoTitle.getStyleClass().add("card-title");
         Label lblInfoText = new Label(i18n.get("sim.server.dialog.neutral_server.desc",
                 "Le serveur SwarmForge fonctionne comme un démon de calcul haute performance neutre. Les dimensions spatiales, le biotope, le climat et la topologie mégaterrarium (sharding) sont automatiquement transmis lors du déploiement du scénario par l'Hôte."));
-        lblInfoText.setStyle("-fx-font-size: 10px;");
         lblInfoText.setWrapText(true);
         scenarioInfoCard.getChildren().addAll(lblInfoTitle, lblInfoText);
 
         // 4. Parameter Impact Explanation Card
         VBox impactCard = new VBox(4);
-        impactCard.setStyle("-fx-background-color: rgba(56, 189, 248, 0.08); -fx-border-color: rgba(56, 189, 248, 0.3); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8;");
+        impactCard.getStyleClass().add("card-pane");
         Label lblImpactHeader = new Label(i18n.get("sim.server.dialog.impact.title", "ℹ️ Impact des Paramètres :"));
-        lblImpactHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: #38bdf8;");
+        lblImpactHeader.getStyleClass().add("card-title");
         Label lblImpactText = new Label(i18n.get("sim.server.dialog.impact.desc",
                 "• L'interface '0.0.0.0' ouvre le serveur à vos collègues/amis sur le réseau local LAN.\n• Le mode H2 ne nécessite aucun service externe installé.\n• Le mode PostgreSQL + Redis est recommandé pour les clusters de production multi-nœuds."));
-        lblImpactText.setStyle("-fx-font-size: 10px; -fx-text-fill: #94a3b8;");
         lblImpactText.setWrapText(true);
         impactCard.getChildren().addAll(lblImpactHeader, lblImpactText);
 

@@ -70,7 +70,8 @@ public class JmeAntVisualsUpdater {
         }
 
         if (app.simulation != null && app.simulation.getTerrarium() != null) {
-            app.insectVisualizer.setTerrainDimensions(10.0f, app.simulation.getTerrarium().getWidth());
+            int worldW = app.simulation.getTerrarium().getWidth();
+            app.insectVisualizer.setTerrainDimensions(Math.max(10.0f, (float) worldW), worldW);
         }
 
         activeIds.clear();
@@ -89,12 +90,24 @@ public class JmeAntVisualsUpdater {
                         ind.getPosition().getX(), ind.getPosition().getZ(), ind.getPosition().getY(), ind.getHeading(), activeIds, null, null);
             }
         } else if (app.simulation != null) {
+            Caste[] castes = Caste.values();
+            LifeStage[] stages = LifeStage.values();
             for (Colony colony : app.simulation.getColonies()) {
-                for (EntityRef ind : colony.getLivingIndividuals()) {
-                    String id = ind.getId().toString();
-                    Caste caste = ind.getCaste() != null ? ind.getCaste() : Caste.WORKER;
-                    LifeStage stage = ind.getLifeStage() != null ? ind.getLifeStage() : LifeStage.ADULT;
-                    updateSingleAntVisual(id, caste, stage, ind.getX(), ind.getZ(), ind.getY(), ind.getHeading(), activeIds, ind.getSpecies(), ind.getCasteTemplate());
+                var dod = colony.getDodBuffer();
+                var cog = colony.getCognitiveBuffer();
+                var meta = colony.getMetadataBuffer();
+                Species colonySpecies = colony.getSpecies();
+                String colPrefix = colony.getId().toString() + "_";
+                for (int s = 0, n = dod.getCount(); s < n; s++) {
+                    if (dod.alive[s] == 0) continue;
+                    String id = colPrefix + dod.slotToEntityId[s];
+                    int cOrd = dod.caste[s] & 0xFF;
+                    Caste caste = cOrd < castes.length ? castes[cOrd] : Caste.WORKER;
+                    int stOrd = cog.lifeStage[s] & 0xFF;
+                    LifeStage stage = stOrd < stages.length ? stages[stOrd] : LifeStage.ADULT;
+                    Species sp = meta.species[s] != null ? meta.species[s] : colonySpecies;
+                    updateSingleAntVisual(id, caste, stage, dod.posX[s], dod.posZ[s], dod.posY[s],
+                            dod.heading[s], activeIds, sp, meta.casteTemplate[s]);
                 }
             }
             if (app.simulation.getPredatorManager() != null) {

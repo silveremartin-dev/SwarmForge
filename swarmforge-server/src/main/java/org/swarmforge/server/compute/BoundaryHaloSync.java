@@ -38,10 +38,10 @@ public class BoundaryHaloSync {
         Map<Long, float[]> all = grid.getAllEntries();
         for (Map.Entry<Long, float[]> entry : all.entrySet()) {
             if (entry == null || entry.getKey() == null || entry.getValue() == null) continue;
-            int[] coords = Morton3D.decode(entry.getKey());
-            int x = coords[0];
-            int y = coords[1];
-            int z = coords[2];
+            long morton = entry.getKey();
+            int x = Morton3D.decodeX(morton);
+            int y = Morton3D.decodeY(morton);
+            int z = Morton3D.decodeZ(morton);
 
             boolean isBoundary = switch (dir) {
                 case NORTH -> (y == height - 1);
@@ -67,10 +67,10 @@ public class BoundaryHaloSync {
         float weight = Math.max(0.0f, Math.min(1.0f, blendWeight));
 
         for (Map.Entry<Long, float[]> entry : incomingSlice.entrySet()) {
-            int[] coords = Morton3D.decode(entry.getKey());
-            int x = coords[0];
-            int y = coords[1];
-            int z = coords[2];
+            long morton = entry.getKey();
+            int x = Morton3D.decodeX(morton);
+            int y = Morton3D.decodeY(morton);
+            int z = Morton3D.decodeZ(morton);
 
             // Translate incoming boundary coordinate to local boundary coordinate
             int localX = x;

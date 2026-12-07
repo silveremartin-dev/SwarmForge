@@ -22,7 +22,6 @@ import {
 export default function Terrarium() {
     const {
         ants,
-        pheromones,
         foodSources,
         predators,
         environment,
@@ -41,7 +40,7 @@ export default function Terrarium() {
         running,
         isPaused,
         speed
-    } = useSimulationStore(useShallow(s => ({ ants: s.ants, pheromones: s.pheromones, foodSources: s.foodSources, predators: s.predators, environment: s.environment, terrainConfig: s.terrainConfig, lookAndFeel: s.lookAndFeel, showTerrain: s.showTerrain, show3DSkirt: s.show3DSkirt, showVegetation: s.showVegetation, showAnts: s.showAnts, slicePlaneRatio: s.slicePlaneRatio, selectedEntity: s.selectedEntity, setSelectedEntity: s.setSelectedEntity, hoveredVoxel: s.hoveredVoxel, setHoveredVoxel: s.setHoveredVoxel, isUVVisionMode: s.isUVVisionMode, running: s.running, isPaused: s.isPaused, speed: s.speed })))
+    } = useSimulationStore(useShallow(s => ({ ants: s.ants, foodSources: s.foodSources, predators: s.predators, environment: s.environment, terrainConfig: s.terrainConfig, lookAndFeel: s.lookAndFeel, showTerrain: s.showTerrain, show3DSkirt: s.show3DSkirt, showVegetation: s.showVegetation, showAnts: s.showAnts, slicePlaneRatio: s.slicePlaneRatio, selectedEntity: s.selectedEntity, setSelectedEntity: s.setSelectedEntity, hoveredVoxel: s.hoveredVoxel, setHoveredVoxel: s.setHoveredVoxel, isUVVisionMode: s.isUVVisionMode, running: s.running, isPaused: s.isPaused, speed: s.speed })))
 
     const groupRef = useRef()
     const riverMeshRef = useRef()

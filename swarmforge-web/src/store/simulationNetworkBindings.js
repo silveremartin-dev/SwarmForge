@@ -199,46 +199,59 @@ export function bindNetworkToStore(useSimulationStore, networkClient) {
             }
         }
 
-        // Append telemetry snapshot to statsHistory
-        const statsSnapshot = {
-            tick: newTick,
-            simTimeSeconds: newSimTime,
-            totalPopulation: updatedAnts.length,
-            coloniesPop: updatedColonies.reduce((acc, c) => ({ ...acc, [c.id]: updatedAnts.filter(a => a.colonyId === c.id).length }), {}),
-            casteBreakdown: {
-                queens: updatedAnts.filter(a => a.caste === 'QUEEN').length,
-                workers: updatedAnts.filter(a => a.caste === 'WORKER').length,
-                soldiers: updatedAnts.filter(a => a.caste === 'SOLDIER').length,
-                males: updatedAnts.filter(a => a.caste === 'MALE').length
-            },
-            resources: {
-                food: updatedColonies.reduce((sum, c) => sum + (c.food || 0), 0),
-                water: updatedColonies.reduce((sum, c) => sum + (c.water || 0), 0),
-                protein: updatedColonies.reduce((sum, c) => sum + (c.protein || 0), 0),
-                births: Math.floor(newTick / 300),
-                deaths: Math.floor(newTick / 600)
-            },
-            weather: {
-                temp: updatedEnv.temperature,
-                rain: updatedEnv.weatherState === 'TEMPEST' ? 25.0 : 0.0,
-                phero: (update.pheromones || state.pheromones || []).length
-            },
-            behaviors: {
-                foraging: updatedAnts.filter(a => a.job === 'FORAGER').length,
-                digging: updatedAnts.filter(a => a.job === 'BUILDER').length,
-                nursing: updatedAnts.filter(a => a.job === 'NURSE').length,
-                guarding: updatedAnts.filter(a => a.job === 'GUARD').length,
-                royalCare: updatedAnts.filter(a => a.caste === 'QUEEN').length,
-                resting: updatedAnts.filter(a => a.job === 'RESTING').length
-            },
-            performance: {
-                tps: update.tps ?? state.measuredTps ?? 20,
-                targetTps: 20
-            }
-        }
-
+        // Append telemetry snapshot to statsHistory (single-pass O(N), only on recorded ticks)
         let updatedHistory = state.statsHistory
         if (newTick % 3 === 0 || updatedHistory.length === 0) {
+            const coloniesPop = {}
+            let totalFood = 0, totalWater = 0, totalProtein = 0
+            for (let i = 0; i < updatedColonies.length; i++) {
+                const c = updatedColonies[i]
+                coloniesPop[c.id] = 0
+                totalFood += (c.food || 0)
+                totalWater += (c.water || 0)
+                totalProtein += (c.protein || 0)
+            }
+            let queens = 0, workers = 0, soldiers = 0, males = 0
+            let foraging = 0, digging = 0, nursing = 0, guarding = 0, resting = 0
+            for (let i = 0; i < updatedAnts.length; i++) {
+                const a = updatedAnts[i]
+                if (a.colonyId !== undefined && coloniesPop[a.colonyId] !== undefined) {
+                    coloniesPop[a.colonyId]++
+                }
+                if (a.caste === 'QUEEN') queens++
+                else if (a.caste === 'WORKER') workers++
+                else if (a.caste === 'SOLDIER') soldiers++
+                else if (a.caste === 'MALE') males++
+                if (a.job === 'FORAGER') foraging++
+                else if (a.job === 'BUILDER') digging++
+                else if (a.job === 'NURSE') nursing++
+                else if (a.job === 'GUARD') guarding++
+                else if (a.job === 'RESTING') resting++
+            }
+            const statsSnapshot = {
+                tick: newTick,
+                simTimeSeconds: newSimTime,
+                totalPopulation: updatedAnts.length,
+                coloniesPop,
+                casteBreakdown: { queens, workers, soldiers, males },
+                resources: {
+                    food: totalFood,
+                    water: totalWater,
+                    protein: totalProtein,
+                    births: Math.floor(newTick / 300),
+                    deaths: Math.floor(newTick / 600)
+                },
+                weather: {
+                    temp: updatedEnv.temperature,
+                    rain: updatedEnv.weatherState === 'TEMPEST' ? 25.0 : 0.0,
+                    phero: (update.pheromones || state.pheromones || []).length
+                },
+                behaviors: { foraging, digging, nursing, guarding, royalCare: queens, resting },
+                performance: {
+                    tps: update.tps ?? state.measuredTps ?? 20,
+                    targetTps: 20
+                }
+            }
             updatedHistory = [...state.statsHistory, statsSnapshot].slice(-7200)
         }
 

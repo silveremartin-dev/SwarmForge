@@ -412,33 +412,26 @@ public class StatisticsDashboard extends VBox {
                 // 6. Performance Chart
                 tpsSeries.getData().add(new XYChart.Data<>(timeSeconds, stats.tickRate));
 
-                // 7. EntityRef Ant Telemetry Chart & KPI Update
-                double simulatedHealth = Math.max(50.0, 100.0 - (stats.simTicks % 100) * 0.1);
-                double simulatedEnergy = Math.max(20.0, 95.0 - (stats.simTicks % 150) * 0.2);
-                double simulatedDistance = (stats.simTicks * 0.08);
-                double simulatedPayload = (stats.simTicks % 20 > 10 ? 3.5 : 0.0);
-
-                trackedAntCard.updateSyntheticTelemetry(simulatedHealth, simulatedEnergy, simulatedDistance, simulatedPayload);
-
-                antHealthSeries.getData().add(new XYChart.Data<>(timeSeconds, simulatedHealth));
-                antEnergySeries.getData().add(new XYChart.Data<>(timeSeconds, simulatedEnergy));
-                antDistanceSeries.getData().add(new XYChart.Data<>(timeSeconds, simulatedDistance));
-
                 getAllFixedSeries().forEach(this::trimSeries);
                 updateChartXAxes(timeSeconds);
             }
         });
     }
 
+    private List<XYChart.Series<Number, Number>> cachedFixedSeries;
+
     private List<XYChart.Series<Number, Number>> getAllFixedSeries() {
-        return List.of(
-                totalPopSeries, queensSeries, workersSeries, soldiersSeries, malesSeries,
-                behaviorForagingSeries, behaviorDiggingSeries, behaviorNursingSeries,
-                behaviorGuardingSeries, behaviorRoyalCareSeries, behaviorRestingSeries,
-                foodSeries, waterSeries, proteinSeries, birthsSeries, deathsSeries,
-                tempSeries, rainSeries, pheroSeries, tpsSeries,
-                antHealthSeries, antEnergySeries, antDistanceSeries
-        );
+        if (cachedFixedSeries == null) {
+            cachedFixedSeries = List.of(
+                    totalPopSeries, queensSeries, workersSeries, soldiersSeries, malesSeries,
+                    behaviorForagingSeries, behaviorDiggingSeries, behaviorNursingSeries,
+                    behaviorGuardingSeries, behaviorRoyalCareSeries, behaviorRestingSeries,
+                    foodSeries, waterSeries, proteinSeries, birthsSeries, deathsSeries,
+                    tempSeries, rainSeries, pheroSeries, tpsSeries,
+                    antHealthSeries, antEnergySeries, antDistanceSeries
+            );
+        }
+        return cachedFixedSeries;
     }
 
     private void updateChartXAxes(double currentTimeSec) {

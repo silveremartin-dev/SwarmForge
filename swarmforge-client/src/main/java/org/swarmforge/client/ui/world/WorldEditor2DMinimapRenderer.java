@@ -406,15 +406,17 @@ public class WorldEditor2DMinimapRenderer {
                 gcTop.setLineWidth(1.0);
                 gcTop.strokeOval(nPx - 4 * tZoom, nPy - 4 * tZoom, 8 * tZoom, 8 * tZoom);
 
-                for (EntityRef ind : colony.getLivingIndividuals()) {
-                    double ax = ind.getX();
-                    double ay = ind.getY();
-                    double gx = Math.max(0.0, Math.min(gridSize - 1.0, (ax / (float) Math.max(1, activeSimulation.getTerrarium().getWidth())) * gridSize));
-                    double gy = Math.max(0.0, Math.min(gridSize - 1.0, (ay / (float) Math.max(1, activeSimulation.getTerrarium().getHeight())) * gridSize));
-                    double aPx = offsetX + gx * cellW;
-                    double aPy = offsetY + gy * cellH;
-                    gcTop.setFill(Color.web("#fbbf24"));
-                    gcTop.fillOval(aPx - 1.5 * tZoom, aPy - 1.5 * tZoom, 3.0 * tZoom, 3.0 * tZoom);
+                var dod = colony.getDodBuffer();
+                float invW = 1.0f / Math.max(1, activeSimulation.getTerrarium().getWidth());
+                float invH = 1.0f / Math.max(1, activeSimulation.getTerrarium().getHeight());
+                double dotR = 1.5 * tZoom;
+                double dotD = 3.0 * tZoom;
+                gcTop.setFill(Color.web("#fbbf24"));
+                for (int s = 0, n = dod.getCount(); s < n; s++) {
+                    if (dod.alive[s] == 0) continue;
+                    double gx = Math.max(0.0, Math.min(gridSize - 1.0, dod.posX[s] * invW * gridSize));
+                    double gy = Math.max(0.0, Math.min(gridSize - 1.0, dod.posY[s] * invH * gridSize));
+                    gcTop.fillOval(offsetX + gx * cellW - dotR, offsetY + gy * cellH - dotR, dotD, dotD);
                 }
             }
         }

@@ -1,10 +1,11 @@
 package org.swarmforge.server.grpc;
+import org.swarmforge.core.domain.AiState;
 import org.swarmforge.core.domain.Caste;
-
-import io.grpc.stub.StreamObserver;
 import org.swarmforge.core.domain.Colony;
 import org.swarmforge.core.domain.EntityRef;
+import org.swarmforge.core.domain.LifeStage;
 import org.swarmforge.core.simulation.Simulation;
+import io.grpc.stub.StreamObserver;
 import org.swarmforge.protocol.grpc.*;
 import org.swarmforge.server.SwarmForgeServer;
 import org.slf4j.Logger;
@@ -20,8 +21,7 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
 
     private final SwarmForgeServer server;
     private final org.swarmforge.server.simulation.SimulationManager simulationManager;
-    private final java.util.concurrent.atomic.AtomicInteger connectedClientCount = new java.util.concurrent.atomic.AtomicInteger(
-            0);
+    private final java.util.concurrent.atomic.AtomicInteger connectedClientCount = new java.util.concurrent.atomic.AtomicInteger(0);
 
     public SimulationServiceImpl(SwarmForgeServer server) {
         this.server = server;
@@ -182,27 +182,33 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
 
                                         java.util.Set<String> seenIds = new java.util.HashSet<>();
 
-                                        // Add individual positions
+                                        // Add individual positions directly from SoA buffers
+                                        LifeStage[] stages = LifeStage.values();
+                                        AiState[] aiStates = AiState.values();
                                         for (Colony colony : sim.getColonies()) {
-                                            for (EntityRef ind : colony.getLivingIndividuals()) {
-                                                String id = ind.getId().toString();
+                                            var dod = colony.getDodBuffer();
+                                            var cog = colony.getCognitiveBuffer();
+                                            var meta = colony.getMetadataBuffer();
+                                            int n = Math.min(dod.getCount(), dod.posX.length);
+                                            for (int s = 0; s < n; s++) {
+                                                if (dod.alive[s] == 0) continue;
+                                                String id = meta.getUuid(s).toString();
                                                 seenIds.add(id);
 
-                                                float x = ind.getX();
-                                                float y = ind.getY();
-                                                float z = ind.getZ();
-                                                float heading = ind.getHeading();
-                                                boolean alive = ind.isAlive();
-                                                IndividualDelta.LifeStage stage = IndividualDelta.LifeStage
-                                                        .valueOf(ind.getLifeStage().name());
-                                                String action = ind.getState() != null
-                                                        ? ind.getState().toString()
-                                                        : ""; // Check logic
+                                                float x = dod.posX[s];
+                                                float y = dod.posY[s];
+                                                float z = dod.posZ[s];
+                                                float heading = dod.heading[s];
+                                                int stOrd = cog.lifeStage[s] & 0xFF;
+                                                LifeStage ls = stOrd < stages.length ? stages[stOrd] : LifeStage.ADULT;
+                                                IndividualDelta.LifeStage stage = IndividualDelta.LifeStage.valueOf(ls.name());
+                                                int aiOrd = meta.aiState[s] & 0xFF;
+                                                String action = aiOrd < aiStates.length ? aiStates[aiOrd].name() : "";
 
                                                 // Check Delta
                                                 boolean sendUpdate = true;
-                                                if (lastSentState.containsKey(id)) {
-                                                    IndividualDelta last = lastSentState.get(id);
+                                                IndividualDelta last = lastSentState.get(id);
+                                                if (last != null) {
                                                     float dx = Math.abs(last.getPosition().getX() - x);
                                                     float dy = Math.abs(last.getPosition().getY() - y);
                                                     float dz = Math.abs(last.getPosition().getZ() - z);
@@ -210,7 +216,7 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
 
                                                     if (dx < POS_THRESHOLD && dy < POS_THRESHOLD && dz < POS_THRESHOLD
                                                             && dh < ROT_THRESHOLD
-                                                            && last.getAlive() == alive
+                                                            && last.getAlive()
                                                             && last.getLifeStage() == stage) {
                                                         sendUpdate = false;
                                                     }
@@ -219,10 +225,9 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
                                                 if (sendUpdate) {
                                                     IndividualDelta delta = IndividualDelta.newBuilder()
                                                             .setId(id)
-                                                            .setPosition(
-                                                                    Vec3.newBuilder().setX(x).setY(y).setZ(z).build())
+                                                            .setPosition(Vec3.newBuilder().setX(x).setY(y).setZ(z).build())
                                                             .setHeading(heading)
-                                                            .setAlive(alive)
+                                                            .setAlive(true)
                                                             .setLifeStage(stage)
                                                             .setCurrentAction(action)
                                                             .build();

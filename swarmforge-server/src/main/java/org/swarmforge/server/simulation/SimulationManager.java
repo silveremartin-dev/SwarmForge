@@ -66,15 +66,6 @@ public class SimulationManager {
         return Map.copyOf(simulations);
     }
 
-    public void tickAll() {
-        // This could be run in parallel or sequentially.
-        // Simulation itself runs in its own thread/loop?
-        // No, Simulation.java usually has a 'tick()' and a game loop.
-        // Let's check Simulation.java. It usually has start()/stop() and runs its own
-        // loop.
-        // If Simulation runs its own loop, we just need to manage lifecycle.
-    }
-
     public void stopAll() {
         simulations.values().forEach(Simulation::stop);
     }

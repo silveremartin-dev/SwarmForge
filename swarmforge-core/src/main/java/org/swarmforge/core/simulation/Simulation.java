@@ -64,10 +64,6 @@ public class Simulation {
     private long lastTpsSampleTime = System.nanoTime();
     private long ticksSinceLastSample = 0;
 
-    public double getMeasuredTps() {
-        return getActualTicksPerSecond();
-    }
-
     public double getActualTicksPerSecond() {
         if (state.get() != State.RUNNING) {
             return 0.0;
@@ -148,10 +144,6 @@ public class Simulation {
         return dayNightCycle;
     }
 
-    public org.swarmforge.core.world.WeatherSystem getWeatherSystem() {
-        return weather;
-    }
-
     public Simulation(Terrarium terrarium) {
         this.terrarium = terrarium;
         this.pheromoneGrid = new SparsePheromoneGrid(
@@ -228,7 +220,6 @@ public class Simulation {
             colony.bootstrapDefaultResources();
         }
         colonies.add(colony);
-        org.swarmforge.core.ecs.ColonyRegistry.register(colony);
         colony.addListener(new SimulationColonyObserver(this));
         seedInitialEnvironmentResources();
     }

@@ -74,10 +74,12 @@ public class BorderMigrationSystem implements SimulationSubsystem {
         float height = terrarium.getHeight();
 
         for (Colony colony : simulation.getColonies()) {
-            for (EntityRef ind : colony.getLivingIndividuals()) {
-                float x = ind.getX();
-                float y = ind.getY();
-                float z = ind.getZ();
+            var dod = colony.getDodBuffer();
+            for (int s = 0, n = dod.getCount(); s < n; s++) {
+                if (dod.alive[s] == 0) continue;
+                float x = dod.posX[s];
+                float y = dod.posY[s];
+                float z = dod.posZ[s];
 
                 int deltaGridX = 0;
                 int deltaGridY = 0;
@@ -101,12 +103,15 @@ public class BorderMigrationSystem implements SimulationSubsystem {
                 }
 
                 if (deltaGridX != 0 || deltaGridY != 0) {
+                    EntityRef ind = colony.entityAtSlot(s);
                     TerrariumCoord target = new TerrariumCoord(currentCoord.gridX() + deltaGridX, currentCoord.gridY() + deltaGridY);
                     MigrationPayload payload = new MigrationPayload(ind, currentCoord, target, translatedX, translatedY, z);
                     migrations.add(payload);
 
-                    // Update entity coordinates and notify listeners
-                    ind.setPosition(translatedX, translatedY, z);
+                    // Update entity coordinates directly in SoA and notify listeners
+                    dod.posX[s] = translatedX;
+                    dod.posY[s] = translatedY;
+                    dod.posZ[s] = z;
                     for (MigrationListener listener : listeners) {
                         listener.onEntityMigrated(payload);
                     }

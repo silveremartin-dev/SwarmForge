@@ -238,7 +238,16 @@ export const useSimulationStore = create((set, get) => {
         setCustomCameraTarget: (pos) => set({ customCameraTarget: pos }),
         setTrackedAntId: (id) => {
             const ant = (get().ants || []).find(a => a.id === id || a.id?.includes(id)) || null
-            set({ trackedAntId: ant ? ant.id : id, trackedAntData: ant, selectedEntity: ant })
+            set({
+                trackedAntId: ant ? ant.id : id,
+                trackedAntData: ant ? {
+                    ...ant,
+                    healthHistory: ant.healthHistory || [ant.health],
+                    energyHistory: ant.energyHistory || [ant.energy],
+                    distanceTraveled: ant.distanceTraveled || 0
+                } : null,
+                selectedEntity: ant
+            })
             return ant
         },
         antNavigationHistory: [],
@@ -340,24 +349,7 @@ export const useSimulationStore = create((set, get) => {
         // --- 6. Statistics History Buffers (7 Dynamic Real Charts) ---
         timeWindow: '3m', // '1m' | '3m' | '10m' | '30m' | '1h' | 'all'
         statsHistory: [],
-        trackedAntId: null,
-        trackedAntData: null,
-        followAntCamera: false,
-
         setTimeWindow: (w) => set({ timeWindow: w }),
-        setFollowAntCamera: (enabled) => set({ followAntCamera: enabled }),
-        setTrackedAntId: (id) => {
-            const ant = get().ants.find(a => a.id === id)
-            set({
-                trackedAntId: id,
-                trackedAntData: ant ? {
-                    ...ant,
-                    healthHistory: [ant.health],
-                    energyHistory: [ant.energy],
-                    distanceTraveled: 0
-                } : null
-            })
-        },
 
         // --- 7. Event Log Bus (1:1 with SimulationEvent.java & EventLogPane.java) ---
         eventSequenceCounter: 1,
@@ -447,15 +439,11 @@ export const useSimulationStore = create((set, get) => {
 
         // --- 12. Metrics & Event Log CSV/JSON Exports ---
         exportStatsCsv: () => downloadStatsCsv(get().statsHistory),
-        exportLogsCsv: () => downloadLogsCsv(get().eventLogs),
-        exportLogsJson: () => downloadLogsJson(get().eventLogs),
+        exportLogsCsv: () => downloadLogsCsv(get().eventsLog),
+        exportLogsJson: () => downloadLogsJson(get().eventsLog),
 
         // --- 13. Viewport & Rendering Options ---
         sliceY: 0.0,
-        showPheromones: true,
-        showMinimap: true,
-        showGrid: true,
-        showChambers: true,
         masterVolume: 0.8,
         ambientVolume: 0.6,
         sfxVolume: 0.7,

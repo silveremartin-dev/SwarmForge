@@ -20,7 +20,7 @@ import { showToast } from '../store/toastStore'
 function CameraController({ resetTrigger, followAntPosition, customTarget }) {
     const { camera } = useThree()
     const controlsRef = useRef()
-    const { cameraFollowMode, selectedEntity, trackedAntData, customCameraTarget, setCustomCameraTarget } = useSimulationStore(useShallow(s => ({ camera: s.camera, selectedEntity: s.selectedEntity, trackedAntData: s.trackedAntData, customCameraTarget: s.customCameraTarget, setCustomCameraTarget: s.setCustomCameraTarget })))
+    const { cameraFollowMode, selectedEntity, trackedAntData, customCameraTarget, setCustomCameraTarget } = useSimulationStore(useShallow(s => ({ cameraFollowMode: s.cameraFollowMode, selectedEntity: s.selectedEntity, trackedAntData: s.trackedAntData, customCameraTarget: s.customCameraTarget, setCustomCameraTarget: s.setCustomCameraTarget })))
 
     const ant = trackedAntData || selectedEntity
 
@@ -104,12 +104,11 @@ function CameraController({ resetTrigger, followAntPosition, customTarget }) {
 function ScreenSpaceInteractionHandler() {
     const { camera, size, gl } = useThree()
     const {
-        ants,
         nests,
         terrainConfig,
         setSelectedEntity,
         setSelectedChamber
-    } = useSimulationStore(useShallow(s => ({ camera: s.camera, size: s.size, gl: s.gl, nests: s.nests, terrainConfig: s.terrainConfig, setSelectedEntity: s.setSelectedEntity, setSelectedChamber: s.setSelectedChamber })))
+    } = useSimulationStore(useShallow(s => ({ nests: s.nests, terrainConfig: s.terrainConfig, setSelectedEntity: s.setSelectedEntity, setSelectedChamber: s.setSelectedChamber })))
 
     const tempVec = useMemo(() => new THREE.Vector3(), [])
 
@@ -123,6 +122,7 @@ function ScreenSpaceInteractionHandler() {
             const mouseY = e.clientY - rect.top
 
             // 1. Check Ants (Screen-Space threshold: 25px, 1:1 with heavy client)
+            const ants = useSimulationStore.getState().ants
             let closestAnt = null
             let minAntDistSq = 25 * 25
             if (ants && ants.length > 0) {
@@ -295,11 +295,8 @@ export default function SimulationVisualViewport() {
         showMinimap,
         showChambers,
         theme,
-        ants,
-        trackedAntId,
-        followAntCamera,
         setFollowAntCamera
-    } = useSimulationStore(useShallow(s => ({ environment: s.environment, showGrid: s.showGrid, showPheromones: s.showPheromones, showMinimap: s.showMinimap, showChambers: s.showChambers, theme: s.theme, ants: s.ants, trackedAntId: s.trackedAntId, followAntCamera: s.followAntCamera, setFollowAntCamera: s.setFollowAntCamera })))
+    } = useSimulationStore(useShallow(s => ({ environment: s.environment, showGrid: s.showGrid, showPheromones: s.showPheromones, showMinimap: s.showMinimap, showChambers: s.showChambers, theme: s.theme, setFollowAntCamera: s.setFollowAntCamera })))
 
     const [resetCamTrigger, setResetCamTrigger] = useState(0)
     const [customTarget, setCustomTarget] = useState(null)
@@ -320,8 +317,7 @@ export default function SimulationVisualViewport() {
         showToast('🔄 Caméra 3D réinitialisée à la vue initiale', 'info')
     }
 
-    const currentTrackedAnt = (ants || []).find(a => a.id === trackedAntId)
-    const followPos = (followAntCamera && currentTrackedAnt) ? [currentTrackedAnt.x, currentTrackedAnt.y, currentTrackedAnt.z] : null
+    const followPos = null
 
     return (
         <div

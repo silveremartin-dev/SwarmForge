@@ -19,6 +19,10 @@ public final class JmeFollowModeController {
 
     private final JmeGameApp app;
     private float reticleAnimationTimer = 0.0f;
+    private final Vector3f scratchFwd = new Vector3f();
+    private final Vector3f scratchPos = new Vector3f();
+    private final Vector3f scratchLook = new Vector3f();
+    private final Vector3f overheadOffset = new Vector3f(0, 18, 18);
 
     public JmeFollowModeController(JmeGameApp app) {
         this.app = app;
@@ -57,23 +61,22 @@ public final class JmeFollowModeController {
             if (ant != null) {
                 Vector3f target = ant.getLocalTranslation();
                 Quaternion rot = ant.getLocalRotation();
-                Vector3f fwd = rot.mult(Vector3f.UNIT_Z);
+                rot.mult(Vector3f.UNIT_Z, scratchFwd);
                 Camera cam = app.getCamera();
 
                 if (app.getCameraFollowMode() == JmeGameApp.CameraFollowMode.FPS) {
-                    Vector3f eyePos = target.add(fwd.mult(0.12f)).add(new Vector3f(0, 0.06f, 0));
-                    cam.setLocation(eyePos);
-                    cam.lookAt(eyePos.add(fwd.mult(15.0f)), Vector3f.UNIT_Y);
+                    scratchPos.set(scratchFwd).multLocal(0.12f).addLocal(target).addLocal(0f, 0.06f, 0f);
+                    cam.setLocation(scratchPos);
+                    scratchLook.set(scratchFwd).multLocal(15.0f).addLocal(scratchPos);
+                    cam.lookAt(scratchLook, Vector3f.UNIT_Y);
                 } else if (app.getCameraFollowMode() == JmeGameApp.CameraFollowMode.TPS) {
-                    Vector3f chasePos = target.subtract(fwd.mult(5.0f)).add(new Vector3f(0, 2.8f, 0));
-                    Vector3f camPos = cam.getLocation();
-                    cam.setLocation(camPos.interpolateLocal(chasePos, tpf * 7.0f));
-                    cam.lookAt(target.add(new Vector3f(0, 0.4f, 0)), Vector3f.UNIT_Y);
+                    scratchPos.set(scratchFwd).multLocal(-5.0f).addLocal(target).addLocal(0f, 2.8f, 0f);
+                    cam.setLocation(cam.getLocation().interpolateLocal(scratchPos, tpf * 7.0f));
+                    scratchLook.set(target).addLocal(0f, 0.4f, 0f);
+                    cam.lookAt(scratchLook, Vector3f.UNIT_Y);
                 } else {
-                    Vector3f offset = new Vector3f(0, 18, 18);
-                    Vector3f camPos = cam.getLocation();
-                    Vector3f desiredPos = target.add(offset);
-                    cam.setLocation(camPos.interpolateLocal(desiredPos, tpf * 5.0f));
+                    scratchPos.set(target).addLocal(overheadOffset);
+                    cam.setLocation(cam.getLocation().interpolateLocal(scratchPos, tpf * 5.0f));
                     cam.lookAt(target, Vector3f.UNIT_Y);
                 }
             } else {

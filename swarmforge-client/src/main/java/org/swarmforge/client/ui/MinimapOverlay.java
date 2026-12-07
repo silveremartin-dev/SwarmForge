@@ -186,12 +186,14 @@ public class MinimapOverlay extends VBox {
             }
         }
 
-        // Count ants in grid cells
+        // Count ants in grid cells directly from contiguous SoA buffers
         for (Colony colony : simulation.getColonies()) {
-            for (EntityRef ant : colony.getLivingIndividuals()) {
-                int gx = (int) (ant.getX() / worldWidth * GRID_RES);
-                int gy = (int) (ant.getY() / worldHeight * GRID_RES);
-                int gz = (int) (ant.getZ() / worldDepth * GRID_RES);
+            var dod = colony.getDodBuffer();
+            for (int s = 0, n = dod.getCount(); s < n; s++) {
+                if (dod.alive[s] == 0) continue;
+                int gx = (int) (dod.posX[s] / worldWidth * GRID_RES);
+                int gy = (int) (dod.posY[s] / worldHeight * GRID_RES);
+                int gz = (int) (dod.posZ[s] / worldDepth * GRID_RES);
 
                 if (gx >= 0 && gx < GRID_RES && gy >= 0 && gy < GRID_RES) {
                     densityGridTop[gx][gy]++;

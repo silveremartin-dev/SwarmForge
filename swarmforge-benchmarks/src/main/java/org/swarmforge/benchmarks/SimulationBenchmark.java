@@ -101,8 +101,7 @@ public class SimulationBenchmark {
         simulation.getPredatorManager().spawnPredator(
                 org.swarmforge.core.domain.PredatorType.BEETLE, 20f, 20f, 5f);
 
-        // 5. JVM warmup — run a few ticks before JMH measures
-        simulation.start();
+        // 5. Synchronous JVM warmup — step directly without spawning background loop thread
         for (int i = 0; i < 10; i++) simulation.tick();
     }
 

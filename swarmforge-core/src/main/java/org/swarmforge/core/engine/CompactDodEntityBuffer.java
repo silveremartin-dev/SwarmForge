@@ -430,17 +430,6 @@ public final class CompactDodEntityBuffer {
         return results;
     }
 
-    public int getEntityPositions(float[] outPositions) {
-        if (outPositions == null) return 0;
-        final int maxCopy = Math.min(count, outPositions.length / 3);
-        for (int i = 0; i < maxCopy; i++) {
-            outPositions[i * 3] = posX[i];
-            outPositions[i * 3 + 1] = posY[i];
-            outPositions[i * 3 + 2] = posZ[i];
-        }
-        return maxCopy;
-    }
-
     public int getCount() {
         return count;
     }
@@ -473,7 +462,6 @@ public final class CompactDodEntityBuffer {
 
         private EntityCursor(CompactDodEntityBuffer buf) { this.buf = buf; }
         public void bind(int slot) { this.slot = slot; }
-        public int getSlot() { return slot; }
         public float getX() { return buf.posX[slot]; }
         public float getY() { return buf.posY[slot]; }
         public float getZ() { return buf.posZ[slot]; }
@@ -481,7 +469,6 @@ public final class CompactDodEntityBuffer {
         public float getHealth() { return buf.health[slot]; }
         public float getEnergy() { return buf.energy[slot]; }
         public byte getCasteOrdinal() { return buf.caste[slot]; }
-        public byte getJobOrdinal() { return buf.job[slot]; }
         public boolean isAlive() { return buf.alive[slot] != 0; }
     }
 }

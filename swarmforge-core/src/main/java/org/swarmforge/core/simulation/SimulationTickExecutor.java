@@ -37,20 +37,22 @@ public final class SimulationTickExecutor {
         TickFrameCache frame = sim.getTickFrameCache();
         frame.refreshForTick(currentTick, sim.getWeather(), sim.getSoilHydricCoupling(), sim.getDayNightCycle());
 
-        // Pre-populate spatial index for individuals before brain decision processing
+        // Pre-populate spatial index directly from contiguous SoA buffers (zero ArrayList allocation)
         var spatialIndex = sim.getSpatialIndex();
         spatialIndex.clear();
         for (Colony colony : sim.getColonies()) {
-            List<EntityRef> inds = colony.getIndividuals();
-            synchronized (inds) {
-                for (int i = 0; i < inds.size(); i++) {
-                    EntityRef ind = inds.get(i);
-                    if (ind.isAlive()) {
-                        if (spatialIndex instanceof org.swarmforge.core.spatial.SpatialHashMap<EntityRef> shm) {
-                            shm.insertBulk(ind, ind.getX(), ind.getY(), ind.getZ());
-                        } else {
-                            spatialIndex.insert(ind, ind.getX(), ind.getY(), ind.getZ());
-                        }
+            var dod = colony.getDodBuffer();
+            int n = dod.getCount();
+            if (spatialIndex instanceof org.swarmforge.core.spatial.SpatialHashMap<EntityRef> shm) {
+                for (int s = 0; s < n; s++) {
+                    if (dod.alive[s] != 0) {
+                        shm.insertBulk(new EntityRef(colony, dod.slotToEntityId[s]), dod.posX[s], dod.posY[s], dod.posZ[s]);
+                    }
+                }
+            } else {
+                for (int s = 0; s < n; s++) {
+                    if (dod.alive[s] != 0) {
+                        spatialIndex.insert(new EntityRef(colony, dod.slotToEntityId[s]), dod.posX[s], dod.posY[s], dod.posZ[s]);
                     }
                 }
             }
@@ -111,13 +113,11 @@ public final class SimulationTickExecutor {
             Map<UUID, Colony> colMap = new HashMap<>(sim.getColonies().size() * 2);
             for (Colony col : sim.getColonies()) {
                 colMap.put(col.getId(), col);
-                List<EntityRef> inds = col.getIndividuals();
-                synchronized (inds) {
-                    for (int i = 0, n = inds.size(); i < n; i++) {
-                        EntityRef ind = inds.get(i);
-                        if (ind.isAlive()) {
-                            indMap.put(ind.getId(), ind);
-                        }
+                var dod = col.getDodBuffer();
+                var meta = col.getMetadataBuffer();
+                for (int s = 0, n = dod.getCount(); s < n; s++) {
+                    if (dod.alive[s] != 0) {
+                        indMap.put(meta.getUuid(s), new EntityRef(col, dod.slotToEntityId[s]));
                     }
                 }
             }

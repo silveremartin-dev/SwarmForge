@@ -10,14 +10,10 @@ import org.swarmforge.core.domain.Vector3f;
 import org.swarmforge.core.gpu.SparsePheromoneGrid;
 import org.swarmforge.core.species.Species;
 
-import java.io.File;
-import java.io.InputStream;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -155,6 +151,10 @@ public class RustNativeEngine implements SimulationEngine {
                 hGetEntityPos = adapt(hGetEntityPos, MethodType.methodType(int.class, Object.class, int.class, Object.class));
                 hQueryRadius = adapt(hQueryRadius, MethodType.methodType(int.class, Object.class, float.class, float.class, float.class, float.class, Object.class, int.class));
                 hUpdateBoundaries = adapt(hUpdateBoundaries, MethodType.methodType(void.class, Object.class, float.class, float.class, float.class));
+                hInitCognitive = adapt(hInitCognitive, MethodType.methodType(void.class, Object.class, int.class, float.class, int.class, float.class, float.class));
+                hStepCognitive = adapt(hStepCognitive, MethodType.methodType(void.class, Object.class, float.class, float.class));
+                hGetCognitiveState = adapt(hGetCognitiveState, MethodType.methodType(int.class, Object.class, int.class));
+                hSetCarriedItem = adapt(hSetCarriedItem, MethodType.methodType(void.class, Object.class, int.class, int.class));
 
                 Class<?> cOfFloat = Class.forName("java.lang.foreign.ValueLayout$OfFloat");
                 Class<?> cOfInt = Class.forName("java.lang.foreign.ValueLayout$OfInt");
@@ -210,8 +210,6 @@ public class RustNativeEngine implements SimulationEngine {
         try {
             Class<?> cArena = Class.forName("java.lang.foreign.Arena");
             this.sessionArena = cArena.getMethod("ofShared").invoke(null);
-            Class<?> cOfFloat = Class.forName("java.lang.foreign.ValueLayout$OfFloat");
-            Class<?> cOfInt = Class.forName("java.lang.foreign.ValueLayout$OfInt");
             Class<?> cMemLayout = Class.forName("java.lang.foreign.MemoryLayout");
             java.lang.reflect.Method mAllocArr = cArena.getMethod("allocate", cMemLayout, long.class);
             this.posOutBuf = mAllocArr.invoke(this.sessionArena, layoutFloat, 3L);
@@ -446,7 +444,7 @@ public class RustNativeEngine implements SimulationEngine {
         if (engineHandle != null && hInitCognitive != null) {
             try {
                 int stageOrd = stage != null ? stage.ordinal() : LifeStage.ADULT.ordinal();
-                hInitCognitive.invoke(engineHandle, entityId, ageSec, stageOrd, hunger, thirst);
+                hInitCognitive.invokeExact((Object) engineHandle, entityId, ageSec, stageOrd, hunger, thirst);
             } catch (Throwable t) { log.error("Rust native initEntityCognitive failed: {}", t.getMessage()); }
         }
     }
@@ -456,7 +454,7 @@ public class RustNativeEngine implements SimulationEngine {
         if (!initialized) return;
         if (fallbackEngine != null) { fallbackEngine.stepCognitive(deltaSeconds, q10Factor); return; }
         if (engineHandle != null && hStepCognitive != null) {
-            try { hStepCognitive.invoke(engineHandle, deltaSeconds, q10Factor); }
+            try { hStepCognitive.invokeExact((Object) engineHandle, deltaSeconds, q10Factor); }
             catch (Throwable t) { log.error("Rust native stepCognitive failed: {}", t.getMessage()); }
         }
     }
@@ -466,7 +464,7 @@ public class RustNativeEngine implements SimulationEngine {
         if (!initialized || entityId < 0) return -1;
         if (fallbackEngine != null) return fallbackEngine.getEntityCognitiveState(entityId);
         if (engineHandle != null && hGetCognitiveState != null) {
-            try { return (int) hGetCognitiveState.invoke(engineHandle, entityId); }
+            try { return (int) hGetCognitiveState.invokeExact((Object) engineHandle, entityId); }
             catch (Throwable t) { log.error("Rust native getEntityCognitiveState failed: {}", t.getMessage()); }
         }
         return -1;
@@ -477,7 +475,7 @@ public class RustNativeEngine implements SimulationEngine {
         if (!initialized || entityId < 0) return;
         if (fallbackEngine != null) { fallbackEngine.setEntityCarriedItem(entityId, item); return; }
         if (engineHandle != null && hSetCarriedItem != null) {
-            try { hSetCarriedItem.invoke(engineHandle, entityId, item != null ? item.ordinal() : 0); }
+            try { hSetCarriedItem.invokeExact((Object) engineHandle, entityId, item != null ? item.ordinal() : 0); }
             catch (Throwable t) { log.error("Rust native setEntityCarriedItem failed: {}", t.getMessage()); }
         }
     }

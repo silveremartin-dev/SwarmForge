@@ -91,13 +91,16 @@ public class HeatwaveDisaster implements DisasterEvent {
             float heatDamagePerTick = intensity * 0.4f;
             float metabolicDrain = intensity * 0.15f;
 
-            for (Colony colony : simulation.getColonies()) {
-                for (EntityRef ant : colony.getLivingIndividuals()) {
-                    if (terrarium != null) {
-                        float surfaceExposure = Math.max(0f, 1.0f - (ant.getZ() / (float) Math.max(1, terrarium.getDepth())));
+            if (terrarium != null) {
+                float invDepth = 1.0f / Math.max(1, terrarium.getDepth());
+                for (Colony colony : simulation.getColonies()) {
+                    var dod = colony.getDodBuffer();
+                    for (int s = 0, n = dod.getCount(); s < n; s++) {
+                        if (dod.alive[s] == 0) continue;
+                        float surfaceExposure = Math.max(0f, 1.0f - (dod.posZ[s] * invDepth));
                         if (surfaceExposure > 0.3f) {
-                            ant.takeDamage(heatDamagePerTick * surfaceExposure);
-                            ant.setEnergy(Math.max(0f, ant.getEnergy() - metabolicDrain));
+                            colony.entityAtSlot(s).takeDamage(heatDamagePerTick * surfaceExposure);
+                            dod.energy[s] = Math.max(0f, dod.energy[s] - metabolicDrain);
                         }
                     }
                 }

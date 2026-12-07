@@ -39,8 +39,14 @@ export default function LODAnts({ ants = [] }) {
         }
     }, [geometry, material, hitGeometry, hitMaterial])
 
+    const lastAntsRef = useRef(null)
+    const lastTerrainRef = useRef(null)
+
     useFrame(() => {
         if (!ants || ants.length === 0) return
+        if (ants === lastAntsRef.current && terrainConfig === lastTerrainRef.current) return
+        lastAntsRef.current = ants
+        lastTerrainRef.current = terrainConfig
 
         for (let i = 0; i < ants.length; i++) {
             const ant = ants[i]

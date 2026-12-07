@@ -191,7 +191,7 @@ public class TunnelNetwork implements java.io.Serializable {
         if (colony != null) {
             colony.setNestPosition(nx, ny, nz);
         }
-        int pop = (colony != null) ? Math.max(colony.getPopulation(), colony.getLivingIndividuals().size()) : 500;
+        int pop = (colony != null) ? colony.getPopulation() : 500;
         rebuildForArchitecture(nx, ny, nz, architectureType, colony != null ? colony.getNest() : null, pop);
         if (colony != null && colony.getTerrarium() != null) {
             carveIntoTerrarium(colony.getTerrarium());
@@ -219,7 +219,7 @@ public class TunnelNetwork implements java.io.Serializable {
     }
     public void checkAndExpandOntogeny(Colony colony) {
         if (colony == null) return;
-        int pop = Math.max(colony.getPopulation(), colony.getLivingIndividuals().size());
+        int pop = colony.getPopulation();
         OntogenyStage targetStage;
         if (pop <= 3) targetStage = OntogenyStage.FOUNDING_CLAUSTRAL;
         else if (pop <= 25) targetStage = OntogenyStage.INCIPIENT;

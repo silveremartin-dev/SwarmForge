@@ -45,6 +45,7 @@ public class ClientTelemetryHudUpdater {
         AnimationTimer timer = new AnimationTimer() {
             private long lastSimRenderNano = 0L;
             private long lastCpuSampleNano = 0L;
+            private long lastHudStatsNano = 0L;
             private long targetIntervalNano = 50_000_000L; // 50ms baseline = 20 FPS
 
             @Override
@@ -156,12 +157,15 @@ public class ClientTelemetryHudUpdater {
                     }
                 }
 
-                updateScoreboardHud(isMatchmaking);
-                updateAudioSynthesizer(isSimRunning);
                 if (client.simWorldViewer != null && client.localSimulation != null && client.simWorldViewer.getActiveSimulation() != client.localSimulation) {
                     client.simWorldViewer.setSimulation(client.localSimulation);
                 }
-                updateStatisticsDashboard(tick, isSimRunning, isPlaying);
+                if (now - lastHudStatsNano >= 200_000_000L) {
+                    lastHudStatsNano = now;
+                    updateScoreboardHud(isMatchmaking);
+                    updateAudioSynthesizer(isSimRunning);
+                    updateStatisticsDashboard(tick, isSimRunning, isPlaying);
+                }
             }
         };
         timer.start();
@@ -320,30 +324,35 @@ public class ClientTelemetryHudUpdater {
                 foodAmt += cFood;
                 waterAmt += cWater;
 
-                for (EntityRef ind : col.getLivingIndividuals()) {
-                    if (!ind.isAlive()) continue;
-                    if (ind.getCaste() == Caste.QUEEN) {
-                        royalCare++;
-                    } else if (ind.getState() == AiState.FORAGE
-                            || ind.getJob() == Job.FORAGER
-                            || ind.isCarryingFood()) {
-                        foraging++;
-                    } else if (ind.getState() == AiState.DIG
-                            || ind.getJob() == Job.BUILDER
-                            || ind.getCarriedItem() == CarriedItem.EARTH) {
-                        digging++;
-                    } else if (ind.getState() == AiState.TEND_BROOD
-                            || ind.getJob() == Job.NURSE
-                            || ind.getCarriedItem() == CarriedItem.BROOD) {
-                        nursing++;
-                    } else if (ind.getState() == AiState.ATTACKING
-                            || ind.getState() == AiState.PATROL
-                            || ind.getJob() == Job.GUARD
-                            || ind.getCaste() == Caste.SOLDIER) {
-                        guarding++;
-                    } else {
-                        resting++;
-                    }
+                var dod = col.getDodBuffer();
+                var cog = col.getCognitiveBuffer();
+                var meta = col.getMetadataBuffer();
+                byte queenOrd = (byte) Caste.QUEEN.ordinal();
+                byte soldierOrd = (byte) Caste.SOLDIER.ordinal();
+                byte forageState = (byte) AiState.FORAGE.ordinal();
+                byte digState = (byte) AiState.DIG.ordinal();
+                byte broodState = (byte) AiState.TEND_BROOD.ordinal();
+                byte attackState = (byte) AiState.ATTACKING.ordinal();
+                byte patrolState = (byte) AiState.PATROL.ordinal();
+                byte foragerJob = (byte) Job.FORAGER.ordinal();
+                byte builderJob = (byte) Job.BUILDER.ordinal();
+                byte nurseJob = (byte) Job.NURSE.ordinal();
+                byte guardJob = (byte) Job.GUARD.ordinal();
+                byte foodItem = (byte) CarriedItem.FOOD.ordinal();
+                byte earthItem = (byte) CarriedItem.EARTH.ordinal();
+                byte broodItem = (byte) CarriedItem.BROOD.ordinal();
+                for (int s = 0, n = dod.getCount(); s < n; s++) {
+                    if (dod.alive[s] == 0) continue;
+                    byte c = dod.caste[s];
+                    byte j = dod.job[s];
+                    byte st = meta.aiState[s];
+                    byte item = cog.carriedItem[s];
+                    if (c == queenOrd) royalCare++;
+                    else if (st == forageState || j == foragerJob || item == foodItem) foraging++;
+                    else if (st == digState || j == builderJob || item == earthItem) digging++;
+                    else if (st == broodState || j == nurseJob || item == broodItem) nursing++;
+                    else if (st == attackState || st == patrolState || j == guardJob || c == soldierOrd) guarding++;
+                    else resting++;
                 }
 
                 Map<String, Integer> casteMap = new HashMap<>();
@@ -437,7 +446,7 @@ public class ClientTelemetryHudUpdater {
                 String weather = client.localSimulation.getWeather() != null ? client.localSimulation.getWeather().getCurrentWeatherType() : "Clear";
                 String season = client.localSimulation.getSeasonManager() != null ? client.localSimulation.getSeasonManager().getCurrentSeason().name() : "SUMMER";
                 boolean hasRiver = client.localSimulation.getTerrarium() != null && client.localSimulation.getTerrarium().hasWater();
-                int popCount = client.localSimulation.getColonies().stream().mapToInt(c -> c.getLivingIndividuals().size()).sum();
+                int popCount = client.localSimulation.getColonies().stream().mapToInt(Colony::getPopulation).sum();
                 double zoom = client.simWorldViewer != null ? client.simWorldViewer.getZoom() : 7.5;
                 double windSpd = client.localSimulation.getWeather() != null ? client.localSimulation.getWeather().getWindSpeed() : 5.0;
                 double rainRate = client.localSimulation.getWeather() != null ? client.localSimulation.getWeather().getRainfallIntensity() : 0.0;
@@ -446,21 +455,6 @@ public class ClientTelemetryHudUpdater {
                 SimulationAudioManager.getInstance().updateState(
                         "Forest", weather, season, hasRiver, popCount, zoom, isPlaying && client.isSim3DFocused()
                 );
-
-                if (client.statisticsDashboard != null && !client.localSimulation.getColonies().isEmpty()) {
-                    var colony = client.localSimulation.getColonies().get(0);
-                    var stats = new org.swarmforge.client.ui.ColonyStats();
-                    stats.population = colony.getLivingIndividuals().size();
-                    stats.queens = colony.countByCaste(Caste.QUEEN);
-                    stats.workers = colony.countByCaste(Caste.WORKER);
-                    stats.soldiers = colony.countByCaste(Caste.SOLDIER);
-                    stats.food = colony.getFoodStored();
-                    stats.water = colony.getWaterStored();
-                    stats.tickRate = client.localSimulation.getActualTicksPerSecond();
-                    stats.targetTickRate = client.localSimulation.getTargetTicksPerSecond();
-                    stats.simTicks = client.localSimulation.getTickCount();
-                    client.statisticsDashboard.update(stats);
-                }
             }
         };
         localUpdateTimer.start();

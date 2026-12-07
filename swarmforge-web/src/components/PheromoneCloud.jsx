@@ -193,17 +193,8 @@ export default function PheromoneCloud() {
             }
         }
 
-        // Zero out unused points
-        for (let k = idx; k < MAX_POINTS; k++) {
-            positions[k * 3] = 0
-            positions[k * 3 + 1] = -100
-            positions[k * 3 + 2] = 0
-            sizes[k] = 0
-        }
-
         geometry.attributes.position.needsUpdate = true
         geometry.attributes.color.needsUpdate = true
-        geometry.attributes.size.needsUpdate = true
         geometry.setDrawRange(0, idx)
     })
 

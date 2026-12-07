@@ -196,7 +196,6 @@ public class TickComputationGraphExecutorTest {
         for (int i = 0; i < 2; i++) {
             colony.createSoldier();
         }
-        colony.syncDodBuffer();
 
         assertTrue(org.swarmforge.core.domain.ColonyCensusTracker.hasLivingQueenSoA(colony.getDodBuffer()));
         assertEquals(1, org.swarmforge.core.domain.ColonyCensusTracker.countByCasteSoA(colony.getDodBuffer(), org.swarmforge.core.domain.Caste.QUEEN));

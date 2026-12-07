@@ -40,6 +40,7 @@ public class WeatherPrecipitationRenderer {
     private final List<Geometry> snowFlakes = new ArrayList<>();
     private final List<Geometry> hailPellets = new ArrayList<>();
     private final List<Geometry> gamifiedHailCubes = new ArrayList<>();
+    private final Quaternion scratchRainSlant = new Quaternion();
 
     private int worldWidth = 64;
     private int worldHeight = 64;
@@ -144,13 +145,15 @@ public class WeatherPrecipitationRenderer {
         boolean isSnowing = showPrecipitation && (state == WeatherState.SNOW || state == WeatherState.BLIZZARD || snowRate > 0.5f);
         boolean isHailing = showPrecipitation && (state == WeatherState.HAIL);
 
-        // Rain Slant angle: Cylinder is Z-aligned in jME3, so rotate HALF_PI around X to orient vertically
-        Quaternion rainSlant = new Quaternion().fromAngles(FastMath.HALF_PI + windDz * 0.03f, windRad, -windDx * 0.03f);
+        // Reuse scratch Quaternion and only compute slant when actually raining
+        if (isRaining) {
+            scratchRainSlant.fromAngles(FastMath.HALF_PI + windDz * 0.03f, windRad, -windDx * 0.03f);
+        }
 
         for (Geometry drop : rainDrops) {
             drop.setCullHint(isRaining ? com.jme3.scene.Spatial.CullHint.Never : com.jme3.scene.Spatial.CullHint.Always);
             if (isRaining && tpf > 0.0001f) {
-                drop.setLocalRotation(rainSlant);
+                drop.setLocalRotation(scratchRainSlant);
                 Vector3f pos = drop.getLocalTranslation();
                 float fallSpeed = 22f + (rainRate / 5f) * 4f;
                 pos.y -= tpf * fallSpeed;

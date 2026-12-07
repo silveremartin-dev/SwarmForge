@@ -72,9 +72,11 @@ public class DualEngineBenchmark {
         List<ComparisonRecord> records = new ArrayList<>();
 
         for (int population : populationTiers) {
-            // Adaptive tick count for massive scales to execute in seconds while maintaining statistical accuracy
-            int activeTicks = population >= 500_000 ? 2 : (population >= 100_000 ? 3 : (population >= 20_000 ? 5 : 10));
-            int activeWarmup = population >= 500_000 ? 1 : 2;
+            // Honor explicit CLI --ticks / --warmup flags; otherwise use adaptive counts
+            int defaultTicks = population >= 500_000 ? 2 : (population >= 100_000 ? 3 : (population >= 20_000 ? 5 : 10));
+            int defaultWarmup = population >= 500_000 ? 1 : 2;
+            int activeTicks = benchmarkTicks > 0 ? Math.min(benchmarkTicks, defaultTicks * 5) : defaultTicks;
+            int activeWarmup = warmupTicks > 0 ? warmupTicks : defaultWarmup;
 
             System.out.printf("%n================================================================================%n");
             System.out.printf("  BENCHMARK TIER: %,d ENTITIES (Ticks: %d, Step: %.2fs)%n", population, activeTicks, dt);

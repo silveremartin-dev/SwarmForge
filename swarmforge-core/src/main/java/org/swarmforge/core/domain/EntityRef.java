@@ -177,7 +177,11 @@ public record EntityRef(Colony colony, int entityId) implements AgentView {
         int s = slot();
         if (s < 0) return null;
         Genome g = meta().genome[s];
-        return g != null ? g : (meta().haplodiploidGenome[s] != null ? Genome.fromHaplodiploid(meta().haplodiploidGenome[s]) : null);
+        if (g == null && meta().haplodiploidGenome[s] != null) {
+            g = Genome.fromHaplodiploid(meta().haplodiploidGenome[s]);
+            meta().genome[s] = g;
+        }
+        return g;
     }
     public void setGenome(Genome g) { int s = slot(); if (s >= 0) meta().genome[s] = g; }
     public HaplodiploidGenome getHaplodiploidGenome() { int s = slot(); return s >= 0 ? meta().haplodiploidGenome[s] : null; }

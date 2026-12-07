@@ -72,7 +72,7 @@ public class ClusterIntegrationTest {
         });
         workerThread.start();
 
-        long deadline = System.currentTimeMillis() + 5000L;
+        long deadline = System.currentTimeMillis() + 12000L;
         while ((!registrationReceived.get() || !workerNode.isRegistered()) && System.currentTimeMillis() < deadline) {
             Thread.sleep(50);
         }

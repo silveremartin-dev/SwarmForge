@@ -34,9 +34,6 @@ public class FSMArchitecture implements ReasoningArchitecture {
         FLEEING,
         NURSING,
         RESTING,
-        WAGGLE_DANCING,
-        BIOSTRUCTURE_LOCKED,
-        NECROPHORE_TRANSPORT,
         THERMOREGULATING,
         LARVAL_TROPHALLAXIS,
         TANDEM_RUNNING
@@ -67,9 +64,6 @@ public class FSMArchitecture implements ReasoningArchitecture {
         map.put(State.FLEEING, (a, c, f) -> f.handleFleeing(a, c, f));
         map.put(State.NURSING, (a, c, f) -> f.handleNursing(a, c, f));
         map.put(State.RESTING, (a, c, f) -> f.handleResting(a, c, f));
-        map.put(State.WAGGLE_DANCING, (a, c, f) -> f.handleWaggleDancing(a, c, f));
-        map.put(State.BIOSTRUCTURE_LOCKED, (a, c, f) -> f.handleBiostructureLocked(a, c, f));
-        map.put(State.NECROPHORE_TRANSPORT, (a, c, f) -> f.handleNecrophoreTransport(a, c, f));
         map.put(State.THERMOREGULATING, (a, c, f) -> f.handleThermoregulating(a, c, f));
         map.put(State.LARVAL_TROPHALLAXIS, (a, c, f) -> f.handleLarvalTrophallaxis(a, c, f));
         map.put(State.TANDEM_RUNNING, (a, c, f) -> f.handleTandemRunning(a, c, f));
@@ -329,60 +323,6 @@ public class FSMArchitecture implements ReasoningArchitecture {
     }
 
     // === Species-Specific Behavioral State Handlers ===
-
-    private Action handleWaggleDancing(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof EntityRef ind && ind.getSpecies() != null && ind.getSpecies().canPerformWaggleDance()) {
-            if (ctx != null && ctx.hasFoodNearby(agent)) {
-                float[] foodPos = ctx.getNearestFoodPosition(agent);
-                if (foodPos != null) {
-                    float dx = foodPos[0] - agent.getX();
-                    float dy = foodPos[1] - agent.getY();
-                    float dist = (float) Math.hypot(dx, dy);
-                    ind.setHeading((float) Math.atan2(dy, dx));
-                    transitionTo(State.IDLE);
-                    return Action.move(dx / (dist + 0.001f), dy / (dist + 0.001f), 0);
-                }
-            }
-        }
-        transitionTo(State.IDLE);
-        return Action.rest();
-    }
-
-    private Action handleBiostructureLocked(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof EntityRef ind && ind.getSpecies() != null && ind.getSpecies().canPerformBiostructures()) {
-            ind.setEnergy(Math.max(0.0f, ind.getEnergy() - 0.005f));
-            float waterLevel = ctx != null ? ctx.getWaterLevel(agent.getX(), agent.getY(), agent.getZ()) : 0.0f;
-            if (waterLevel > 0.3f) {
-                // Living raft flotation buoyancy: maintain floating surface position
-                ind.setPosition(ind.getX(), ind.getY(), Math.max(0.0f, ind.getZ() + 0.2f));
-            }
-            return Action.rest();
-        }
-        transitionTo(State.IDLE);
-        return Action.rest();
-    }
-
-    private Action handleNecrophoreTransport(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (agent instanceof EntityRef ind) {
-            if (ind.getCarriedItem() == CarriedItem.DEAD_ANT) {
-                // Necrophorism: carry away from nest entrance towards external refuse midden (d > 8.0m)
-                float dx = agent.getX() - agent.getHomeX();
-                float dy = agent.getY() - agent.getHomeY();
-                float dist = (float) Math.hypot(dx, dy);
-                if (dist > 8.0f) {
-                    ind.setCarriedItem(CarriedItem.NONE);
-                    transitionTo(State.IDLE);
-                    return Action.rest();
-                }
-                if (dist < 0.1f) {
-                    return randomMove(agent);
-                }
-                return Action.move(dx / dist, dy / dist, 0);
-            }
-        }
-        transitionTo(State.IDLE);
-        return Action.rest();
-    }
 
     private Action handleThermoregulating(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
         if (agent instanceof EntityRef ind && ctx != null) {

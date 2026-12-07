@@ -35,6 +35,7 @@ public final class DodEntityMetadataBuffer {
     private static final int INITIAL_CAPACITY = 256;
     private static final float GROWTH_FACTOR = 1.5f;
     private static final AtomicLong ENTITY_NUMBER_GEN = new AtomicLong(1);
+    private static final ResourceType[] RESOURCE_TYPES = ResourceType.values();
 
     public static final int FLAG_CLIMBING_TREE = 1;
     public static final int FLAG_CARRYING_RESOURCE = 2;
@@ -179,9 +180,8 @@ public final class DodEntityMetadataBuffer {
     /** Returns the carried {@link ResourceType} or {@code null} if none. */
     public ResourceType getCarriedResourceType(int slot) {
         byte b = carriedResourceType[slot];
-        if (b < 0) return null;
-        ResourceType[] vals = ResourceType.values();
-        return b < vals.length ? vals[b] : null;
+        if (b < 0 || b >= RESOURCE_TYPES.length) return null;
+        return RESOURCE_TYPES[b];
     }
 
     /** Sets the carried {@link ResourceType} (or {@code null} to clear). */

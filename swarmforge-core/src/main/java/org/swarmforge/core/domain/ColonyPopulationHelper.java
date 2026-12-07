@@ -11,7 +11,6 @@ import org.swarmforge.core.engine.DodCognitiveStateBuffer;
 import org.swarmforge.core.engine.DodEntityMetadataBuffer;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
@@ -90,21 +89,5 @@ public final class ColonyPopulationHelper {
         colony.unregisterEntity(uuid, ref.entityId());
         colony.getDodBuffer().removeSlotSwapWithLast(slot, colony.getCognitiveBuffer(), colony.getMetadataBuffer());
         return true;
-    }
-
-    /** No-op in pure DOD mode: SoA buffers are always the single source of truth; compacts any dead slots. */
-    public static void syncDodBuffer(Colony colony) {
-        CompactDodEntityBuffer dod = colony.getDodBuffer();
-        DodCognitiveStateBuffer cog = colony.getCognitiveBuffer();
-        DodEntityMetadataBuffer meta = colony.getMetadataBuffer();
-        if (dod == null) return;
-        for (int s = dod.getCount() - 1; s >= 0; s--) {
-            if (dod.alive[s] == 0) {
-                int eid = dod.slotToEntityId[s];
-                UUID uuid = meta.getUuid(s);
-                colony.unregisterEntity(uuid, eid);
-                dod.removeSlotSwapWithLast(s, cog, meta);
-            }
-        }
     }
 }

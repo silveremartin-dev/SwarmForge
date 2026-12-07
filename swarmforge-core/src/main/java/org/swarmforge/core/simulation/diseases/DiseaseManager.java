@@ -366,10 +366,9 @@ public class DiseaseManager {
     private EntityRef findIndividual(UUID id) {
         if (id == null) return null;
         for (Colony colony : simulation.getColonies()) {
-            for (EntityRef ind : colony.getLivingIndividuals()) {
-                if (id.equals(ind.getId())) {
-                    return ind;
-                }
+            EntityRef found = colony.findEntity(id);
+            if (found != null && found.isAlive()) {
+                return found;
             }
         }
         return null;

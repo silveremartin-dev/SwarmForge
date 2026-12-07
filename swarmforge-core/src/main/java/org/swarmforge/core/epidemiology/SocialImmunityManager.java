@@ -131,7 +131,23 @@ public class SocialImmunityManager implements Serializable {
         int susceptible = 0, exposed = 0, infected = 0, sporulatingDead = 0, immune = 0;
 
         for (EntityRef ind : livingIndividuals) {
-            IndividualInfection inf = infectionRegistry.computeIfAbsent(ind.getId(), k -> new IndividualInfection(k));
+            // Environmental voxel infection check before allocating an IndividualInfection record
+            int vx = Math.max(0, Math.min(grid.getWidth() - 1, (int) Math.floor(ind.getX() - ind.getHomeX() + grid.getWidth() * 0.5f)));
+            int vy = Math.max(0, Math.min(grid.getHeight() - 1, (int) Math.floor(ind.getY() - ind.getHomeY() + grid.getHeight() * 0.5f)));
+            int vz = Math.max(0, Math.min(grid.getDepth() - 1, (int) Math.floor(Math.abs(ind.getZ()))));
+            NestVoxelGrid.VoxelCell cell = grid.getVoxel(vx, vy, vz);
+            boolean hasSpores = cell != null && cell.getFungalSporeLoad() > 0.1f;
+
+            UUID indId = ind.getId();
+            IndividualInfection inf = infectionRegistry.get(indId);
+            if (inf == null && !hasSpores) {
+                susceptible++;
+                continue;
+            }
+            if (inf == null) {
+                inf = new IndividualInfection(indId);
+                infectionRegistry.put(indId, inf);
+            }
 
             // Tick infection lifecycle in seconds
             float pathogenResistance = (ind.getHaplodiploidGenome() != null) ? ind.getHaplodiploidGenome().getPathogenResistance() : 1.0f;
@@ -145,13 +161,7 @@ public class SocialImmunityManager implements Serializable {
                 }
             }
 
-            // Environmental voxel infection transmission (map into local NestVoxelGrid coordinates)
-            int vx = Math.max(0, Math.min(grid.getWidth() - 1, (int) Math.floor(ind.getX() - ind.getHomeX() + grid.getWidth() * 0.5f)));
-            int vy = Math.max(0, Math.min(grid.getHeight() - 1, (int) Math.floor(ind.getY() - ind.getHomeY() + grid.getHeight() * 0.5f)));
-            int vz = Math.max(0, Math.min(grid.getDepth() - 1, (int) Math.floor(Math.abs(ind.getZ()))));
-
-            NestVoxelGrid.VoxelCell cell = grid.getVoxel(vx, vy, vz);
-            if (cell != null && cell.getFungalSporeLoad() > 0.1f) {
+            if (hasSpores) {
                 // Propolis coating reduces environmental spore germination rate by up to 90%!
                 float effectiveSporeLoad = cell.getFungalSporeLoad() * (1.0f - cell.getPropolisCoating() * 0.90f);
                 inf.exposeToSpores(PathogenType.BEAUVERIA_BASSIANA, effectiveSporeLoad * 0.1f);

@@ -84,8 +84,4 @@ public final class ServerCheckpointSerializer {
             throw new IOException(e);
         }
     }
-
-    public byte[] serializeIndividuals(Collection<EntityRef> individuals) throws IOException {
-        return new byte[0];
-    }
 }

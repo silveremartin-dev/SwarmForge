@@ -219,7 +219,7 @@ public class ServerWorldManager {
             ServerCheckpointSerializer serializer = new ServerCheckpointSerializer();
             byte[] cellsData = serializer.serializeCells(targetTerrarium);
             byte[] coloniesData = serializer.serializeColonies(simulation.getColonies());
-            byte[] individualsData = serializer.serializeIndividuals(new ArrayList<>());
+            byte[] individualsData = new byte[0];
             long tickCount = simulation.getTickCount();
             int width = targetTerrarium.getWidth();
             int height = targetTerrarium.getHeight();

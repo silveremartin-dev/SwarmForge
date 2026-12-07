@@ -97,9 +97,13 @@ public final class ServerLifecycleHelper {
                                 cache.setTick(simId, sim.getTickCount());
                                 java.util.Map<String, String> batch = new java.util.HashMap<>();
                                 for (Colony colony : sim.getColonies()) {
-                                    for (EntityRef ind : colony.getLivingIndividuals()) {
-                                        batch.put(ind.getId().toString(),
-                                                ind.getX() + "," + ind.getY() + "," + ind.getZ());
+                                    var dod = colony.getDodBuffer();
+                                    var meta = colony.getMetadataBuffer();
+                                    int n = Math.min(dod.getCount(), dod.posX.length);
+                                    for (int s = 0; s < n; s++) {
+                                        if (dod.alive[s] == 0) continue;
+                                        batch.put(meta.getUuid(s).toString(),
+                                                dod.posX[s] + "," + dod.posY[s] + "," + dod.posZ[s]);
                                     }
                                 }
                                 cache.setIndividualPositionsBatch(simId, batch);

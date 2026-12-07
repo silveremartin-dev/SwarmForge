@@ -6,6 +6,7 @@ pub struct PheromoneGrid {
     pub height: usize,
     pub trail_field: Vec<f32>,
     pub alarm_field: Vec<f32>,
+    scratch_field: Vec<f32>,
     pub diffusion_rate: f32,
     pub evaporation_rate: f32,
     pub active: bool,
@@ -20,6 +21,7 @@ impl PheromoneGrid {
             height,
             trail_field: vec![0.0; size],
             alarm_field: vec![0.0; size],
+            scratch_field: vec![0.0; size],
             diffusion_rate: 0.05,
             evaporation_rate: 0.002,
             active: false,
@@ -69,14 +71,13 @@ impl PheromoneGrid {
         let w = self.width;
         let d = self.depth;
         let h = self.height;
-        let any_trail = Self::diffuse_field(&mut self.trail_field, w, d, h, diff, decay);
-        let any_alarm = Self::diffuse_field(&mut self.alarm_field, w, d, h, diff, decay);
+        let any_trail = Self::diffuse_field(&mut self.trail_field, &mut self.scratch_field, w, d, h, diff, decay);
+        let any_alarm = Self::diffuse_field(&mut self.alarm_field, &mut self.scratch_field, w, d, h, diff, decay);
         self.active = any_trail || any_alarm;
     }
 
-    fn diffuse_field(field: &mut Vec<f32>, w: usize, d: usize, h: usize, diff: f32, decay: f32) -> bool {
-        let len = field.len();
-        let mut next = vec![0.0f32; len];
+    fn diffuse_field(field: &mut Vec<f32>, next: &mut Vec<f32>, w: usize, d: usize, h: usize, diff: f32, decay: f32) -> bool {
+        next.fill(0.0);
         let mut any_nonzero = false;
 
         for z in 0..h {
@@ -102,7 +103,7 @@ impl PheromoneGrid {
                 }
             }
         }
-        *field = next;
+        std::mem::swap(field, next);
         any_nonzero
     }
 }

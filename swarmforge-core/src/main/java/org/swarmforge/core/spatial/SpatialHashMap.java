@@ -43,6 +43,7 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
     private int[] bucketOf = new int[INITIAL_CAPACITY];
     private int[] next = new int[INITIAL_CAPACITY];
     private int count = 0;
+    private int activeCount = 0;
 
     private final Map<T, Integer> reverseLookup = new HashMap<>(INITIAL_CAPACITY);
 
@@ -98,6 +99,7 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
         next[slot] = bucketHead[b];
         bucketHead[b] = slot;
         reverseLookup.put(element, slot);
+        activeCount++;
     }
 
     /**
@@ -123,6 +125,7 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
         bucketOf[slot] = b;
         next[slot] = bucketHead[b];
         bucketHead[b] = slot;
+        activeCount++;
     }
 
     private void removeSlot(int slot) {
@@ -140,6 +143,7 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
                 next[cur] = -1;
                 bucketOf[cur] = -1;
                 items[cur] = null;
+                activeCount--;
                 return;
             }
             prev = cur;
@@ -184,6 +188,7 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
         bucketOf[slot] = b;
         next[slot] = bucketHead[b];
         bucketHead[b] = slot;
+        activeCount++;
     }
 
     @Override
@@ -254,11 +259,12 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
         Arrays.fill(bucketHead, -1);
         Arrays.fill(items, 0, count, null);
         count = 0;
+        activeCount = 0;
         reverseLookup.clear();
     }
 
     @Override
     public int size() {
-        return reverseLookup.size();
+        return activeCount;
     }
 }

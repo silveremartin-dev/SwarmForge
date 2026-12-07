@@ -110,23 +110,19 @@ public class FloodDisaster implements DisasterEvent {
             }
         }
 
-        // Drown submerged ants progressively scaled by duration exposure & intensity
-        if (simulation != null) {
+        // Drown submerged ants progressively scaled by duration exposure & intensity via SoA
+        if (simulation != null && terrarium != null) {
             float drowningDamagePerTick = (intensity * 25.0f / Math.max(1, durationTicks / 10));
             for (Colony colony : simulation.getColonies()) {
-                for (EntityRef ant : colony.getLivingIndividuals()) {
-                    if (ant.getZ() < currentWaterLevel) {
-                        if (terrarium != null) {
-                            int ax = (int) ant.getX();
-                            int ay = (int) ant.getY();
-                            int az = (int) ant.getZ();
-                            if (terrarium.inBounds(ax, ay, az)) {
-                                TerrariumCell cell = terrarium.getCell(ax, ay, az);
-                                if (cell.material() == TerrariumCell.Material.WATER) {
-                                    ant.takeDamage(drowningDamagePerTick);
-                                }
-                            }
-                        }
+                var dod = colony.getDodBuffer();
+                for (int s = 0, n = dod.getCount(); s < n; s++) {
+                    if (dod.alive[s] == 0 || dod.posZ[s] >= currentWaterLevel) continue;
+                    int ax = (int) dod.posX[s];
+                    int ay = (int) dod.posY[s];
+                    int az = (int) dod.posZ[s];
+                    if (terrarium.inBounds(ax, ay, az)
+                            && terrarium.getCell(ax, ay, az).material() == TerrariumCell.Material.WATER) {
+                        colony.entityAtSlot(s).takeDamage(drowningDamagePerTick);
                     }
                 }
             }

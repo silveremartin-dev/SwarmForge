@@ -63,7 +63,8 @@ public class SimulationContextImpl implements SimulationContext {
         // Query spatial index for enemies within radius 5
         var neighbors = simulation.getSpatialIndex().queryRadius(agent.getX(), agent.getY(),
                 agent.getZ(), 5.0f);
-        org.swarmforge.core.domain.Colony agentColony = simulation.getColony(agent.getColonyId());
+        org.swarmforge.core.domain.Colony agentColony = (agent instanceof EntityRef ref)
+                ? ref.colony() : simulation.getColony(agent.getColonyId());
         for (EntityRef neighbor : neighbors) {
             if (isEnemy(agentColony, agent, neighbor)) {
                 return true;
@@ -91,7 +92,8 @@ public class SimulationContextImpl implements SimulationContext {
                 agent.getZ(), 10.0f);
         EntityRef nearest = null;
         float minDistSq = Float.MAX_VALUE;
-        org.swarmforge.core.domain.Colony agentColony = simulation.getColony(agent.getColonyId());
+        org.swarmforge.core.domain.Colony agentColony = (agent instanceof EntityRef ref)
+                ? ref.colony() : simulation.getColony(agent.getColonyId());
 
         for (EntityRef neighbor : neighbors) {
             if (isEnemy(agentColony, agent, neighbor)) {

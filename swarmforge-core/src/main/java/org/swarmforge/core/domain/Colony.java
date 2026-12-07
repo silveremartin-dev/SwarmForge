@@ -321,10 +321,6 @@ public class Colony implements Serializable {
     public org.swarmforge.core.engine.DodCognitiveStateBuffer getCognitiveBuffer() { return cognitiveBuffer; }
     public org.swarmforge.core.engine.DodEntityMetadataBuffer getMetadataBuffer() { return metadataBuffer; }
 
-    public void syncDodBuffer() {
-        ColonyPopulationHelper.syncDodBuffer(this);
-    }
-
     /** Returns live entity handles synthesized from the contiguous SoA buffer. */
     public List<EntityRef> getLivingIndividuals() {
         int n = dodBuffer.getCount();

@@ -1,15 +1,16 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, lazy, Suspense } from 'react'
 import { useSimulationStore } from './store/simulationStore'
 import Navbar from './components/Navbar'
 import SimulationControlPanel from './components/SimulationControlPanel'
-import SimulationVisualViewport from './components/SimulationVisualViewport'
-import GodModePanel from './components/GodModePanel'
-import StatisticsDashboardPanel from './components/StatisticsDashboardPanel'
-import EventLogPanel from './components/EventLogPanel'
-import SettingsPanel from './components/SettingsPanel'
 import ToastContainer from './components/ToastContainer'
 import { soundEngine } from './utils/soundEngine'
 import { showToast } from './store/toastStore'
+
+const SimulationVisualViewport = lazy(() => import('./components/SimulationVisualViewport'))
+const GodModePanel = lazy(() => import('./components/GodModePanel'))
+const StatisticsDashboardPanel = lazy(() => import('./components/StatisticsDashboardPanel'))
+const EventLogPanel = lazy(() => import('./components/EventLogPanel'))
+const SettingsPanel = lazy(() => import('./components/SettingsPanel'))
 
 export default function App() {
     const activeTab = useSimulationStore(s => s.activeTab)
@@ -120,6 +121,7 @@ export default function App() {
 
             {/* Main Content Area: Direct 6 Tabs (1:1 JavaFX Client) */}
             <main style={{ flex: 1, overflow: 'hidden', display: 'flex', position: 'relative' }}>
+                <Suspense fallback={<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.7 }}>Loading...</div>}>
                 {(activeTab === 'SIMULATION' || !['VISUAL_3D', 'GOD_MODE', 'STATISTICS', 'EVENT_LOG', 'SETTINGS'].includes(activeTab)) && (
                     <div style={{ flex: 1, overflowY: 'auto' }}>
                         <SimulationControlPanel />
@@ -150,6 +152,7 @@ export default function App() {
                         <SettingsPanel />
                     </div>
                 )}
+                </Suspense>
             </main>
         </div>
     )

@@ -77,12 +77,17 @@ public class ComputeClusterManager implements org.swarmforge.core.compute.Comput
     }
 
     public ComputeNodeInfo getNextNode() {
-        if (nodes.isEmpty())
+        int size = nodes.size();
+        if (size == 0)
             return null;
-        // Simple Round Robin
-        var nodeList = nodes.values().stream().toList();
-        int idx = roundRobinCounter.getAndIncrement() % nodeList.size();
-        return nodeList.get(Math.abs(idx));
+        int target = Math.floorMod(roundRobinCounter.getAndIncrement(), size);
+        int i = 0;
+        ComputeNodeInfo fallback = null;
+        for (ComputeNodeInfo info : nodes.values()) {
+            if (i++ == target) return info;
+            fallback = info;
+        }
+        return fallback;
     }
 
     public ComputeNodeInfo getGpuNode() {

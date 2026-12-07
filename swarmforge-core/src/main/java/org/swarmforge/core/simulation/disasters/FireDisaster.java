@@ -149,21 +149,20 @@ public class FireDisaster implements DisasterEvent {
             });
         }
 
-        // Damage ants progressively based on duration exposure and intensity (surface only)
+        // Damage ants progressively based on duration exposure and intensity (surface only) via SoA
         if (simulation != null) {
+            float radiusSq = currentRadius * currentRadius;
+            float baseDamage = intensity * 12.0f / Math.max(1, durationTicks / 10);
             for (Colony colony : simulation.getColonies()) {
-                List<EntityRef> ants = colony.getLivingIndividuals();
-                for (EntityRef ant : ants) {
-                    if (ant.getZ() > 2.0f) {
-                        continue; // Underground ants (Z > 2) are shielded from surface wildfire
-                    }
-                    float dx = ant.getX() - centerX;
-                    float dy = ant.getY() - centerY;
-                    float dist = (float) Math.sqrt(dx * dx + dy * dy);
-
-                    if (dist <= currentRadius) {
-                        float damagePerTick = (intensity * 12.0f / Math.max(1, durationTicks / 10)) * (1f - dist / currentRadius);
-                        ant.takeDamage(damagePerTick);
+                var dod = colony.getDodBuffer();
+                for (int s = 0, n = dod.getCount(); s < n; s++) {
+                    if (dod.alive[s] == 0 || dod.posZ[s] > 2.0f) continue;
+                    float dx = dod.posX[s] - centerX;
+                    float dy = dod.posY[s] - centerY;
+                    float distSq = dx * dx + dy * dy;
+                    if (distSq <= radiusSq) {
+                        float dist = (float) Math.sqrt(distSq);
+                        colony.entityAtSlot(s).takeDamage(baseDamage * (1f - dist / currentRadius));
                         damagedAnts++;
                     }
                 }

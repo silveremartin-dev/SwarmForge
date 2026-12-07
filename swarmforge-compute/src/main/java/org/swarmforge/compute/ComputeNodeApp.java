@@ -136,7 +136,7 @@ public class ComputeNodeApp {
             } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ComputeNodeApp").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             String myHost = System.getenv().getOrDefault("COMPUTE_HOST", System.getenv().getOrDefault("MY_HOST", hostIp));
             String myAddress = myHost + ":" + myPort;
-            RegisterNodeResponse response = stub.withDeadlineAfter(3, TimeUnit.SECONDS).registerNode(
+            RegisterNodeResponse response = stub.withDeadlineAfter(8, TimeUnit.SECONDS).registerNode(
                     RegisterNodeRequest.newBuilder()
                             .setNodeId(nodeId)
                             .setAddress(myAddress)
@@ -228,6 +228,9 @@ public class ComputeNodeApp {
 
     // === Service Implementation ===
 
+    private final ThreadLocal<org.swarmforge.core.engine.CompactDodEntityBuffer> tickScratchBuffer =
+            ThreadLocal.withInitial(() -> new org.swarmforge.core.engine.CompactDodEntityBuffer(256));
+
     class ComputeServiceImpl extends ComputeServiceGrpc.ComputeServiceImplBase {
         @Override
         public void processTick(ProcessTickRequest request,
@@ -235,8 +238,8 @@ public class ComputeNodeApp {
             int n = request.getIndividualsCount();
             ProcessTickResponse.Builder response = ProcessTickResponse.newBuilder();
             if (n > 0) {
-                org.swarmforge.core.engine.CompactDodEntityBuffer buf =
-                        new org.swarmforge.core.engine.CompactDodEntityBuffer(Math.max(128, n));
+                org.swarmforge.core.engine.CompactDodEntityBuffer buf = tickScratchBuffer.get();
+                buf.clear();
                 for (int i = 0; i < n; i++) {
                     var pos = request.getIndividuals(i).getPosition();
                     buf.spawnUnchecked(null, null, null, pos.getX(), pos.getY(), pos.getZ());
@@ -275,7 +278,9 @@ public class ComputeNodeApp {
                 }
                 float[] result = new float[size];
 
-                org.swarmforge.core.simulation.gpu.GpuComputeDispatcher.setGpuEnabled(gpuEnabled);
+                if (org.swarmforge.core.simulation.gpu.GpuComputeDispatcher.isGpuEnabled() != gpuEnabled) {
+                    org.swarmforge.core.simulation.gpu.GpuComputeDispatcher.setGpuEnabled(gpuEnabled);
+                }
                 org.swarmforge.core.simulation.gpu.GpuComputeDispatcher.dispatchPheromoneCompute(
                         request.getWidth(), request.getHeight(), request.getDepth(),
                         8, data, result, 0.1f, 0.01f);
@@ -299,9 +304,9 @@ public class ComputeNodeApp {
                 StreamObserver<PathfindingResponse> responseObserver) {
             int sx = request.getStart().getX(), sy = request.getStart().getY(), sz = request.getStart().getZ();
             int gx = request.getGoal().getX(), gy = request.getGoal().getY(), gz = request.getGoal().getZ();
-            int w = Math.max(1, request.getTerrainWidth());
-            int h = Math.max(1, request.getTerrainHeight());
-            int d = Math.max(1, request.getTerrainDepth());
+            int w = request.getTerrainWidth() > 0 ? request.getTerrainWidth() : Math.max(sx, gx) + 1;
+            int h = request.getTerrainHeight() > 0 ? request.getTerrainHeight() : Math.max(sy, gy) + 1;
+            int d = request.getTerrainDepth() > 0 ? request.getTerrainDepth() : Math.max(sz, gz) + 1;
             byte[] walkable = request.getTerrainWalkable().toByteArray();
 
             PathfindingResponse.Builder resp = PathfindingResponse.newBuilder();
@@ -364,7 +369,7 @@ public class ComputeNodeApp {
                     }
                 }
             }
-            return java.util.List.of(new int[]{sx, sy, sz}, new int[]{gx, gy, gz});
+            return java.util.List.of();
         }
     }
 
