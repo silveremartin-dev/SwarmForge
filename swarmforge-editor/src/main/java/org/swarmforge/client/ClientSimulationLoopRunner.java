@@ -25,6 +25,7 @@ public class ClientSimulationLoopRunner {
     static void startLocalSimulationLoop(SwarmForgeClient client) {
         if (client.simLoopActive) return;
         client.simLoopActive = true;
+        final java.util.concurrent.atomic.AtomicBoolean stopNotified = new java.util.concurrent.atomic.AtomicBoolean(false);
         client.simLoopExecutor.submit(() -> {
             long lastTime = System.nanoTime();
             while (client.simLoopActive) {
@@ -90,31 +91,37 @@ public class ClientSimulationLoopRunner {
                         long maxTicks = client.simControlPanel.getMaxSimulationTicks();
 
                         if (curTick > 0 && totalPop <= minPopStop) {
-                            int finalPop = totalPop;
-                            Platform.runLater(() -> {
-                                if (client.simControlPanel.isPlaying()) {
-                                    client.simControlPanel.pauseSimulation();
-                                    NotificationOverlay.show(
-                                            client.simSubTabs != null ? client.simSubTabs : client.simControlPanel,
-                                            "🛑 SIMULATION INTERROMPUE : La population totale est tombée à " + finalPop + " (seuil minimal d'arrêt : " + minPopStop + ").",
-                                            NotificationOverlay.NotificationType.WARNING,
-                                            true
-                                    );
-                                }
-                            });
+                            if (stopNotified.compareAndSet(false, true)) {
+                                int finalPop = totalPop;
+                                Platform.runLater(() -> {
+                                    if (client.simControlPanel.isPlaying()) {
+                                        client.simControlPanel.pauseSimulation();
+                                        NotificationOverlay.show(
+                                                client.simSubTabs != null ? client.simSubTabs : client.simControlPanel,
+                                                "SIMULATION PAUSED: Total population reached " + finalPop + " (minimum stop threshold: " + minPopStop + ").",
+                                                NotificationOverlay.NotificationType.WARNING,
+                                                true
+                                        );
+                                    }
+                                });
+                            }
                         } else if (maxTicks > 0 && curTick >= maxTicks) {
-                            long finalMaxTicks = maxTicks;
-                            Platform.runLater(() -> {
-                                if (client.simControlPanel.isPlaying()) {
-                                    client.simControlPanel.pauseSimulation();
-                                    NotificationOverlay.show(
-                                            client.simSubTabs != null ? client.simSubTabs : client.simControlPanel,
-                                            "⏱️ SIMULATION TERMINÉE : La durée maximale de " + finalMaxTicks + " pas de temps (ticks) a été atteinte.",
-                                            NotificationOverlay.NotificationType.INFO,
-                                            true
-                                    );
-                                }
-                            });
+                            if (stopNotified.compareAndSet(false, true)) {
+                                double elapsedSec = client.localSimulation.getElapsedSimulationSeconds();
+                                Platform.runLater(() -> {
+                                    if (client.simControlPanel.isPlaying()) {
+                                        client.simControlPanel.pauseSimulation();
+                                        NotificationOverlay.show(
+                                                client.simSubTabs != null ? client.simSubTabs : client.simControlPanel,
+                                                String.format("SIMULATION COMPLETE: Maximum duration reached (%.1f s).", elapsedSec),
+                                                NotificationOverlay.NotificationType.INFO,
+                                                true
+                                        );
+                                    }
+                                });
+                            }
+                        } else {
+                            stopNotified.set(false);
                         }
                     }
                 } else {

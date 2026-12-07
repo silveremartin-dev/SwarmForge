@@ -38,14 +38,19 @@ public final class SimulationTickExecutor {
         frame.refreshForTick(currentTick, sim.getWeather(), sim.getSoilHydricCoupling(), sim.getDayNightCycle());
 
         // Pre-populate spatial index for individuals before brain decision processing
-        sim.getSpatialIndex().clear();
+        var spatialIndex = sim.getSpatialIndex();
+        spatialIndex.clear();
         for (Colony colony : sim.getColonies()) {
             List<Individual> inds = colony.getIndividuals();
             synchronized (inds) {
                 for (int i = 0; i < inds.size(); i++) {
                     Individual ind = inds.get(i);
                     if (ind.isAlive()) {
-                        sim.getSpatialIndex().insert(ind, ind.getX(), ind.getY(), ind.getZ());
+                        if (spatialIndex instanceof org.swarmforge.core.spatial.SpatialHashMap<Individual> shm) {
+                            shm.insertBulk(ind, ind.getX(), ind.getY(), ind.getZ());
+                        } else {
+                            spatialIndex.insert(ind, ind.getX(), ind.getY(), ind.getZ());
+                        }
                     }
                 }
             }

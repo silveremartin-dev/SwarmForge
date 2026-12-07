@@ -1,5 +1,6 @@
 import React from 'react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 import { Crosshair, X } from 'lucide-react'
 
@@ -16,7 +17,7 @@ export default function ChamberInspectorHUD({ onFocusChamber }) {
         colonies,
         theme,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ selectedChamber: s.selectedChamber, setSelectedChamber: s.setSelectedChamber, setCustomCameraTarget: s.setCustomCameraTarget, ants: s.ants, colonies: s.colonies, theme: s.theme, language: s.language })))
 
     const isDark = theme === 'dark'
     const t = (key, fallback) => getTranslation(language, key, fallback)

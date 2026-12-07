@@ -1,6 +1,7 @@
 import React from 'react'
 import { Save, Trash2, Download, Upload } from 'lucide-react'
 import { useSimulationStore } from '../../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import {
     DEFAULT_WORLD_PRESETS,
     DEFAULT_WEATHER_PRESETS,
@@ -35,7 +36,7 @@ export default function ScenarioEnvironmentSection({ isDark, borderCol, inputBg,
         setRealWeatherCity,
         fetchRealWeather,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ selectedScenarioPresetId: s.selectedScenarioPresetId, setScenarioPresetId: s.setScenarioPresetId, selectedWorldPresetId: s.selectedWorldPresetId, setWorldPresetId: s.setWorldPresetId, selectedWeatherPresetId: s.selectedWeatherPresetId, setWeatherPresetId: s.setWeatherPresetId, masterSeed: s.masterSeed, setMasterSeed: s.setMasterSeed, scenarioDescription: s.scenarioDescription, setScenarioDescription: s.setScenarioDescription, startDateTime: s.startDateTime, setStartDateTime: s.setStartDateTime, exportScenarioJson: s.exportScenarioJson, importScenarioJson: s.importScenarioJson, isRealWeatherMode: s.isRealWeatherMode, realWeatherCity: s.realWeatherCity, realWeatherStatus: s.realWeatherStatus, setRealWeatherMode: s.setRealWeatherMode, setRealWeatherCity: s.setRealWeatherCity, fetchRealWeather: s.fetchRealWeather, language: s.language })))
 
     const t = (key, fallback) => getTranslation(language, key, fallback)
 

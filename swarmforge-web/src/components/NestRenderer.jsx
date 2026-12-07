@@ -2,6 +2,7 @@ import React, { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTerrainHeight } from '../utils/terrainUtils'
 import NestArchitectureMesh from './NestArchitectureMesh'
 
@@ -101,7 +102,7 @@ function SingleNest({ nest, isGhost = false }) {
 }
 
 export default function NestRenderer() {
-    const { nests, phantomNestsVisible, ghostNest } = useSimulationStore()
+    const { nests, phantomNestsVisible, ghostNest } = useSimulationStore(useShallow(s => ({ nests: s.nests, phantomNestsVisible: s.phantomNestsVisible, ghostNest: s.ghostNest })))
 
     return (
         <group>

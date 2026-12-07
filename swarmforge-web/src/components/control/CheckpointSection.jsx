@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useSimulationStore } from '../../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { showToast } from '../../store/toastStore'
 import { Database, Plus, Trash2 } from 'lucide-react'
 
@@ -10,7 +11,7 @@ export default function CheckpointSection({ styles }) {
         createCheckpoint,
         restoreCheckpoint,
         deleteCheckpoint,
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ tick: s.tick, checkpoints: s.checkpoints, createCheckpoint: s.createCheckpoint, restoreCheckpoint: s.restoreCheckpoint, deleteCheckpoint: s.deleteCheckpoint })))
 
     const [checkpointInputLabel, setCheckpointInputLabel] = useState('')
     const [showCheckpointModal, setShowCheckpointModal] = useState(false)

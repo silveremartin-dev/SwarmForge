@@ -62,6 +62,7 @@ public class InsectVisualizer {
 
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
+            mat.setBoolean("UseInstancing", true);
             ColorRGBA color = getColor(caste);
             mat.setColor("Diffuse", color);
             mat.setColor("Ambient", color.mult(0.6f));
@@ -116,6 +117,7 @@ public class InsectVisualizer {
             mesh.updateBound();
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
+            mat.setBoolean("UseInstancing", true);
             mat.setColor("Diffuse", new ColorRGBA(0.96f, 0.96f, 0.90f, 0.88f));
             mat.setColor("Ambient", new ColorRGBA(0.85f, 0.85f, 0.78f, 0.90f));
             mat.setColor("Specular", new ColorRGBA(0.60f, 0.60f, 0.60f, 1.0f));
@@ -150,6 +152,7 @@ public class InsectVisualizer {
 
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
+            mat.setBoolean("UseInstancing", true);
             mat.setColor("Diffuse", new ColorRGBA(0.92f, 0.90f, 0.78f, 0.92f));
             mat.setColor("Ambient", new ColorRGBA(0.80f, 0.78f, 0.65f, 0.92f));
             mat.setColor("Specular", new ColorRGBA(0.40f, 0.40f, 0.35f, 1.0f));
@@ -171,6 +174,7 @@ public class InsectVisualizer {
             mesh.updateBound();
             Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
             mat.setBoolean("UseMaterialColors", true);
+            mat.setBoolean("UseInstancing", true);
             mat.setColor("Diffuse", new ColorRGBA(0.86f, 0.78f, 0.58f, 1.0f));
             mat.setColor("Ambient", new ColorRGBA(0.70f, 0.62f, 0.44f, 1.0f));
             mat.setColor("Specular", new ColorRGBA(0.35f, 0.35f, 0.30f, 1.0f));
@@ -226,6 +230,7 @@ public class InsectVisualizer {
 
         Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
         mat.setBoolean("UseMaterialColors", true);
+        mat.setBoolean("UseInstancing", true);
         ColorRGBA color = getSpeciesColor(caste, species);
         mat.setColor("Diffuse", color);
         mat.setColor("Ambient", color.mult(0.6f));

@@ -31,6 +31,12 @@
             <groupId>org.swarmforge</groupId>
             <artifactId>swarmforge-editor</artifactId>
             <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.swarmforge</groupId>
+                    <artifactId>swarmforge-server</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         
         <!-- jMonkeyEngine for 3D -->
@@ -57,10 +63,10 @@
             <artifactId>javafx-fxml</artifactId>
         </dependency>
         
-        <!-- gRPC for server communication -->
+        <!-- gRPC for server communication (aligned with core/editor grpc-netty) -->
         <dependency>
             <groupId>io.grpc</groupId>
-            <artifactId>grpc-netty-shaded</artifactId>
+            <artifactId>grpc-netty</artifactId>
         </dependency>
         <dependency>
             <groupId>io.grpc</groupId>

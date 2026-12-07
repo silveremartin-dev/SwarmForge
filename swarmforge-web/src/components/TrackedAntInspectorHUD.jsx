@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 import {
     Bug,
@@ -38,7 +39,7 @@ export default function TrackedAntInspectorHUD({ onFocusAnt }) {
         colonies,
         theme,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ trackedAntData: s.trackedAntData, selectedEntity: s.selectedEntity, setSelectedEntity: s.setSelectedEntity, setTrackedAntId: s.setTrackedAntId, selectNextAnt: s.selectNextAnt, selectPreviousAnt: s.selectPreviousAnt, cameraFollowMode: s.cameraFollowMode, setCameraFollowMode: s.setCameraFollowMode, setCustomCameraTarget: s.setCustomCameraTarget, ants: s.ants, colonies: s.colonies, theme: s.theme, language: s.language })))
 
     const [searchQuery, setSearchQuery] = useState('')
     const [searchError, setSearchError] = useState('')

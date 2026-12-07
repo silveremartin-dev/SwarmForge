@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Volume2, VolumeX, Bird, CloudRain, Bug, Waves, CheckSquare, Square } from 'lucide-react'
 import { soundEngine } from '../utils/soundEngine'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 
 /**
@@ -30,7 +31,7 @@ export default function AudioMixerWidget() {
         speed,
         language,
         theme
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ environment: s.environment, weatherToggles: s.weatherToggles, running: s.running, speed: s.speed, language: s.language, theme: s.theme })))
 
     const isDark = theme === 'dark'
     const t = (key, fallback) => getTranslation(language, key, fallback)

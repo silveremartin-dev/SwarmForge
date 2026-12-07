@@ -19,6 +19,7 @@ import {
     Sliders
 } from 'lucide-react'
 import { useSimulationStore, formatSimCalendarTime } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 import { showToast } from '../store/toastStore'
 import { GodModeCategorySubForms, ScheduledEventsQueueTable } from './GodModeSubPanels'
@@ -37,7 +38,7 @@ export default function GodModePanel() {
         executeInstantIntervention,
         theme,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ ticks: s.ticks, stepSeconds: s.stepSeconds, startDateTime: s.startDateTime, colonies: s.colonies, scheduledEvents: s.scheduledEvents, addScheduledEvent: s.addScheduledEvent, removeScheduledEvent: s.removeScheduledEvent, togglePauseScheduledEvent: s.togglePauseScheduledEvent, duplicateScheduledEvent: s.duplicateScheduledEvent, executeInstantIntervention: s.executeInstantIntervention, theme: s.theme, language: s.language })))
 
     const isDark = theme === 'dark'
     const t = (key, fallbackOrParams, params) => getTranslation(language, key, fallbackOrParams, params)

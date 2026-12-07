@@ -192,7 +192,12 @@ public class SimulationContextImpl implements SimulationContext {
     public boolean hasFoodNearby(AgentView agent, java.util.Set<org.swarmforge.core.domain.ResourceType> types) {
         var foods = simulation.getFoodIndex().queryRadius(agent.getX(), agent.getY(), agent.getZ(),
                 5.0f);
-        return foods.stream().anyMatch(f -> types.contains(f.getType()));
+        for (int i = 0, n = foods.size(); i < n; i++) {
+            if (types.contains(foods.get(i).getType())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -277,9 +282,14 @@ public class SimulationContextImpl implements SimulationContext {
         float dynamicWater = simulation.getWaterGrid().getWaterAt(x, y, z);
         if (dynamicWater > 0.1f) return dynamicWater;
 
-        org.swarmforge.core.domain.TerrariumCell cell = getClampedCell(x, y, z);
-        if (cell != null && cell.material() == org.swarmforge.core.domain.TerrariumCell.Material.WATER) {
-            return 1.0f;
+        org.swarmforge.core.domain.Terrarium t = simulation.getTerrarium();
+        if (t != null) {
+            int ix = Math.max(0, Math.min(t.getWidth() - 1, Math.round(x)));
+            int iy = Math.max(0, Math.min(t.getHeight() - 1, Math.round(y)));
+            int iz = Math.max(0, Math.min(t.getDepth() - 1, Math.round(z)));
+            if (t.getMaterial(ix, iy, iz) == org.swarmforge.core.domain.TerrariumCell.Material.WATER) {
+                return 1.0f;
+            }
         }
         return dynamicWater;
     }

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { Canvas, useThree, useFrame } from '@react-three/fiber'
 import { OrbitControls, Grid } from '@react-three/drei'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTerrainHeight } from '../utils/terrainUtils'
 import Terrarium from './Terrarium'
 import PheromoneCloud from './PheromoneCloud'
@@ -19,7 +20,7 @@ import { showToast } from '../store/toastStore'
 function CameraController({ resetTrigger, followAntPosition, customTarget }) {
     const { camera } = useThree()
     const controlsRef = useRef()
-    const { cameraFollowMode, selectedEntity, trackedAntData, customCameraTarget, setCustomCameraTarget } = useSimulationStore()
+    const { cameraFollowMode, selectedEntity, trackedAntData, customCameraTarget, setCustomCameraTarget } = useSimulationStore(useShallow(s => ({ camera: s.camera, selectedEntity: s.selectedEntity, trackedAntData: s.trackedAntData, customCameraTarget: s.customCameraTarget, setCustomCameraTarget: s.setCustomCameraTarget })))
 
     const ant = trackedAntData || selectedEntity
 
@@ -47,6 +48,9 @@ function CameraController({ resetTrigger, followAntPosition, customTarget }) {
         }
     }, [customTarget, customCameraTarget, camera, setCustomCameraTarget])
 
+    const scratchCamTarget = useMemo(() => new THREE.Vector3(), [])
+    const scratchLookTarget = useMemo(() => new THREE.Vector3(), [])
+
     useFrame(() => {
         if (!ant || !cameraFollowMode) return
 
@@ -62,9 +66,11 @@ function CameraController({ resetTrigger, followAntPosition, customTarget }) {
             const targetZ = az - Math.cos(heading) * camDist
             const targetY = ay + camHeight
 
-            camera.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), 0.08)
+            scratchCamTarget.set(targetX, targetY, targetZ)
+            camera.position.lerp(scratchCamTarget, 0.08)
             if (controlsRef.current) {
-                controlsRef.current.target.lerp(new THREE.Vector3(ax, ay + 0.5, az), 0.1)
+                scratchLookTarget.set(ax, ay + 0.5, az)
+                controlsRef.current.target.lerp(scratchLookTarget, 0.1)
                 controlsRef.current.update()
             }
         } else if (cameraFollowMode === 'FPS') {
@@ -103,7 +109,7 @@ function ScreenSpaceInteractionHandler() {
         terrainConfig,
         setSelectedEntity,
         setSelectedChamber
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ camera: s.camera, size: s.size, gl: s.gl, nests: s.nests, terrainConfig: s.terrainConfig, setSelectedEntity: s.setSelectedEntity, setSelectedChamber: s.setSelectedChamber })))
 
     const tempVec = useMemo(() => new THREE.Vector3(), [])
 
@@ -293,7 +299,7 @@ export default function SimulationVisualViewport() {
         trackedAntId,
         followAntCamera,
         setFollowAntCamera
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ environment: s.environment, showGrid: s.showGrid, showPheromones: s.showPheromones, showMinimap: s.showMinimap, showChambers: s.showChambers, theme: s.theme, ants: s.ants, trackedAntId: s.trackedAntId, followAntCamera: s.followAntCamera, setFollowAntCamera: s.setFollowAntCamera })))
 
     const [resetCamTrigger, setResetCamTrigger] = useState(0)
     const [customTarget, setCustomTarget] = useState(null)

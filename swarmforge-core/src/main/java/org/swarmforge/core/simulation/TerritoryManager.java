@@ -56,6 +56,8 @@ public class TerritoryManager {
     // Statistics
     private int totalConflicts = 0;
     private int totalCasualties = 0;
+    private int tickCounter = 0;
+    private static final int UPDATE_INTERVAL_TICKS = 30;
 
     public TerritoryManager(Simulation simulation) {
         this.simulation = simulation;
@@ -64,9 +66,14 @@ public class TerritoryManager {
 
     /**
      * Update territory and check for conflicts.
+     * Throttled to every {@link #UPDATE_INTERVAL_TICKS} ticks (starting at tick 0)
+     * to avoid unnecessary per-tick territory map churn.
      */
     public void tick() {
         if (!warEnabled)
+            return;
+
+        if ((tickCounter++ % UPDATE_INTERVAL_TICKS) != 0)
             return;
 
         updateTerritories();
@@ -115,8 +122,9 @@ public class TerritoryManager {
 
             if (dominant != null && maxCount > 0) {
                 float strength = (float) maxCount / Math.max(1, totalCount);
-                int[] coords = unpackCoords(cellKey);
-                territoryGrid.put(cellKey, new TerritoryCell(coords[0], coords[1], dominant, strength));
+                int cx = (int) (cellKey >> 32);
+                int cy = (int) cellKey;
+                territoryGrid.put(cellKey, new TerritoryCell(cx, cy, dominant, strength));
             }
         }
     }
@@ -145,18 +153,45 @@ public class TerritoryManager {
 
     /**
      * Check if two colonies have ants within aggression range and return position.
+     * Uses the spatial index in O(S1 * k) when populated, avoiding O(S1 * N2) nested scans
+     * and repeated living-individual list copies.
      * Returns float[]{x, y} if conflict, null otherwise.
      */
     private float[] findConflictPosition(Colony c1, Colony c2) {
-        for (Individual a1 : c1.getLivingIndividuals()) {
-            if (a1.getCaste() != Individual.Caste.SOLDIER)
-                continue;
+        List<Individual> c1Living = c1.getLivingIndividuals();
+        if (c1Living.isEmpty()) return null;
 
-            for (Individual a2 : c2.getLivingIndividuals()) {
+        UUID c2Id = c2.getId();
+        var spatialIndex = simulation != null ? simulation.getSpatialIndex() : null;
+        float rangeSq = aggressionRange * aggressionRange;
+
+        if (spatialIndex != null && spatialIndex.size() > 0) {
+            for (int i = 0, n = c1Living.size(); i < n; i++) {
+                Individual a1 = c1Living.get(i);
+                if (a1.getCaste() != Individual.Caste.SOLDIER) continue;
+                List<Individual> nearby = spatialIndex.queryRadius(a1.getX(), a1.getY(), a1.getZ(), aggressionRange);
+                for (int j = 0, m = nearby.size(); j < m; j++) {
+                    Individual a2 = nearby.get(j);
+                    if (a2.isAlive() && c2Id.equals(a2.getColonyId())) {
+                        return new float[] { a1.getX(), a1.getY() };
+                    }
+                }
+            }
+            return null;
+        }
+
+        // Fallback when spatial index is not yet populated (e.g., isolated unit tests)
+        List<Individual> c2Living = c2.getLivingIndividuals();
+        if (c2Living.isEmpty()) return null;
+        for (int i = 0, n = c1Living.size(); i < n; i++) {
+            Individual a1 = c1Living.get(i);
+            if (a1.getCaste() != Individual.Caste.SOLDIER) continue;
+            for (int j = 0, m = c2Living.size(); j < m; j++) {
+                Individual a2 = c2Living.get(j);
                 float dx = a1.getX() - a2.getX();
                 float dy = a1.getY() - a2.getY();
                 float dz = a1.getZ() - a2.getZ();
-                if (dx * dx + dy * dy + dz * dz < aggressionRange * aggressionRange) {
+                if (dx * dx + dy * dy + dz * dz < rangeSq) {
                     return new float[] { a1.getX(), a1.getY() };
                 }
             }

@@ -13,20 +13,18 @@ import { useSimulationStore } from '../store/simulationStore'
 import { getTranslation } from '../i18n/translations'
 
 export default function Navbar() {
-    const {
-        activeTab,
-        setActiveTab,
-        connected,
-        serverStatusText,
-        simTimeFormatted,
-        speed,
-        measuredTps,
-        ants,
-        theme,
-        language,
-        isScenarioApplied,
-        running
-    } = useSimulationStore()
+    const activeTab = useSimulationStore(s => s.activeTab)
+    const setActiveTab = useSimulationStore(s => s.setActiveTab)
+    const connected = useSimulationStore(s => s.connected)
+    const serverStatusText = useSimulationStore(s => s.serverStatusText)
+    const simTimeFormatted = useSimulationStore(s => s.simTimeFormatted)
+    const speed = useSimulationStore(s => s.speed)
+    const measuredTps = useSimulationStore(s => s.measuredTps)
+    const antsCount = useSimulationStore(s => s.ants?.length || 0)
+    const theme = useSimulationStore(s => s.theme)
+    const language = useSimulationStore(s => s.language)
+    const isScenarioApplied = useSimulationStore(s => s.isScenarioApplied)
+    const running = useSimulationStore(s => s.running)
 
     const isDark = theme === 'dark'
     const t = (key, fallback) => getTranslation(language, key, fallback)
@@ -42,7 +40,7 @@ export default function Navbar() {
         { id: 'SETTINGS', label: t('tabSettings', 'Paramètres'), icon: Settings, requiresReady: false }
     ]
 
-    const popCount = isScenarioApplied ? (ants?.length || 0) : '--'
+    const popCount = isScenarioApplied ? antsCount : '--'
 
     return (
         <header style={{

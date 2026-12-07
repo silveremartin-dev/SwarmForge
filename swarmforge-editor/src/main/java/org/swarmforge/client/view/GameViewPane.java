@@ -6,10 +6,14 @@
  */
 package org.swarmforge.client.view;
 
+import com.jme3.util.BufferUtils;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.PixelBuffer;
+import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Pane;
 import com.jme3.system.JmeContext;
+import java.nio.ByteBuffer;
 
 /**
  * JavaFX pane hosting the JMonkeyEngine view.
@@ -43,7 +47,10 @@ public class GameViewPane extends Pane {
         org.swarmforge.client.util.IconUtils.silenceJme3Warnings();
         this.setPrefSize(width, height);
 
-        writableImage = new WritableImage(width, height);
+        ByteBuffer directPixelBuffer = BufferUtils.createByteBuffer(width * height * 4);
+        PixelBuffer<ByteBuffer> fxPixelBuffer = new PixelBuffer<>(
+                width, height, directPixelBuffer, PixelFormat.getByteBgraPreInstance());
+        writableImage = new WritableImage(fxPixelBuffer);
         imageView = new ImageView(writableImage);
         imageView.fitWidthProperty().bind(this.widthProperty());
         imageView.fitHeightProperty().bind(this.heightProperty());
@@ -52,7 +59,7 @@ public class GameViewPane extends Pane {
         getChildren().add(imageView);
 
         gameApp = new JmeGameApp(width, height);
-        gameApp.setTargetImage(writableImage);
+        gameApp.setTargetPixelBuffer(fxPixelBuffer);
 
         // Start JME in separate daemon thread
         Thread jmeThread = new Thread(() -> {

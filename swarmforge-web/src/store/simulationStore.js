@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { loadLanguage } from '../i18n/translations'
 import { soundEngine } from '../utils/soundEngine'
 import { showToast } from './toastStore'
 import { networkClient } from '../services/networkClient'
@@ -106,7 +107,7 @@ export const useSimulationStore = create((set, get) => {
         setActiveSubTab: (tab) => get().setActiveTab(tab === 'CONTROLS' ? 'SIMULATION' : tab),
         setLanguage: (lang) => {
             saveLocalStorage('swarmforge_lang', lang)
-            set({ language: lang })
+            loadLanguage(lang).then(() => set({ language: lang }))
         },
         setTheme: (theme) => {
             saveLocalStorage('swarmforge_theme', theme)
@@ -477,3 +478,8 @@ export const useSimulationStore = create((set, get) => {
 })
 
 bindNetworkToStore(useSimulationStore, networkClient)
+
+const initialLang = useSimulationStore.getState().language
+if (initialLang && initialLang !== 'fr') {
+    loadLanguage(initialLang).then(() => useSimulationStore.setState({ language: initialLang }))
+}

@@ -244,8 +244,10 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
                                         // Only send if there is noteworthy data (or heartbeat every N ticks?)
                                         if (update.getIndividualsCount() > 0 || update.getRemovedIdsCount() > 0
                                                 || currentTick % 60 == 0) {
-                                            // Check if observer is still valid by sending
-                                            responseObserver.onNext(update.build());
+                                            // Synchronize on observer to uphold gRPC StreamObserver thread-safety contract
+                                            synchronized (responseObserver) {
+                                                responseObserver.onNext(update.build());
+                                            }
                                         }
 
                                         lastTick = currentTick;
@@ -268,15 +270,21 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
             public void onError(Throwable t) {
                 LOG.warn("Stream error from client " + clientId + ": " + t.getMessage());
                 streaming = false;
-                connectedClients.remove(clientId);
+                if (connectedClients.remove(clientId) != null) {
+                    connectedClientCount.decrementAndGet();
+                }
             }
 
             @Override
             public void onCompleted() {
                 LOG.info("Stream completed for client " + clientId);
                 streaming = false;
-                connectedClients.remove(clientId);
-                responseObserver.onCompleted();
+                if (connectedClients.remove(clientId) != null) {
+                    connectedClientCount.decrementAndGet();
+                }
+                synchronized (responseObserver) {
+                    responseObserver.onCompleted();
+                }
             }
         };
     }
@@ -334,7 +342,7 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
                                                                                    // Simulation.java or implement here
 
             // Persistence Saving
-            if (server.getDatabaseManager().isConnected()) {
+            if (server != null && server.getDatabaseManager() != null && server.getDatabaseManager().isConnected()) {
                 server.getDatabaseManager().colonyRepository().save(colony, request.getPlayerName());
             }
 
@@ -373,6 +381,11 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
     @Override
     public void saveWorld(SaveWorldRequest request, StreamObserver<SaveWorldResponse> responseObserver) {
         try {
+            if (server == null) {
+                responseObserver.onNext(SaveWorldResponse.newBuilder().setSuccess(false).setMessage("Server persistence unavailable").build());
+                responseObserver.onCompleted();
+                return;
+            }
             server.saveWorld(request.getName());
             responseObserver.onNext(SaveWorldResponse.newBuilder().setSuccess(true).setMessage("Saved").build());
             responseObserver.onCompleted();
@@ -386,6 +399,11 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
     @Override
     public void loadWorld(LoadWorldRequest request, StreamObserver<LoadWorldResponse> responseObserver) {
         try {
+            if (server == null) {
+                responseObserver.onNext(LoadWorldResponse.newBuilder().setSuccess(false).setMessage("Server persistence unavailable").build());
+                responseObserver.onCompleted();
+                return;
+            }
             server.loadWorld(request.getWorldId());
             responseObserver.onNext(LoadWorldResponse.newBuilder().setSuccess(true).setMessage("Loaded").build());
             responseObserver.onCompleted();
@@ -455,7 +473,7 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
                 .setRedisConnected(server != null && server.isRedisConnected())
                 .setRunningSimulations(simulationManager.getAllSimulations().size())
                 .setConnectedClients(connectedClientCount.get())
-                .setVersion("1.0.0-beta.3")
+                .setVersion("1.0.0-beta.4")
                 .setUptimeSeconds(server != null ? server.getUptimeSeconds() : 0)
                 .build();
 

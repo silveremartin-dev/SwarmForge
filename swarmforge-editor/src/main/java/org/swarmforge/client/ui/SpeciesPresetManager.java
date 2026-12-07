@@ -7,14 +7,12 @@
 package org.swarmforge.client.ui;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.swarmforge.core.species.DefaultSpecies;
 
 import java.io.File;
-import java.io.InputStream;
 import java.util.*;
 
 /**
@@ -61,8 +59,7 @@ public class SpeciesPresetManager {
     };
 
     private final Map<String, DefaultSpecies> presets = new LinkedHashMap<>();
-    private final ObjectMapper mapper = new ObjectMapper()
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final ObjectMapper mapper = PresetStorageHelper.sharedMapper();
 
     public SpeciesPresetManager() {
         loadAll();
@@ -110,37 +107,7 @@ public class SpeciesPresetManager {
     }
 
     private DefaultSpecies loadBuiltinSpecies(String filename) {
-        DefaultSpecies sp = null;
-        File[] candidatePaths = new File[]{
-                new File("data/presets/species", filename),
-                new File("../data/presets/species", filename),
-                new File("presets/species", filename),
-                new File("../presets/species", filename),
-                new File("swarmforge-core/src/main/resources/presets/species", filename),
-                new File("../swarmforge-core/src/main/resources/presets/species", filename)
-        };
-
-        for (File path : candidatePaths) {
-            if (path.exists()) {
-                try {
-                    sp = mapper.readValue(path, DefaultSpecies.class);
-                    break;
-                } catch (Exception e) {
-                    LOG.debug("Could not parse species preset from candidate file {}: {}", path.getPath(), e.getMessage());
-                }
-            }
-        }
-
-        if (sp == null) {
-            try (InputStream in = getClass().getResourceAsStream("/presets/species/" + filename)) {
-                if (in != null) {
-                    sp = mapper.readValue(in, DefaultSpecies.class);
-                }
-            } catch (Exception e) {
-                LOG.debug("Could not parse species preset from classpath /presets/species/{}: {}", filename, e.getMessage());
-            }
-        }
-        return sp;
+        return PresetStorageHelper.loadBuiltinJson("species", filename, DefaultSpecies.class);
     }
 
     public Set<String> getPresetNames() {

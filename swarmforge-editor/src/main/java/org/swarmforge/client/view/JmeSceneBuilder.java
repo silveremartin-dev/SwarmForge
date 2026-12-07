@@ -359,6 +359,7 @@ public final class JmeSceneBuilder {
     }
 
     private float waterAnimTime = 0.0f;
+    private final ColorRGBA waterSpecularColor = new ColorRGBA(0.85f, 0.94f, 1.0f, 1.0f);
 
     private void animateWaterRipples(float tpf) {
         if (app.terrainNode == null) return;
@@ -370,7 +371,8 @@ public final class JmeSceneBuilder {
             waterGeom.setLocalTranslation(0.0f, rippleY, 0.0f);
             Material mat = waterGeom.getMaterial();
             if (mat.getMaterialDef().getMaterialParam("Specular") != null) {
-                mat.setColor("Specular", new ColorRGBA(0.85f * shimmer, 0.94f * shimmer, 1.0f, 1.0f));
+                waterSpecularColor.set(0.85f * shimmer, 0.94f * shimmer, 1.0f, 1.0f);
+                mat.setColor("Specular", waterSpecularColor);
             }
         }
     }
@@ -457,9 +459,13 @@ public final class JmeSceneBuilder {
         return ommatidialGuiNode;
     }
 
+    private static final java.util.concurrent.ExecutorService FRAME_SAVER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "SwarmForge-FrameSaver"); t.setDaemon(true); return t;
+    });
+
     void saveFrame(byte[] pixelData, int width, int height, File recordingDir, int frameNumber) {
         final byte[] frameData = pixelData.clone();
-        Thread saveThread = new Thread(() -> {
+        FRAME_SAVER.execute(() -> {
             try {
                 BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
                 int[] intPixels = new int[width * height];
@@ -475,9 +481,7 @@ public final class JmeSceneBuilder {
             } catch (Exception e) {
                 LOG.log(Level.WARNING, "Failed to save video frame " + frameNumber + ": " + e.getMessage(), e);
             }
-        }, "SwarmForge-FrameSaver-" + frameNumber);
-        saveThread.setDaemon(true);
-        saveThread.start();
+        });
     }
 
     private static float[] toFloatArray(List<Float> list) {

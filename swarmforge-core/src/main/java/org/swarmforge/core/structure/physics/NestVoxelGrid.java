@@ -96,7 +96,7 @@ public class NestVoxelGrid implements Serializable {
     private final int width;
     private final int height; // Y dimension
     private final int depth;  // Z dimension
-    private final VoxelCell[][][] voxels;
+    private final VoxelCell[] voxels;
     private final NestType nestType;
 
     public NestVoxelGrid(int width, int height, int depth, NestType nestType) {
@@ -104,14 +104,15 @@ public class NestVoxelGrid implements Serializable {
         this.height = height;
         this.depth = depth;
         this.nestType = nestType;
-        this.voxels = new VoxelCell[width][height][depth];
+        this.voxels = new VoxelCell[width * height * depth];
 
-        // Initialize grid: Air inside tunnels/chambers, Soil elsewhere by default
+        // Initialize flat 1D contiguous grid: Air inside top layer, Soil elsewhere by default
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < height; y++) {
+                VoxelMaterial mat = (y >= height - 2) ? VoxelMaterial.AIR : VoxelMaterial.SOIL;
+                int base = (x * height + y) * depth;
                 for (int z = 0; z < depth; z++) {
-                    VoxelMaterial mat = (y >= height - 2) ? VoxelMaterial.AIR : VoxelMaterial.SOIL;
-                    voxels[x][y][z] = new VoxelCell(mat, 20.0f, 400.0f);
+                    voxels[base + z] = new VoxelCell(mat, 20.0f, 400.0f);
                 }
             }
         }
@@ -125,12 +126,12 @@ public class NestVoxelGrid implements Serializable {
         if (!isValidCoord(x, y, z)) {
             return null;
         }
-        return voxels[x][y][z];
+        return voxels[(x * height + y) * depth + z];
     }
 
     public void setMaterial(int x, int y, int z, VoxelMaterial mat) {
         if (isValidCoord(x, y, z)) {
-            voxels[x][y][z].setMaterial(mat);
+            voxels[(x * height + y) * depth + z].setMaterial(mat);
         }
     }
 
@@ -169,7 +170,7 @@ public class NestVoxelGrid implements Serializable {
                 for (int dy = -rad; dy <= rad; dy++) {
                     for (int dz = -rad; dz <= rad; dz++) {
                         if (isValidCoord(lx + dx, ly + dy, lz + dz)) {
-                            voxels[lx + dx][ly + dy][lz + dz].setMaterial(VoxelMaterial.AIR);
+                            voxels[((lx + dx) * height + (ly + dy)) * depth + (lz + dz)].setMaterial(VoxelMaterial.AIR);
                         }
                     }
                 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Users, Minus, ChevronDown, X, Crosshair, Crown, Shield, HardHat, Utensils, AlertCircle } from 'lucide-react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 
 export default function MultiplayerScoreboardOverlay({ onFocusColony, isVisible, onClose }) {
@@ -18,7 +19,7 @@ export default function MultiplayerScoreboardOverlay({ onFocusColony, isVisible,
         connected,
         theme,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ colonies: s.colonies, ants: s.ants, nests: s.nests, playerAlias: s.playerAlias, playerSpecies: s.playerSpecies, lobbyPlayers: s.lobbyPlayers, requiredPlayerCount: s.requiredPlayerCount, isMultiplayerOnly: s.isMultiplayerOnly, gridTilesX: s.gridTilesX, gridTilesY: s.gridTilesY, connected: s.connected, theme: s.theme, language: s.language })))
     const [isCollapsed, setIsCollapsed] = useState(false)
     const isDark = theme === 'dark'
     const t = (key, fallback) => getTranslation(language, key, fallback)

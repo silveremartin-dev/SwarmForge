@@ -106,15 +106,22 @@ public class CheckpointRepository {
         return baos.toByteArray();
     }
 
+    private static final int MAX_DECOMPRESSED_BYTES = 64 * 1024 * 1024; // 64 MB decompression bomb guard
+
     private byte[] decompress(byte[] data) throws IOException {
         if (data == null)
             return null;
         ByteArrayInputStream bais = new ByteArrayInputStream(data);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (GZIPInputStream gzip = new GZIPInputStream(bais)) {
-            byte[] buffer = new byte[1024];
+            byte[] buffer = new byte[4096];
+            int total = 0;
             int len;
             while ((len = gzip.read(buffer)) != -1) {
+                total += len;
+                if (total > MAX_DECOMPRESSED_BYTES) {
+                    throw new IOException("Checkpoint decompressed payload exceeds 64 MB limit");
+                }
                 baos.write(buffer, 0, len);
             }
         }

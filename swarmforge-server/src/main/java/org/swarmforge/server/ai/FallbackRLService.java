@@ -20,7 +20,7 @@ import java.util.Random;
 public class FallbackRLService extends RLServiceGrpc.RLServiceImplBase {
 
     private static final Logger LOG = LoggerFactory.getLogger(FallbackRLService.class);
-    private final Random random = new Random();
+    private final Random random = new Random(42L);
 
     @Override
     public void predict(PredictRequest request, StreamObserver<PredictResponse> responseObserver) {

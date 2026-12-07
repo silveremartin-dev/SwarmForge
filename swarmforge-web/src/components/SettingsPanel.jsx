@@ -20,6 +20,7 @@ import {
     Layers
 } from 'lucide-react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { SUPPORTED_LANGUAGES, getTranslation } from '../i18n/translations'
 import { showToast } from '../store/toastStore'
 import SettingsGraphicsSection from './SettingsGraphicsSection'
@@ -58,7 +59,7 @@ export default function SettingsPanel() {
         toggleScientificIsolinesTopo,
         isUVVisionMode,
         toggleUVVisionMode
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ language: s.language, setLanguage: s.setLanguage, theme: s.theme, setTheme: s.setTheme, computeAcceleration: s.computeAcceleration, setComputeAcceleration: s.setComputeAcceleration, lodLevel: s.lodLevel, setLodLevel: s.setLodLevel, masterVolume: s.masterVolume, setMasterVolume: s.setMasterVolume, ambientEnabled: s.ambientEnabled, toggleAmbient: s.toggleAmbient, riverEnabled: s.riverEnabled, toggleRiver: s.toggleRiver, weatherEnabled: s.weatherEnabled, toggleWeatherAudio: s.toggleWeatherAudio, insectEnabled: s.insectEnabled, toggleInsect: s.toggleInsect, showPheromones: s.showPheromones, togglePheromones: s.togglePheromones, showVegetation: s.showVegetation, toggleVegetation: s.toggleVegetation, showChambers: s.showChambers, toggleChambers: s.toggleChambers, showWeather: s.showWeather, toggleWeather: s.toggleWeather, showScientificIsolinesTopo: s.showScientificIsolinesTopo, toggleScientificIsolinesTopo: s.toggleScientificIsolinesTopo, isUVVisionMode: s.isUVVisionMode, toggleUVVisionMode: s.toggleUVVisionMode })))
 
     const [hasWebGpu, setHasWebGpu] = useState(false)
     const [targetFps, setTargetFps] = useState(60)

@@ -65,23 +65,44 @@ impl PheromoneGrid {
             return;
         }
         let decay = (1.0 - self.evaporation_rate * dt).max(0.0);
+        let diff = (self.diffusion_rate * dt).clamp(0.0, 0.16);
+        let w = self.width;
+        let d = self.depth;
+        let h = self.height;
+        let any_trail = Self::diffuse_field(&mut self.trail_field, w, d, h, diff, decay);
+        let any_alarm = Self::diffuse_field(&mut self.alarm_field, w, d, h, diff, decay);
+        self.active = any_trail || any_alarm;
+    }
+
+    fn diffuse_field(field: &mut Vec<f32>, w: usize, d: usize, h: usize, diff: f32, decay: f32) -> bool {
+        let len = field.len();
+        let mut next = vec![0.0f32; len];
         let mut any_nonzero = false;
-        for val in self.trail_field.iter_mut() {
-            if *val > 0.0001 {
-                *val *= decay;
-                any_nonzero = true;
-            } else {
-                *val = 0.0;
+
+        for z in 0..h {
+            for y in 0..d {
+                for x in 0..w {
+                    let idx = (z * d + y) * w + x;
+                    let c = field[idx];
+                    let mut neighbor_sum = 0.0f32;
+                    let mut n_count = 0.0f32;
+                    if x > 0     { neighbor_sum += field[idx - 1]; n_count += 1.0; }
+                    if x + 1 < w { neighbor_sum += field[idx + 1]; n_count += 1.0; }
+                    if y > 0     { neighbor_sum += field[idx - w]; n_count += 1.0; }
+                    if y + 1 < d { neighbor_sum += field[idx + w]; n_count += 1.0; }
+                    if z > 0     { neighbor_sum += field[idx - w * d]; n_count += 1.0; }
+                    if z + 1 < h { neighbor_sum += field[idx + w * d]; n_count += 1.0; }
+
+                    let laplacian = if n_count > 0.0 { (neighbor_sum / n_count) - c } else { 0.0 };
+                    let updated = (c + diff * laplacian) * decay;
+                    if updated > 0.0001 {
+                        next[idx] = updated;
+                        any_nonzero = true;
+                    }
+                }
             }
         }
-        for val in self.alarm_field.iter_mut() {
-            if *val > 0.0001 {
-                *val *= decay;
-                any_nonzero = true;
-            } else {
-                *val = 0.0;
-            }
-        }
-        self.active = any_nonzero;
+        *field = next;
+        any_nonzero
     }
 }

@@ -147,6 +147,9 @@ public class BehaviorTreeArchitecture implements ReasoningArchitecture {
     }
 
     interface NodeStatus {
+        NodeStatus FAILURE = new Failure();
+        NodeStatus SUCCESS_EMPTY = new Success(null);
+
         record Success(Action action) implements NodeStatus {
         }
 
@@ -173,7 +176,7 @@ public class BehaviorTreeArchitecture implements ReasoningArchitecture {
                 case FORAGE -> Action.forage();
                 case RETURN_HOME -> Action.returnHome();
                 case ABORT_AND_RETURN -> Action.abortAndReturn();
-                case DEPOSIT_FOOD -> new Action(Action.ActionType.DEPOSIT_FOOD, 0, 0, 0, 1f, null);
+                case DEPOSIT_FOOD -> Action.depositFood();
                 case FLEE -> flee(agent);
                 default -> Action.rest();
             };
@@ -212,7 +215,7 @@ public class BehaviorTreeArchitecture implements ReasoningArchitecture {
 
         @Override
         public NodeStatus tick(AgentView agent, SimulationContext ctx) {
-            return predicate.test(agent, ctx) ? new NodeStatus.Success(null) : new NodeStatus.Failure();
+            return predicate.test(agent, ctx) ? NodeStatus.SUCCESS_EMPTY : NodeStatus.FAILURE;
         }
     }
 
@@ -228,7 +231,7 @@ public class BehaviorTreeArchitecture implements ReasoningArchitecture {
             for (Node child : children) {
                 NodeStatus status = child.tick(agent, ctx);
                 if (status instanceof NodeStatus.Failure)
-                    return new NodeStatus.Failure();
+                    return NodeStatus.FAILURE;
                 if (status instanceof NodeStatus.Running)
                     return status;
                 // If Success, continue to next.
@@ -241,7 +244,7 @@ public class BehaviorTreeArchitecture implements ReasoningArchitecture {
                     return s;
                 }
             }
-            return new NodeStatus.Success(null); // All conditions passed but no action?
+            return NodeStatus.SUCCESS_EMPTY; // All conditions passed but no action?
         }
     }
 
@@ -261,7 +264,7 @@ public class BehaviorTreeArchitecture implements ReasoningArchitecture {
                 if (status instanceof NodeStatus.Running)
                     return status;
             }
-            return new NodeStatus.Failure();
+            return NodeStatus.FAILURE;
         }
     }
 }

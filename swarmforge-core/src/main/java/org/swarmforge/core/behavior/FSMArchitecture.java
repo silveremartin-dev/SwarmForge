@@ -209,14 +209,17 @@ public class FSMArchitecture implements ReasoningArchitecture {
             }
         }
 
-        // Check for enemies
-        if (ctx != null && ctx.hasEnemyNearby(agent)) {
-            if (agent.isSoldier()) {
-                transitionTo(State.ATTACKING);
-                return Action.attack(ctx.getNearestEnemyTarget(agent));
-            } else {
-                transitionTo(State.FLEEING);
-                return fleeHome(agent);
+        // Check for enemies (single spatial query)
+        if (ctx != null) {
+            Object enemy = ctx.getNearestEnemyTarget(agent);
+            if (enemy != null) {
+                if (agent.isSoldier()) {
+                    transitionTo(State.ATTACKING);
+                    return Action.attack(enemy);
+                } else {
+                    transitionTo(State.FLEEING);
+                    return fleeHome(agent);
+                }
             }
         }
 
@@ -230,23 +233,17 @@ public class FSMArchitecture implements ReasoningArchitecture {
             return Action.returnHome();
         }
 
-        // Look for food
+        // Look for food (single spatial query, zero float[3] allocation)
         if (ctx != null) {
             java.util.Set<org.swarmforge.core.domain.ResourceType> types = agent.getForagingTypes();
 
-            float[] foodPos = ctx.getNearestFoodPosition(agent, types);
-            if (foodPos != null) {
-                // If close enough, pick it up
-                float dx = foodPos[0] - agent.getX();
-                float dy = foodPos[1] - agent.getY();
+            org.swarmforge.core.domain.FoodSource food = ctx.getNearestFood(agent, types);
+            if (food != null) {
+                float dx = food.getX() - agent.getX();
+                float dy = food.getY() - agent.getY();
                 if (dx * dx + dy * dy < 2.25f) {
-                    // Pick up food by passing the FoodSource target to IndividualActionExecutor
-                    org.swarmforge.core.domain.FoodSource food = ctx.getNearestFood(agent, types);
-                    if (food != null) {
-                        return new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f, food);
-                    }
+                    return new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f, food);
                 }
-                // Move towards food
                 float dist = (float) Math.sqrt(dx * dx + dy * dy);
                 if (dist > 0.01f) {
                     return Action.move(dx / dist, dy / dist, 0);
@@ -295,15 +292,15 @@ public class FSMArchitecture implements ReasoningArchitecture {
             transitionTo(State.FORAGING);
             return Action.forage();
         }
-        return new Action(Action.ActionType.DEPOSIT_FOOD, 0, 0, 0, 1.0f, null);
+        return Action.depositFood();
     }
 
     private Action handleAttacking(AgentView agent, SimulationContext ctx, FSMArchitecture fsm) {
-        if (ctx == null || !ctx.hasEnemyNearby(agent)) {
+        Object enemy = ctx != null ? ctx.getNearestEnemyTarget(agent) : null;
+        if (enemy == null) {
             transitionTo(State.EXPLORING);
             return randomMove(agent);
         }
-        var enemy = ctx.getNearestEnemyTarget(agent);
         if (agent instanceof Individual ind && enemy instanceof Individual enemyInd) {
             float dist = (float) Math.hypot(enemyInd.getX() - ind.getX(), enemyInd.getY() - ind.getY());
             if (dist <= 1.5f && ind.getFormicAcidGland() >= 20.0f && (ind.getSpecies() == null || ind.getSpecies().canFireFormicAcidArtilleryJet() || ind.isSoldier())) {

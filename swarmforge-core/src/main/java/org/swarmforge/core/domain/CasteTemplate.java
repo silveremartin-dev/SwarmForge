@@ -61,6 +61,8 @@ public class CasteTemplate implements java.io.Serializable {
 
     // Physical Size & Morphology (Crucial for Tunnel & Chamber sizing)
     private float bodyLengthMm = 5.0f; // mm
+    private transient float cachedAllometricSpeedMult = 1.0f;
+    private transient float cachedBodyLengthForMult = 5.0f;
     private float headWidthMm = 1.2f;   // mm
     private float customMinTunnelDiameterMm = 0.0f; // 0.0 means auto-calculated from head/body size
 
@@ -252,9 +254,23 @@ public class CasteTemplate implements java.io.Serializable {
 
     public void setBodyLengthMm(float bodyLengthMm) {
         this.bodyLengthMm = bodyLengthMm;
+        this.cachedBodyLengthForMult = -1.0f;
         if (attributes != null) {
             attributes.put("size_mm", bodyLengthMm);
         }
+    }
+
+    /**
+     * Returns the cached allometric walking speed multiplier {@code (bodyLengthMm / 5.0)^0.35},
+     * avoiding per-tick {@link Math#pow} calls in movement hot loops.
+     */
+    public float getAllometricSpeedMultiplier() {
+        if (bodyLengthMm <= 0.0f) return 1.0f;
+        if (cachedBodyLengthForMult != bodyLengthMm) {
+            cachedAllometricSpeedMult = (float) Math.pow(bodyLengthMm / 5.0f, 0.35);
+            cachedBodyLengthForMult = bodyLengthMm;
+        }
+        return cachedAllometricSpeedMult;
     }
 
     public float getHeadWidthMm() {

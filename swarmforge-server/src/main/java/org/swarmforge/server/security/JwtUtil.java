@@ -19,6 +19,7 @@ public final class JwtUtil {
 
     private static final Logger LOG = LoggerFactory.getLogger(JwtUtil.class);
     private static final Key SECRET_KEY;
+    private static final io.jsonwebtoken.JwtParser JWT_PARSER;
     private static final long EXPIRATION_TIME = 86_400_000L; // 24 hours
 
     static {
@@ -29,6 +30,7 @@ public final class JwtUtil {
             LOG.warn("[SECURITY] SWARMFORGE_JWT_SECRET not configured (requires at least 32 characters). Generating ephemeral cryptographically secure in-memory signing key.");
             SECRET_KEY = Keys.secretKeyFor(SignatureAlgorithm.HS256);
         }
+        JWT_PARSER = Jwts.parserBuilder().setSigningKey(SECRET_KEY).build();
     }
 
     private JwtUtil() {
@@ -59,9 +61,7 @@ public final class JwtUtil {
      * @return the verified claims body
      */
     public static Claims validateToken(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(SECRET_KEY)
-                .build()
+        return JWT_PARSER
                 .parseClaimsJws(token)
                 .getBody();
     }

@@ -379,7 +379,6 @@ public final class IndividualActionExecutor {
         int ix = Math.max(0, Math.min(t.getWidth() - 1, Math.round(nextX)));
         int iy = Math.max(0, Math.min(t.getHeight() - 1, Math.round(nextY)));
         int iz = Math.max(0, Math.min(t.getDepth() - 1, Math.round(self.getZ())));
-        TerrariumCell cell = t.getCell(ix, iy, iz);
-        return cell != null && cell.material() == TerrariumCell.Material.WATER;
+        return t.getMaterial(ix, iy, iz) == TerrariumCell.Material.WATER;
     }
 }

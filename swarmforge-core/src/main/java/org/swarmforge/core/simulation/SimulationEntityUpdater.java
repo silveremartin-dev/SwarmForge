@@ -288,8 +288,7 @@ public class SimulationEntityUpdater {
             int ix = Math.max(0, Math.min(terrarium.getWidth() - 1, Math.round(individual.getX())));
             int iy = Math.max(0, Math.min(terrarium.getHeight() - 1, Math.round(individual.getY())));
             int iz = Math.max(0, Math.min(terrarium.getDepth() - 1, Math.round(individual.getZ())));
-            TerrariumCell cell = terrarium.getCell(ix, iy, iz);
-            if (cell != null && cell.material() == TerrariumCell.Material.WATER) {
+            if (terrarium.getMaterial(ix, iy, iz) == TerrariumCell.Material.WATER) {
                 isWaterVoxel = true;
             }
         }

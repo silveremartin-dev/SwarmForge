@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react'
+import { useRef, useMemo, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
@@ -7,7 +7,8 @@ import { getTerrainHeight } from '../utils/terrainUtils'
 export default function LODAnts({ ants = [] }) {
     const meshRef = useRef()
     const hitMeshRef = useRef()
-    const { setSelectedEntity, terrainConfig } = useSimulationStore()
+    const setSelectedEntity = useSimulationStore(s => s.setSelectedEntity)
+    const terrainConfig = useSimulationStore(s => s.terrainConfig)
 
     const tempObject = useMemo(() => new THREE.Object3D(), [])
     const tempColor = useMemo(() => new THREE.Color(), [])
@@ -28,6 +29,15 @@ export default function LODAnts({ ants = [] }) {
         visible: false,
         depthWrite: false
     }), [])
+
+    useEffect(() => {
+        return () => {
+            geometry.dispose()
+            material.dispose()
+            hitGeometry.dispose()
+            hitMaterial.dispose()
+        }
+    }, [geometry, material, hitGeometry, hitMaterial])
 
     useFrame(() => {
         if (!ants || ants.length === 0) return

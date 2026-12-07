@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 import { useSimulationStore } from '../../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 
 export default function SimulationParametersSection({ styles }) {
-    const { simulationParams, setSimulationParam } = useSimulationStore()
+    const { simulationParams, setSimulationParam } = useSimulationStore(useShallow(s => ({ simulationParams: s.simulationParams, setSimulationParam: s.setSimulationParam })))
     const [paramCategoryTab, setParamCategoryTab] = useState('pheromones')
 
     return (

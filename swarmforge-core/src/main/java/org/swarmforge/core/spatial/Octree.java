@@ -77,8 +77,9 @@ public class Octree<T> implements SpatialPartition<T> {
 
     @Override
     public synchronized List<T> queryRadius(float x, float y, float z, float radius) {
-        float r = radius;
-        return queryRange(x - r, y - r, z - r, x + r, y + r, z + r);
+        List<T> results = new ArrayList<>();
+        root.queryRadius(x, y, z, radius, radius * radius, results);
+        return results;
     }
 
     @Override
@@ -249,6 +250,28 @@ public class Octree<T> implements SpatialPartition<T> {
                     if (entry.x >= minX && entry.x <= maxX &&
                             entry.y >= minY && entry.y <= maxY &&
                             entry.z >= minZ && entry.z <= maxZ) {
+                        result.add(entry.element);
+                    }
+                }
+            }
+        }
+
+        void queryRadius(float cx, float cy, float cz, float r, float rSq, List<T> result) {
+            if (!intersects(cx - r, cy - r, cz - r, cx + r, cy + r, cz + r)) {
+                return;
+            }
+            if (children != null) {
+                for (Node<T> child : children) {
+                    if (child != null) {
+                        child.queryRadius(cx, cy, cz, r, rSq, result);
+                    }
+                }
+            } else {
+                for (Entry<T> entry : entries) {
+                    float dx = entry.x - cx;
+                    float dy = entry.y - cy;
+                    float dz = entry.z - cz;
+                    if (dx * dx + dy * dy + dz * dz <= rSq) {
                         result.add(entry.element);
                     }
                 }

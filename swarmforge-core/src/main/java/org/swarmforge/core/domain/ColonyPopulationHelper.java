@@ -22,13 +22,14 @@ public final class ColonyPopulationHelper {
     private ColonyPopulationHelper() {}
 
     public static void addIndividual(Colony colony, List<Individual> individuals, Individual individual, List<ColonyListener> listeners) {
-        if (individual == null || individuals.contains(individual)) return;
+        if (individual == null) return;
+        org.swarmforge.core.engine.CompactDodEntityBuffer dod = colony.getDodBuffer();
+        if (individual.isDodBoundTo(dod) || individuals.contains(individual)) return;
         if (individual.getSpecies() == null && colony.getSpecies() != null) {
             individual.setSpecies(colony.getSpecies());
         }
         individual.setRandom(new Random(colony.getRandom().nextLong()));
         individuals.add(individual);
-        org.swarmforge.core.engine.CompactDodEntityBuffer dod = colony.getDodBuffer();
         org.swarmforge.core.engine.DodCognitiveStateBuffer cog = colony.getCognitiveBuffer();
         if (dod != null && individual.isAlive()) {
             int slot = dod.spawn(colony.getId(), individual.getCaste(), individual.getJob(),
@@ -99,8 +100,15 @@ public final class ColonyPopulationHelper {
         if (dead == null || dead.isEmpty()) return 0;
 
         colony.addTotalDied(dead.size());
+        org.swarmforge.core.engine.CompactDodEntityBuffer dod = colony.getDodBuffer();
+        org.swarmforge.core.engine.DodCognitiveStateBuffer cog = colony.getCognitiveBuffer();
         var infections = colony.getInfectionRegistry();
         for (Individual ind : dead) {
+            if (dod != null && ind.isDodBoundTo(dod)) {
+                int deadSlot = ind.getDodSlot();
+                ind.unbindDodSlot();
+                dod.removeSlotSwapWithLast(deadSlot, cog);
+            }
             if (infections != null) {
                 infections.remove(ind.getId());
             }
@@ -112,42 +120,35 @@ public final class ColonyPopulationHelper {
     }
 
     /**
-     * Synchronizes living entity transforms, health, energy, caste, and job into the contiguous
-     * primitive SoA arrays of {@link org.swarmforge.core.engine.CompactDodEntityBuffer} lock-free per slot.
+     * Incrementally synchronizes living entities with {@link org.swarmforge.core.engine.CompactDodEntityBuffer}
+     * in O(1) per dead/unbound entity via swap-with-last compaction (zero full-buffer rebuilds or temporary arrays).
      */
     public static void syncDodBuffer(java.util.UUID colonyId, List<Individual> individuals,
                                      org.swarmforge.core.engine.CompactDodEntityBuffer dodBuffer,
                                      org.swarmforge.core.engine.DodCognitiveStateBuffer cognitiveBuffer) {
+        if (dodBuffer == null) return;
         synchronized (individuals) {
             int n = individuals.size();
             if (n == 0) {
                 dodBuffer.clear();
                 return;
             }
-            // Snapshot live SoA values first so clearing/repacking never overwrites unread slots
-            float[] sx = new float[n];
-            float[] sy = new float[n];
-            float[] sz = new float[n];
-            Individual[] live = new Individual[n];
-            int liveCount = 0;
-            for (int i = 0; i < n; i++) {
-                Individual ind = individuals.get(i);
-                if (ind != null && ind.isAlive()) {
-                    sx[liveCount] = ind.getX();
-                    sy[liveCount] = ind.getY();
-                    sz[liveCount] = ind.getZ();
-                    live[liveCount] = ind;
-                    liveCount++;
+            // 1. O(1) swap-with-last compaction of any dead slots still present in the SoA buffer
+            for (int s = dodBuffer.getCount() - 1; s >= 0; s--) {
+                if (dodBuffer.alive[s] == 0) {
+                    dodBuffer.removeSlotSwapWithLast(s, cognitiveBuffer);
                 }
             }
-            dodBuffer.clear();
-            if (liveCount == 0) return;
-            dodBuffer.ensureCapacity(liveCount);
-            if (cognitiveBuffer != null) cognitiveBuffer.ensureCapacity(liveCount);
-            for (int i = 0; i < liveCount; i++) {
-                Individual ind = live[i];
-                int slot = dodBuffer.spawnUnchecked(colonyId, ind.getCaste(), ind.getJob(), sx[i], sy[i], sz[i]);
-                ind.bindDodSlot(dodBuffer, cognitiveBuffer, slot);
+            // 2. Bind any living individuals that are not yet attached to this SoA buffer
+            dodBuffer.ensureCapacity(n);
+            if (cognitiveBuffer != null) cognitiveBuffer.ensureCapacity(n);
+            for (int i = 0; i < n; i++) {
+                Individual ind = individuals.get(i);
+                if (ind != null && ind.isAlive() && !ind.isDodBoundTo(dodBuffer)) {
+                    int slot = dodBuffer.spawnUnchecked(colonyId, ind.getCaste(), ind.getJob(),
+                            ind.getX(), ind.getY(), ind.getZ());
+                    ind.bindDodSlot(dodBuffer, cognitiveBuffer, slot);
+                }
             }
         }
     }

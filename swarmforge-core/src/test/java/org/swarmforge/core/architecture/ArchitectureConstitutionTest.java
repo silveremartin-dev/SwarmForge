@@ -22,7 +22,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * Automated ArchUnit architectural constitution suite for {@code swarmforge-core},
  * enforcing {@code AGENTS.md} directives:
  * <ul>
- *   <li>Zero {@code @Deprecated} annotations anywhere in production code (§9)</li>
+ *   <li>Zero {@code Deprecated} annotations anywhere in production code (§9)</li>
  *   <li>Zero unseeded {@code Math.random()} calls in simulation core (§4)</li>
  *   <li>Strict separation of {@code swarmforge-core} from JavaFX and UI modules (§2)</li>
  *   <li>Pure stateless {@code *Helper}/{@code *Util}/{@code *Formatter} classes must be {@code final} (§8)</li>
@@ -40,7 +40,7 @@ public class ArchitectureConstitutionTest {
     }
 
     @Test
-    @DisplayName("AGENTS.md §9: Zero @Deprecated classes, methods, or fields in swarmforge-core")
+    @DisplayName("AGENTS.md §9: Zero Deprecated classes, methods, or fields in swarmforge-core")
     void zeroDeprecatedAnnotations() {
         noClasses().should().beAnnotatedWith(Deprecated.class).check(coreProductionClasses);
         methods().should().notBeAnnotatedWith(Deprecated.class).check(coreProductionClasses);

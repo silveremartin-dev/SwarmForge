@@ -29,24 +29,22 @@ import { StatisticsSeriesFilterBar, StatisticsSummaryKpis } from './StatisticsSe
 
 
 export default function StatisticsDashboardPanel() {
-    const {
-        statsHistory,
-        timeWindow,
-        setTimeWindow,
-        colonies,
-        ants,
-        ticks,
-        simTimeSeconds,
-        simTimeFormatted,
-        measuredTps,
-        trackedAntId,
-        trackedAntData,
-        setTrackedAntId,
-        setFollowAntCamera,
-        setActiveSubTab,
-        theme,
-        language
-    } = useSimulationStore()
+    const statsHistory = useSimulationStore(s => s.statsHistory)
+    const timeWindow = useSimulationStore(s => s.timeWindow)
+    const setTimeWindow = useSimulationStore(s => s.setTimeWindow)
+    const colonies = useSimulationStore(s => s.colonies)
+    const ants = useSimulationStore(s => s.ants)
+    const ticks = useSimulationStore(s => s.ticks)
+    const simTimeSeconds = useSimulationStore(s => s.simTimeSeconds)
+    const simTimeFormatted = useSimulationStore(s => s.simTimeFormatted)
+    const measuredTps = useSimulationStore(s => s.measuredTps)
+    const trackedAntId = useSimulationStore(s => s.trackedAntId)
+    const trackedAntData = useSimulationStore(s => s.trackedAntData)
+    const setTrackedAntId = useSimulationStore(s => s.setTrackedAntId)
+    const setFollowAntCamera = useSimulationStore(s => s.setFollowAntCamera)
+    const setActiveSubTab = useSimulationStore(s => s.setActiveSubTab)
+    const theme = useSimulationStore(s => s.theme)
+    const language = useSimulationStore(s => s.language)
 
     const isDark = theme === 'dark'
     const t = (key, fallbackOrParams, params) => getTranslation(language, key, fallbackOrParams, params)

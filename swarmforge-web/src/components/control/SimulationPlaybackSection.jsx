@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { useSimulationStore } from '../../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { showToast } from '../../store/toastStore'
 import { Play, Pause, RefreshCw, RotateCcw, Bug, Home, Bookmark, Globe } from 'lucide-react'
 
@@ -20,7 +21,7 @@ export default function SimulationPlaybackSection({ styles }) {
         toggleShowChambers,
         showChamberInfo,
         toggleShowChamberInfo,
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ running: s.running, speed: s.speed, play: s.play, pause: s.pause, setSpeed: s.setSpeed, resetSimulation: s.resetSimulation, stepSingleTick: s.stepSingleTick, showChamberOverlay: s.showChamberOverlay, toggleChamberOverlay: s.toggleChamberOverlay, antTrackingEnabled: s.antTrackingEnabled, toggleAntTracking: s.toggleAntTracking, showChambers: s.showChambers, toggleShowChambers: s.toggleShowChambers, showChamberInfo: s.showChamberInfo, toggleShowChamberInfo: s.toggleShowChamberInfo })))
 
     const [isLongPressing, setIsLongPressing] = useState(false)
     const pressTimerRef = useRef(null)

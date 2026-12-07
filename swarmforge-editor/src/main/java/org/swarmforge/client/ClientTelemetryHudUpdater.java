@@ -281,7 +281,7 @@ public class ClientTelemetryHudUpdater {
 
     private void updateStatisticsDashboard(long tick, boolean isSimRunning, boolean isPlaying) {
         if (client.statisticsDashboard == null) return;
-        StatisticsDashboard.ColonyStats stats = new StatisticsDashboard.ColonyStats();
+        org.swarmforge.client.ui.ColonyStats stats = new org.swarmforge.client.ui.ColonyStats();
         stats.simTicks = tick;
         stats.stepTimeSeconds = client.simControlPanel != null ? client.simControlPanel.getSimulationStepSeconds() : 0.05;
         int pop = 0;
@@ -391,10 +391,15 @@ public class ClientTelemetryHudUpdater {
         }
     }
 
+    private AnimationTimer localUpdateTimer;
+
     void startLocalSimulationUpdates() {
         if (client.localSimulation == null) return;
+        if (localUpdateTimer != null) {
+            localUpdateTimer.stop();
+        }
 
-        AnimationTimer updateTimer = new AnimationTimer() {
+        localUpdateTimer = new AnimationTimer() {
             private long lastUpdate = 0;
 
             @Override
@@ -440,7 +445,7 @@ public class ClientTelemetryHudUpdater {
 
                 if (client.statisticsDashboard != null && !client.localSimulation.getColonies().isEmpty()) {
                     var colony = client.localSimulation.getColonies().get(0);
-                    var stats = new StatisticsDashboard.ColonyStats();
+                    var stats = new org.swarmforge.client.ui.ColonyStats();
                     stats.population = colony.getLivingIndividuals().size();
                     stats.queens = colony.countByCaste(Individual.Caste.QUEEN);
                     stats.workers = colony.countByCaste(Individual.Caste.WORKER);
@@ -454,7 +459,7 @@ public class ClientTelemetryHudUpdater {
                 }
             }
         };
-        updateTimer.start();
+        localUpdateTimer.start();
     }
 
     static double getSystemCpuLoad() {

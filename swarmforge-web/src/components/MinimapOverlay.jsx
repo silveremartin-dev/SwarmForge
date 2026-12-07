@@ -14,14 +14,12 @@ import { getTerrainHeight, getSubstrateAt } from '../utils/terrainUtils'
  * - Zoom & Pan controlled directly via mouse wheel and direct mouse manipulation (zoom buttons removed).
  */
 export default function MinimapOverlay() {
-    const {
-        colonies,
-        nests,
-        terrainConfig,
-        showMinimap,
-        language,
-        theme
-    } = useSimulationStore()
+    const colonies = useSimulationStore(s => s.colonies)
+    const nests = useSimulationStore(s => s.nests)
+    const terrainConfig = useSimulationStore(s => s.terrainConfig)
+    const showMinimap = useSimulationStore(s => s.showMinimap)
+    const language = useSimulationStore(s => s.language)
+    const theme = useSimulationStore(s => s.theme)
 
     const canvasTopRef = useRef(null)
     const canvasSideRef = useRef(null)

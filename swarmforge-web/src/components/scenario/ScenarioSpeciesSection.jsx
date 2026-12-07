@@ -1,6 +1,7 @@
 import React from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useSimulationStore } from '../../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { DEFAULT_SPECIES_PRESETS, DEFAULT_NEST_PRESETS } from '../../store/presetStore'
 import { getTranslation } from '../../i18n/translations'
 
@@ -14,7 +15,7 @@ export default function ScenarioSpeciesSection({ cardBg, borderCol, inputBg, tex
         removeSpeciesCard,
         updateSpeciesCard,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ speciesCards: s.speciesCards, addSpeciesCard: s.addSpeciesCard, removeSpeciesCard: s.removeSpeciesCard, updateSpeciesCard: s.updateSpeciesCard, language: s.language })))
 
     const t = (key, fallback) => getTranslation(language, key, fallback)
 

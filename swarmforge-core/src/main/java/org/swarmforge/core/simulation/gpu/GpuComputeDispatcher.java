@@ -33,6 +33,8 @@ public final class GpuComputeDispatcher {
 
     private static volatile ComputeTier preferredTier = ComputeTier.VULKAN_SPIRV;
     private static volatile boolean gpuEnabled = true;
+    private static final Object KERNEL_LOCK = new Object();
+    private static PheromoneKernel cachedKernel;
 
     private GpuComputeDispatcher() {
         // Utility / Dispatcher class
@@ -64,26 +66,19 @@ public final class GpuComputeDispatcher {
     public static ComputeTier dispatchPheromoneCompute(int width, int height, int depth, int channels,
                                                       float[] inputMatrix, float[] outputMatrix,
                                                       float diffusionRate, float evaporationRate) {
-        // 1. Attempt Tier 1: Vulkan SPIR-V Compute Shader
-        if (gpuEnabled && (preferredTier == ComputeTier.VULKAN_SPIRV)) {
-            if (VulkanComputePipeline.isVulkanAvailable()) {
-                boolean success = VulkanComputePipeline.executeComputePass(
-                        width, height, depth, channels, inputMatrix, outputMatrix, diffusionRate, evaporationRate
-                );
-                if (success) {
-                    return ComputeTier.VULKAN_SPIRV;
-                }
-            }
-        }
-
-        // 2. Attempt Tier 2: OpenCL via Aparapi
+        // 1. Attempt Tier 1: OpenCL via Aparapi (reusing cached compiled kernel)
         if (gpuEnabled && (preferredTier == ComputeTier.VULKAN_SPIRV || preferredTier == ComputeTier.OPENCL_APARAPI)) {
             try {
-                PheromoneKernel kernel = new PheromoneKernel(
-                        width, height, depth, channels, inputMatrix, outputMatrix, diffusionRate, evaporationRate
-                );
-                kernel.execute(width * height * depth);
-                kernel.dispose();
+                synchronized (KERNEL_LOCK) {
+                    if (cachedKernel == null) {
+                        cachedKernel = new PheromoneKernel(
+                                width, height, depth, channels, inputMatrix, outputMatrix, diffusionRate, evaporationRate);
+                    } else {
+                        cachedKernel.rebind(
+                                width, height, depth, channels, inputMatrix, outputMatrix, diffusionRate, evaporationRate);
+                    }
+                    cachedKernel.execute(width * height * depth);
+                }
                 return ComputeTier.OPENCL_APARAPI;
             } catch (Throwable t) {
                 LOG.debug("OpenCL execution unavailable, cascading to SIMD Vector API: {}", t.getMessage());

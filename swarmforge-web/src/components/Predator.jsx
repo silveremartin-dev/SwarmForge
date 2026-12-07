@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 
 const predatorColors = {
     SPIDER: '#333333',
@@ -20,7 +21,7 @@ const predatorScales = {
 
 export default function Predator({ position, type = 'SPIDER', state = 'IDLE' }) {
     const meshRef = useRef()
-    const { lookAndFeel, running, isPaused, speed } = useSimulationStore()
+    const { lookAndFeel, running, isPaused, speed } = useSimulationStore(useShallow(s => ({ lookAndFeel: s.lookAndFeel, running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isGamified = lookAndFeel === 'GAMING'
     const color = predatorColors[type] || predatorColors.SPIDER
     const scale = predatorScales[type] || 1.5

@@ -90,11 +90,12 @@ public class PheromoneOverlay extends VBox {
         box.setPadding(new Insets(10));
         box.getStyleClass().add("card-pane");
 
-        Label lblHeader = new Label("🧪 " + I18nManager.getInstance().get("pheromone.overlay_title"));
+        I18nManager i18n = I18nManager.getInstance();
+        Label lblHeader = new Label("🧪 " + i18n.get("pheromone.overlay_title"));
         lblHeader.getStyleClass().add("card-title");
 
         // Overlay type selector (Combo Box)
-        Label lblType = new Label("📡 Channel / Pheromone Type:");
+        Label lblType = new Label(i18n.get("pheromone.channel_type", "Channel / Pheromone Type:"));
         lblType.getStyleClass().add("card-subtitle");
 
         ComboBox<String> typeCombo = new ComboBox<>();
@@ -118,11 +119,13 @@ public class PheromoneOverlay extends VBox {
             redraw();
         });
 
-        HBox opacityBox = new HBox(6, new Label(I18nManager.getInstance().get("pheromone.opacity", "Opacity")) {{ setStyle("-fx-text-fill: #cbd5e1; -fx-font-size: 10px;"); }}, opacitySlider, lblOpacityVal);
+        Label lblOpacityCap = new Label(i18n.get("pheromone.opacity", "Opacity"));
+        lblOpacityCap.setStyle("-fx-font-size: 10px;");
+        HBox opacityBox = new HBox(6, lblOpacityCap, opacitySlider, lblOpacityVal);
 
         // Threshold slider
         Label lblThresholdVal = new Label(String.format("Threshold: %.2f", threshold));
-        lblThresholdVal.setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold; -fx-font-size: 10px; -fx-min-width: 75;");
+        lblThresholdVal.setStyle("-fx-font-weight: bold; -fx-font-size: 10px; -fx-min-width: 75;");
 
         Slider thresholdSlider = new Slider(0.0, 0.5, threshold);
         thresholdSlider.setPrefWidth(120);
@@ -132,20 +135,22 @@ public class PheromoneOverlay extends VBox {
             redraw();
         });
 
-        HBox thresholdBox = new HBox(6, new Label(I18nManager.getInstance().get("pheromone.threshold", "Threshold")) {{ setStyle("-fx-text-fill: #cbd5e1; -fx-font-size: 10px;"); }}, thresholdSlider, lblThresholdVal);
+        Label lblThresholdCap = new Label(i18n.get("pheromone.threshold", "Threshold"));
+        lblThresholdCap.setStyle("-fx-font-size: 10px;");
+        HBox thresholdBox = new HBox(6, lblThresholdCap, thresholdSlider, lblThresholdVal);
 
         // Grid toggle
-        CheckBox gridCheck = new CheckBox(I18nManager.getInstance().get("pheromone.weather_grid", "Show Voxel Grid"));
+        CheckBox gridCheck = new CheckBox(i18n.get("pheromone.weather_grid", "Show Voxel Grid"));
         gridCheck.setSelected(showGrid);
-        gridCheck.setStyle("-fx-text-fill: #cbd5e1; -fx-font-size: 10px;");
+        gridCheck.setStyle("-fx-font-size: 10px;");
         gridCheck.setOnAction(e -> {
             showGrid = gridCheck.isSelected();
             redraw();
         });
 
         // Heatmap info mode banner (Simplified single mode: Continuous Heatmap)
-        Label lblModeBanner = new Label("🔥 Mode: Continuous Heatmap");
-        lblModeBanner.setStyle("-fx-text-fill: #f59e0b; -fx-font-size: 10px; -fx-font-weight: bold; -fx-background-color: rgba(245,158,11,0.1); -fx-padding: 4 8; -fx-background-radius: 4;");
+        Label lblModeBanner = new Label(i18n.get("pheromone.mode.heatmap", "Mode: Continuous Heatmap"));
+        lblModeBanner.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 4 8;");
 
         box.getChildren().addAll(
                 lblHeader,

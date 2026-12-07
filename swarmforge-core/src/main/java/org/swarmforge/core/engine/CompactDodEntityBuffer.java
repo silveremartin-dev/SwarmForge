@@ -50,6 +50,7 @@ public final class CompactDodEntityBuffer {
     public long[] mortonCodes;
     public int[] slotToEntityId;
     private int[] entityIdToSlot;
+    private Individual[] slotOwners;
 
     private int count = 0;
     private int capacity = 0;
@@ -91,17 +92,16 @@ public final class CompactDodEntityBuffer {
         mortonCodes = (mortonCodes == null) ? new long[newCap] : Arrays.copyOf(mortonCodes, newCap);
         slotToEntityId = (slotToEntityId == null) ? new int[newCap] : Arrays.copyOf(slotToEntityId, newCap);
         entityIdToSlot = (entityIdToSlot == null) ? new int[newCap] : Arrays.copyOf(entityIdToSlot, newCap);
+        slotOwners = (slotOwners == null) ? new Individual[newCap] : Arrays.copyOf(slotOwners, newCap);
 
         this.capacity = newCap;
     }
 
     /**
      * Spawns an ant entity into the compact DOD buffer.
-     *
      * @return Index (entity ID) in the DOD buffer.
      */
-    public synchronized int spawn(UUID colonyId, Individual.Caste casteType, Individual.Job jobType,
-                                  float x, float y, float z) {
+    public synchronized int spawn(UUID colonyId, Individual.Caste casteType, Individual.Job jobType, float x, float y, float z) {
         ensureCapacity(count + 1);
         return spawnUnchecked(colonyId, casteType, jobType, x, y, z);
     }
@@ -150,33 +150,55 @@ public final class CompactDodEntityBuffer {
         return idx;
     }
 
-    /**
-     * Resolves an external stable entity ID to its current compacted SoA array slot in O(1) time.
-     *
-     * @param entityId External entity handle returned by {@link #spawn}.
-     * @return Current array slot index, or {@code -1} if out of range.
-     */
+    /** Resolves an external stable entity ID to its current compacted SoA array slot in O(1) time. */
     public int resolveSlot(int entityId) {
-        if (entityId < 0 || entityId >= count) {
-            return -1;
-        }
-        return entityIdToSlot[entityId];
+        return (entityId < 0 || entityId >= count) ? -1 : entityIdToSlot[entityId];
     }
 
-    /**
-     * Marks an entity as dead/despawned in the DOD buffer in O(1) time.
-     *
-     * @param entityId Stable external entity ID.
-     * @return true if the entity was alive and successfully despawned, false otherwise.
-     */
+    /** Marks an entity as dead/despawned in the DOD buffer in O(1) time. */
     public synchronized boolean despawn(int entityId) {
-        int slot = resolveSlot(entityId);
-        if (slot < 0 || alive[slot] == 0) {
-            return false;
-        }
+        return despawnSlot(resolveSlot(entityId));
+    }
+
+    /** Marks a specific SoA slot as dead in O(1) time. */
+    public synchronized boolean despawnSlot(int slot) {
+        if (slot < 0 || slot >= count || alive[slot] == 0) return false;
         alive[slot] = 0;
         aliveCount.decrementAndGet();
         return true;
+    }
+
+    /** Binds an {@link Individual} owner reference to a SoA slot for O(1) swap-with-last compaction. */
+    public void setSlotOwner(int slot, Individual owner) {
+        if (slot >= 0 && slot < capacity) slotOwners[slot] = owner;
+    }
+
+    /**
+     * Removes a SoA slot in O(1) time via swap-with-last compaction, keeping {@link DodCognitiveStateBuffer}
+     * and the moved {@link Individual}'s {@code dodSlot} index 100% synchronized with zero heap allocations.
+     */
+    public synchronized int removeSlotSwapWithLast(int slot, DodCognitiveStateBuffer cog) {
+        if (slot < 0 || slot >= count) return -1;
+        if (alive[slot] != 0) aliveCount.decrementAndGet();
+        int last = count - 1;
+        if (slot != last) {
+            posX[slot] = posX[last]; posY[slot] = posY[last]; posZ[slot] = posZ[last];
+            velX[slot] = velX[last]; velY[slot] = velY[last]; velZ[slot] = velZ[last];
+            health[slot] = health[last]; energy[slot] = energy[last]; heading[slot] = heading[last];
+            caste[slot] = caste[last]; job[slot] = job[last]; alive[slot] = alive[last];
+            colonyMsb[slot] = colonyMsb[last]; colonyLsb[slot] = colonyLsb[last]; mortonCodes[slot] = mortonCodes[last];
+            int movedEid = slotToEntityId[last];
+            slotToEntityId[slot] = movedEid;
+            if (movedEid >= 0 && movedEid < entityIdToSlot.length) entityIdToSlot[movedEid] = slot;
+            if (cog != null) cog.copySlot(last, slot);
+            Individual moved = slotOwners[last];
+            slotOwners[slot] = moved;
+            if (moved != null) moved.setDodSlotIndex(slot);
+        }
+        slotOwners[last] = null;
+        alive[last] = 0;
+        count = last;
+        return last;
     }
 
     /**
@@ -293,68 +315,60 @@ public final class CompactDodEntityBuffer {
      * Performs in-place Morton 3D Z-order curve sort compaction.
      * Reorders all primitive SoA arrays so spatially proximate entities share adjacent L1/L2 cache lines.
      */
+    private float[] scPx, scPy, scPz, scVx, scVy, scVz, scHealth, scEnergy, scHeading;
+    private byte[] scCaste, scJob, scAlive;
+    private long[] scMsb, scLsb, scMorton;
+    private int[] scSlotToEntityId;
+    private Individual[] scSlotOwners;
+
     public synchronized void sortSpatialCache() {
+        sortSpatialCache(null);
+    }
+
+    public synchronized void sortSpatialCache(DodCognitiveStateBuffer cogBuffer) {
         if (count <= 1) return;
         for (int i = 0; i < count; i++) {
             mortonCodes[i] = Morton3D.encode((int) Math.max(0, posX[i]), (int) Math.max(0, posY[i]), (int) Math.max(0, posZ[i]));
         }
         int[] indices = radixSortIndicesByMorton(this.mortonCodes, count);
 
-        float[] newPx = new float[capacity];
-        float[] newPy = new float[capacity];
-        float[] newPz = new float[capacity];
-        float[] newVx = new float[capacity];
-        float[] newVy = new float[capacity];
-        float[] newVz = new float[capacity];
-        float[] newHealth = new float[capacity];
-        float[] newEnergy = new float[capacity];
-        float[] newHeading = new float[capacity];
-        byte[] newCaste = new byte[capacity];
-        byte[] newJob = new byte[capacity];
-        byte[] newAlive = new byte[capacity];
-        long[] newMsb = new long[capacity];
-        long[] newLsb = new long[capacity];
-        long[] newMorton = new long[capacity];
-        int[] newSlotToEntityId = new int[capacity];
+        if (scPx == null || scPx.length < capacity) {
+            scPx = new float[capacity]; scPy = new float[capacity]; scPz = new float[capacity];
+            scVx = new float[capacity]; scVy = new float[capacity]; scVz = new float[capacity];
+            scHealth = new float[capacity]; scEnergy = new float[capacity]; scHeading = new float[capacity];
+            scCaste = new byte[capacity]; scJob = new byte[capacity]; scAlive = new byte[capacity];
+            scMsb = new long[capacity]; scLsb = new long[capacity]; scMorton = new long[capacity];
+            scSlotToEntityId = new int[capacity];
+            scSlotOwners = new Individual[capacity];
+        }
 
         for (int dst = 0; dst < count; dst++) {
             int src = indices[dst];
-            newPx[dst] = posX[src];
-            newPy[dst] = posY[src];
-            newPz[dst] = posZ[src];
-            newVx[dst] = velX[src];
-            newVy[dst] = velY[src];
-            newVz[dst] = velZ[src];
-            newHealth[dst] = health[src];
-            newEnergy[dst] = energy[src];
-            newHeading[dst] = heading[src];
-            newCaste[dst] = caste[src];
-            newJob[dst] = job[src];
-            newAlive[dst] = alive[src];
-            newMsb[dst] = colonyMsb[src];
-            newLsb[dst] = colonyLsb[src];
-            newMorton[dst] = mortonCodes[src];
+            scPx[dst] = posX[src]; scPy[dst] = posY[src]; scPz[dst] = posZ[src];
+            scVx[dst] = velX[src]; scVy[dst] = velY[src]; scVz[dst] = velZ[src];
+            scHealth[dst] = health[src]; scEnergy[dst] = energy[src]; scHeading[dst] = heading[src];
+            scCaste[dst] = caste[src]; scJob[dst] = job[src]; scAlive[dst] = alive[src];
+            scMsb[dst] = colonyMsb[src]; scLsb[dst] = colonyLsb[src]; scMorton[dst] = mortonCodes[src];
             int eid = slotToEntityId[src];
-            newSlotToEntityId[dst] = eid;
+            scSlotToEntityId[dst] = eid;
             entityIdToSlot[eid] = dst;
+            Individual owner = slotOwners[src];
+            scSlotOwners[dst] = owner;
+            if (owner != null) owner.setDodSlotIndex(dst);
         }
 
-        this.posX = newPx;
-        this.posY = newPy;
-        this.posZ = newPz;
-        this.velX = newVx;
-        this.velY = newVy;
-        this.velZ = newVz;
-        this.health = newHealth;
-        this.energy = newEnergy;
-        this.heading = newHeading;
-        this.caste = newCaste;
-        this.job = newJob;
-        this.alive = newAlive;
-        this.colonyMsb = newMsb;
-        this.colonyLsb = newLsb;
-        this.mortonCodes = newMorton;
-        this.slotToEntityId = newSlotToEntityId;
+        float[] tf; byte[] tb; long[] tl; int[] ti;
+        tf = posX; posX = scPx; scPx = tf; tf = posY; posY = scPy; scPy = tf; tf = posZ; posZ = scPz; scPz = tf;
+        tf = velX; velX = scVx; scVx = tf; tf = velY; velY = scVy; scVy = tf; tf = velZ; velZ = scVz; scVz = tf;
+        tf = health; health = scHealth; scHealth = tf; tf = energy; energy = scEnergy; scEnergy = tf; tf = heading; heading = scHeading; scHeading = tf;
+        tb = caste; caste = scCaste; scCaste = tb; tb = job; job = scJob; scJob = tb; tb = alive; alive = scAlive; scAlive = tb;
+        tl = colonyMsb; colonyMsb = scMsb; scMsb = tl; tl = colonyLsb; colonyLsb = scLsb; scLsb = tl; tl = mortonCodes; mortonCodes = scMorton; scMorton = tl;
+        ti = slotToEntityId; slotToEntityId = scSlotToEntityId; scSlotToEntityId = ti;
+        Individual[] to = slotOwners; slotOwners = scSlotOwners; scSlotOwners = to;
+
+        if (cogBuffer != null) {
+            cogBuffer.permuteByIndices(indices, count);
+        }
     }
 
     /**
@@ -437,6 +451,7 @@ public final class CompactDodEntityBuffer {
     }
 
     public void clear() {
+        if (slotOwners != null && count > 0) Arrays.fill(slotOwners, 0, count, null);
         this.count = 0;
         this.aliveCount.set(0);
     }

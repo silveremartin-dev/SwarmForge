@@ -78,6 +78,9 @@ public class SimulationCheckpoint implements Serializable {
         java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(compressedData);
         try (java.util.zip.GZIPInputStream gzis = new java.util.zip.GZIPInputStream(bais);
              java.io.ObjectInputStream ois = new java.io.ObjectInputStream(gzis)) {
+            ois.setObjectInputFilter(java.io.ObjectInputFilter.Config.createFilter(
+                    "org.swarmforge.**;java.util.**;java.lang.**;java.time.**;!*"
+            ));
             return (SimulationCheckpoint) ois.readObject();
         }
     }

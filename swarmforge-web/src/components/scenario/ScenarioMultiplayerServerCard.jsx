@@ -1,6 +1,7 @@
 import React from 'react'
 import { Server, Zap } from 'lucide-react'
 import { useSimulationStore } from '../../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { DEFAULT_SPECIES_PRESETS } from '../../store/presetStore'
 import { getTranslation } from '../../i18n/translations'
 
@@ -33,7 +34,7 @@ export default function ScenarioMultiplayerServerCard({ isDark, cardBg, borderCo
         startServerMatch,
         selectServerScenario,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ serverRole: s.serverRole, setServerRole: s.setServerRole, serverHost: s.serverHost, setServerHost: s.setServerHost, serverPort: s.serverPort, setServerPort: s.setServerPort, connected: s.connected, serverStatusText: s.serverStatusText, connect: s.connect, disconnect: s.disconnect, discover: s.discover, playerAlias: s.playerAlias, setPlayerAlias: s.setPlayerAlias, playerSpecies: s.playerSpecies, setPlayerSpecies: s.setPlayerSpecies, serverScenarios: s.serverScenarios, lobbyStatus: s.lobbyStatus, lobbyPlayers: s.lobbyPlayers, selectedServerScenarioId: s.selectedServerScenarioId, isPlayerReady: s.isPlayerReady, togglePlayerReady: s.togglePlayerReady, startServerMatch: s.startServerMatch, selectServerScenario: s.selectServerScenario, language: s.language })))
 
     const t = (key, fallback) => getTranslation(language, key, fallback)
     const isJoin = serverRole === 'JOIN'

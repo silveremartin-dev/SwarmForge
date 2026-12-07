@@ -6,26 +6,29 @@
  */
 package org.swarmforge.server.persistence;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
- * Database connection manager for PostgreSQL with automatic H2 In-Memory fallback.
+ * Pooled database connection manager backed by HikariCP for PostgreSQL with automatic H2 In-Memory fallback.
  *
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
  */
 public class DatabaseManager {
 
-    private static final Logger LOG = Logger.getLogger(DatabaseManager.class.getName());
+    private static final Logger LOG = LoggerFactory.getLogger(DatabaseManager.class);
 
     private final String pgJdbcUrl;
     private final String username;
     private final String password;
+    private HikariDataSource dataSource;
     private Connection connection;
     private boolean h2Fallback = false;
 
@@ -36,31 +39,45 @@ public class DatabaseManager {
     }
 
     /**
-     * Connect to the database. Attempts PostgreSQL first; if unreachable, falls back to H2 in-memory.
+     * Connect to the database using a HikariCP pool. Attempts PostgreSQL first; if unreachable, falls back to H2 in-memory.
      */
-    public void connect() throws SQLException {
+    public synchronized void connect() throws SQLException {
         try {
-            DriverManager.setLoginTimeout(2); // Short timeout for PostgreSQL connection attempt
-            connection = DriverManager.getConnection(pgJdbcUrl, username, password);
-            h2Fallback = false;
-            LOG.info("✓ Connected to PostgreSQL: " + pgJdbcUrl);
-        } catch (SQLException e) {
-            LOG.warning("⚠ PostgreSQL unreachable (" + e.getMessage() + "). Falling back to H2 In-Memory database...");
+            HikariConfig pgCfg = new HikariConfig();
+            pgCfg.setJdbcUrl(pgJdbcUrl);
+            pgCfg.setUsername(username);
+            pgCfg.setPassword(password);
+            pgCfg.setConnectionTimeout(2000);
+            pgCfg.setMaximumPoolSize(10);
+            pgCfg.setMinimumIdle(2);
+            pgCfg.setPoolName("SwarmForge-PG");
+            this.dataSource = new HikariDataSource(pgCfg);
+            this.connection = dataSource.getConnection();
+            this.h2Fallback = false;
+            LOG.info("Connected to PostgreSQL via HikariCP: {}", pgJdbcUrl);
+        } catch (Exception e) {
+            if (dataSource != null) {
+                dataSource.close();
+                dataSource = null;
+            }
+            LOG.warn("PostgreSQL unreachable ({}). Falling back to H2 In-Memory HikariCP pool...", e.getMessage());
             connectH2InMemory();
         }
         initSchema();
     }
 
     private void connectH2InMemory() throws SQLException {
-        try {
-            Class.forName("org.h2.Driver");
-        } catch (ClassNotFoundException e) {
-            LOG.log(Level.SEVERE, "H2 Driver not found on classpath", e);
-        }
-        String h2Url = "jdbc:h2:mem:swarmforge_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;CASE_INSENSITIVE_IDENTIFIERS=TRUE";
-        connection = DriverManager.getConnection(h2Url, "sa", "");
-        h2Fallback = true;
-        LOG.info("✓ Connected to H2 In-Memory Database (Offline / Standalone Mode)");
+        HikariConfig h2Cfg = new HikariConfig();
+        h2Cfg.setDriverClassName("org.h2.Driver");
+        h2Cfg.setJdbcUrl("jdbc:h2:mem:swarmforge_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;CASE_INSENSITIVE_IDENTIFIERS=TRUE");
+        h2Cfg.setUsername("sa");
+        h2Cfg.setPassword("");
+        h2Cfg.setMaximumPoolSize(8);
+        h2Cfg.setPoolName("SwarmForge-H2");
+        this.dataSource = new HikariDataSource(h2Cfg);
+        this.connection = dataSource.getConnection();
+        this.h2Fallback = true;
+        LOG.info("Connected to H2 In-Memory Database via HikariCP (Offline / Standalone Mode)");
     }
 
     /**
@@ -106,10 +123,20 @@ public class DatabaseManager {
             """;
         try (Statement stmt = connection.createStatement()) {
             stmt.execute(ddl);
-            LOG.fine("Database schema initialized successfully.");
+            LOG.debug("Database schema initialized successfully.");
         } catch (SQLException e) {
-            LOG.warning("Error initializing database schema: " + e.getMessage());
+            LOG.warn("Error initializing database schema: {}", e.getMessage());
         }
+    }
+
+    /** Returns the pooled DataSource for concurrent multi-threaded JDBC access. */
+    public HikariDataSource getDataSource() {
+        return dataSource;
+    }
+
+    /** Borrows a fresh pooled connection from HikariCP (caller must close it). */
+    public Connection openConnection() throws SQLException {
+        return dataSource != null ? dataSource.getConnection() : connection;
     }
 
     /**
@@ -120,16 +147,21 @@ public class DatabaseManager {
     }
 
     /**
-     * Close the connection.
+     * Close the connection and shut down the HikariCP pool.
      */
-    public void disconnect() {
+    public synchronized void disconnect() {
         if (connection != null) {
             try {
                 connection.close();
-                LOG.info("Disconnected from database (" + (h2Fallback ? "H2" : "PostgreSQL") + ")");
             } catch (SQLException e) {
-                LOG.warning("Error closing connection: " + e.getMessage());
+                LOG.warn("Error closing connection: {}", e.getMessage());
             }
+            connection = null;
+        }
+        if (dataSource != null) {
+            dataSource.close();
+            dataSource = null;
+            LOG.info("Disconnected from database pool ({})", (h2Fallback ? "H2" : "PostgreSQL"));
         }
     }
 
@@ -159,7 +191,12 @@ public class DatabaseManager {
         return new CheckpointRepository(connection);
     }
 
-    public ColonyRepository colonyRepository() {
-        return new ColonyRepository(connection);
+    private ColonyRepository cachedColonyRepo;
+
+    public synchronized ColonyRepository colonyRepository() {
+        if (cachedColonyRepo == null) {
+            cachedColonyRepo = new ColonyRepository(connection);
+        }
+        return cachedColonyRepo;
     }
 }

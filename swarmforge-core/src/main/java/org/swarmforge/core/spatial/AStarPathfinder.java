@@ -143,8 +143,12 @@ public class AStarPathfinder {
         int iterations = 0;
 
         while (!openSet.isEmpty() && iterations < maxIterations) {
-            iterations++;
             Node current = openSet.poll();
+            long currentKey = nodeKey(current.x, current.y, current.z);
+            if (!closedSet.add(currentKey)) {
+                continue; // Lazy deletion: skip stale queue entry already expanded with better gScore
+            }
+            iterations++;
 
             // Goal reached?
             if (current.x == goalX && current.y == goalY && current.z == goalZ) {
@@ -156,9 +160,6 @@ public class AStarPathfinder {
                 return path;
             }
 
-            long currentKey = nodeKey(current.x, current.y, current.z);
-            closedSet.add(currentKey);
-
             // Explore neighbors
             int[][] directions = allowDiagonals ? DIRECTIONS_26 : DIRECTIONS_6;
             for (int[] dir : directions) {
@@ -168,19 +169,19 @@ public class AStarPathfinder {
 
                 if (!terrarium.inBounds(nx, ny, nz))
                     continue;
-                if (!isPassable(nx, ny, nz))
-                    continue;
 
                 long neighborKey = nodeKey(nx, ny, nz);
                 if (closedSet.contains(neighborKey))
                     continue;
 
-                // Calculate movement cost (exact 3D Euclidean step cost: 1.0, 1.414, 1.732)
-                float moveCost = (float) Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+                TerrariumCell.Material mat = terrarium.getMaterial(nx, ny, nz);
+                if (!isMaterialPassable(mat))
+                    continue;
 
-                // Add terrain cost (e.g., sand is slower)
-                TerrariumCell cell = terrarium.getCell(nx, ny, nz);
-                moveCost *= getTerrainCost(cell);
+                // Precomputed 3D Euclidean step cost (avoids Math.sqrt in 26-neighbor inner loop)
+                int manhattanStep = Math.abs(dir[0]) + Math.abs(dir[1]) + Math.abs(dir[2]);
+                float moveCost = (manhattanStep == 1) ? 1.0f : (manhattanStep == 2) ? 1.4142135f : 1.7320508f;
+                moveCost *= getMaterialCost(mat);
 
                 float tentativeG = current.gScore + moveCost;
 
@@ -195,10 +196,7 @@ public class AStarPathfinder {
                     neighbor.gScore = tentativeG;
                     neighbor.fScore = tentativeG +
                             heuristicWeight * heuristicDistance(nx, ny, nz, goalX, goalY, goalZ);
-
-                    if (openSet.contains(neighbor)) {
-                        openSet.remove(neighbor);
-                    }
+                    // O(log K) push with lazy deletion instead of O(K) openSet.remove()
                     openSet.add(neighbor);
                 }
             }
@@ -249,12 +247,15 @@ public class AStarPathfinder {
     }
 
     private boolean isPassable(int x, int y, int z) {
-        TerrariumCell cell = terrarium.getCell(x, y, z);
-        return cell.isPassable();
+        return isMaterialPassable(terrarium.getMaterial(x, y, z));
     }
 
-    private float getTerrainCost(TerrariumCell cell) {
-        return switch (cell.material()) {
+    private static boolean isMaterialPassable(TerrariumCell.Material mat) {
+        return mat == TerrariumCell.Material.AIR || mat == TerrariumCell.Material.CHAMBER;
+    }
+
+    private static float getMaterialCost(TerrariumCell.Material mat) {
+        return switch (mat) {
             case AIR, CHAMBER -> 1.0f;
             case SAND -> 1.5f; // Harder to walk on
             case ORGANIC -> 1.2f; // Slightly harder
@@ -277,9 +278,10 @@ public class AStarPathfinder {
         List<int[]> path = new ArrayList<>();
         Node current = goal;
         while (current != null) {
-            path.add(0, new int[] { current.x, current.y, current.z });
+            path.add(new int[] { current.x, current.y, current.z });
             current = current.parent;
         }
+        Collections.reverse(path);
         return path;
     }
 

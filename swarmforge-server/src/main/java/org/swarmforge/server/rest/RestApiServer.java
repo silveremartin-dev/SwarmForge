@@ -121,7 +121,7 @@ public class RestApiServer {
             status.put("running", simulation != null && simulation.isRunning());
             status.put("tick", simulation != null ? simulation.getTickCount() : 0);
             status.put("colonies", simulation != null ? simulation.getColonies().size() : 0);
-            status.put("version", "1.0.0-beta.3");
+            status.put("version", "1.0.0-beta.4");
 
             sendJson(exchange, status);
         }
@@ -212,6 +212,10 @@ public class RestApiServer {
 
             Map<String, Object> response = new HashMap<>();
 
+            if (action == null) {
+                sendError(exchange, 400, "Missing required 'action' field");
+                return;
+            }
             if (simulation != null) {
                 switch (action) {
                     case "start" -> {

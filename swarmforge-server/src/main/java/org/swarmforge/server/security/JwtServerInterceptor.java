@@ -40,8 +40,10 @@ public class JwtServerInterceptor implements ServerInterceptor {
         if (token != null && token.startsWith("Bearer ")) {
             token = token.substring(7);
             try {
-                String username = JwtUtil.getUsername(token);
-                List<String> roles = JwtUtil.getRoles(token);
+                io.jsonwebtoken.Claims claims = JwtUtil.validateToken(token);
+                String username = claims.getSubject();
+                @SuppressWarnings("unchecked")
+                List<String> roles = claims.get("roles", List.class);
 
                 Context context = Context.current()
                         .withValue(SecurityContext.USER_ID_KEY, username)

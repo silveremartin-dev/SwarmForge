@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 import { soundEngine } from '../utils/soundEngine'
 import { showToast } from '../store/toastStore'
@@ -92,7 +93,7 @@ export default function SimulationRightSidebar({ onTriggerFlash }) {
         toggleWeatherAudio,
         insectEnabled,
         toggleInsect
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ language: s.language, theme: s.theme, running: s.running, play: s.play, pause: s.pause, stepForward: s.stepForward, stepBackward: s.stepBackward, rewind: s.rewind, fastForward: s.fastForward, advanceTicks: s.advanceTicks, goToBeginning: s.goToBeginning, goToEnd: s.goToEnd, ticks: s.ticks, speed: s.speed, setSpeed: s.setSpeed, simRelativeTimeFormatted: s.simRelativeTimeFormatted, lookAndFeel: s.lookAndFeel, showTerrain: s.showTerrain, toggleTerrain: s.toggleTerrain, show3DSkirt: s.show3DSkirt, toggle3DSkirt: s.toggle3DSkirt, showVegetation: s.showVegetation, toggleVegetation: s.toggleVegetation, showChambers: s.showChambers, toggleChambers: s.toggleChambers, showPheromones: s.showPheromones, togglePheromones: s.togglePheromones, showAnts: s.showAnts, toggleAnts: s.toggleAnts, showWeather: s.showWeather, toggleWeather: s.toggleWeather, showMinimap: s.showMinimap, toggleMinimap: s.toggleMinimap, showGrid: s.showGrid, toggleGrid: s.toggleGrid, slicePlaneRatio: s.slicePlaneRatio, setSlicePlaneRatio: s.setSlicePlaneRatio, showScientificIsolinesTopo: s.showScientificIsolinesTopo, toggleScientificIsolinesTopo: s.toggleScientificIsolinesTopo, showScientificIsolinesMicroclimate: s.showScientificIsolinesMicroclimate, toggleScientificIsolinesMicroclimate: s.toggleScientificIsolinesMicroclimate, showScientificIsolinesPheromones: s.showScientificIsolinesPheromones, toggleScientificIsolinesPheromones: s.toggleScientificIsolinesPheromones, isUVVisionMode: s.isUVVisionMode, toggleUVVisionMode: s.toggleUVVisionMode, masterVolume: s.masterVolume, setMasterVolume: s.setMasterVolume, ambientEnabled: s.ambientEnabled, toggleAmbient: s.toggleAmbient, riverEnabled: s.riverEnabled, toggleRiver: s.toggleRiver, weatherEnabled: s.weatherEnabled, toggleWeatherAudio: s.toggleWeatherAudio, insectEnabled: s.insectEnabled, toggleInsect: s.toggleInsect })))
 
     const [collapsed, setCollapsed] = useState(false)
     const [activeSidebarTab, setActiveSidebarTab] = useState('CONTROLS') // 'CONTROLS' | 'LAYERS' | 'AUDIO' | 'LEGENDS'

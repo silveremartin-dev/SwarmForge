@@ -104,6 +104,7 @@ public class TunnelNetwork implements java.io.Serializable {
 
     private final Map<UUID, TunnelNode> nodes = new HashMap<>();
     private final List<TunnelEdge> edges = new ArrayList<>();
+    private transient org.swarmforge.core.structure.Nest boundNest;
     private float maxDepthSetting = 50.0f;
     private float tunnelWidthSetting = 2.0f;
     private float scaleFactorSetting = 1.0f;
@@ -234,6 +235,7 @@ public class TunnelNetwork implements java.io.Serializable {
 
     public void syncToNest(org.swarmforge.core.structure.Nest nest) {
         if (nest == null) return;
+        this.boundNest = nest;
         nest.clear();
 
         Map<UUID, org.swarmforge.core.structure.Chamber> chamberMap = new HashMap<>();
@@ -285,12 +287,8 @@ public class TunnelNetwork implements java.io.Serializable {
         TunnelVoxelCarver.carveIntoTerrarium(terrarium, nodes, edges, tunnelWidthSetting, scaleFactorSetting);
     }
 
-    private void buildNetworkForArchitecture(float nx, float ny, float nz, String nestType) {
-        TunnelNetworkArchitect.buildNetworkForArchitecture(this, nx, ny, nz, nestType);
-    }
-
     /**
-     * Dig a new chamber or tunnel extension dynamically.
+     * Dig a new chamber or tunnel extension dynamically, keeping any bound {@link org.swarmforge.core.structure.Nest} in sync.
      */
     public UUID dig(UUID parentId, float dx, float dy, float dz, ChamberType type) {
         TunnelNode parent = nodes.get(parentId);
@@ -303,6 +301,9 @@ public class TunnelNetwork implements java.io.Serializable {
 
         UUID newNodeId = createNode(nx, ny, nz, type);
         createEdge(parentId, newNodeId);
+        if (boundNest != null) {
+            syncToNest(boundNest);
+        }
 
         return newNodeId;
     }
@@ -403,6 +404,9 @@ public class TunnelNetwork implements java.io.Serializable {
     public void clear() {
         nodes.clear();
         edges.clear();
+        if (boundNest != null) {
+            boundNest.clear();
+        }
     }
 
     public void populate(List<TunnelNode> newNodes, List<TunnelEdge> newEdges, Colony colony) {

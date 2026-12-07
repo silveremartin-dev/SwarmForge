@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 
 const foodColors = {
     SUGAR: '#ffffff',
@@ -12,7 +13,7 @@ const foodColors = {
 
 export default function FoodSource({ position, quantity = 100, type = 'SUGAR' }) {
     const meshRef = useRef()
-    const { lookAndFeel, running, isPaused, speed } = useSimulationStore()
+    const { lookAndFeel, running, isPaused, speed } = useSimulationStore(useShallow(s => ({ lookAndFeel: s.lookAndFeel, running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isGamified = lookAndFeel === 'GAMING'
     const color = foodColors[type] || foodColors.SUGAR
     const scale = Math.max(0.5, Math.min(3, quantity / 100))

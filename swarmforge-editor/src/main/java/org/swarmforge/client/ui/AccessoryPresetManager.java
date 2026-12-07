@@ -7,13 +7,11 @@
 package org.swarmforge.client.ui;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.swarmforge.core.domain.AccessoryPreset;
 
 import java.io.File;
-import java.io.InputStream;
 import java.util.*;
 
 /**
@@ -60,7 +58,7 @@ public class AccessoryPresetManager {
     };
 
     private final Map<String, AccessoryPreset> presets = new LinkedHashMap<>();
-    private final ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    private final ObjectMapper mapper = PresetStorageHelper.sharedMapper();
 
     public AccessoryPresetManager() {
         loadAll();
@@ -115,41 +113,7 @@ public class AccessoryPresetManager {
     }
 
     public AccessoryPreset loadBuiltinAccessory(String filename) {
-        // Classpath first
-        try (InputStream in = getClass().getResourceAsStream("/presets/accessories/" + filename)) {
-            if (in != null) {
-                return mapper.readValue(in, AccessoryPreset.class);
-            }
-        } catch (Exception e) {
-            LOG.debug("Could not load accessory preset from classpath /presets/accessories/{}: {}", filename, e.getMessage());
-        }
-
-        try (InputStream in = getClass().getClassLoader().getResourceAsStream("presets/accessories/" + filename)) {
-            if (in != null) {
-                return mapper.readValue(in, AccessoryPreset.class);
-            }
-        } catch (Exception e) {
-            LOG.debug("Could not load accessory preset from classloader presets/accessories/{}: {}", filename, e.getMessage());
-        }
-
-        // Relative filesystem fallback
-        File[] candidates = {
-                new File("data/presets/accessories", filename),
-                new File("../data/presets/accessories", filename),
-                new File("swarmforge-core/src/main/resources/presets/accessories", filename),
-                new File("src/main/resources/presets/accessories", filename),
-                new File("../swarmforge-core/src/main/resources/presets/accessories", filename)
-        };
-        for (File f : candidates) {
-            if (f.exists()) {
-                try {
-                    return mapper.readValue(f, AccessoryPreset.class);
-                } catch (Exception e) {
-                    LOG.debug("Could not load accessory preset from candidate file {}: {}", f.getPath(), e.getMessage());
-                }
-            }
-        }
-        return null;
+        return PresetStorageHelper.loadBuiltinJson("accessories", filename, AccessoryPreset.class);
     }
 
     public List<String> getPresetNames() {

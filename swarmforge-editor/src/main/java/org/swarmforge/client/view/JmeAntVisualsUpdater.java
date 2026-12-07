@@ -32,6 +32,8 @@ import java.util.*;
 public class JmeAntVisualsUpdater {
 
     private final JmeGameApp app;
+    private final Quaternion scratchRotation = new Quaternion();
+    private final Set<String> activeIds = new HashSet<>();
 
     JmeAntVisualsUpdater(JmeGameApp app) {
         this.app = app;
@@ -39,7 +41,7 @@ public class JmeAntVisualsUpdater {
 
     void initializeInstancing() {
         for (Caste caste : Caste.values()) {
-            Node node = new Node("CasteNode_" + caste);
+            com.jme3.scene.instancing.InstancedNode node = new com.jme3.scene.instancing.InstancedNode("CasteNode_" + caste);
             app.insectVisualizer.registerInstancedNode(caste, node);
             app.getRootNode().attachChild(node);
         }
@@ -51,11 +53,27 @@ public class JmeAntVisualsUpdater {
             initializeInstancing();
         }
 
+        if (!app.isAntsVisible()) {
+            for (Caste caste : Caste.values()) {
+                Node node = app.insectVisualizer.getInstancedNode(caste);
+                if (node != null) {
+                    node.setCullHint(Spatial.CullHint.Always);
+                }
+            }
+            return;
+        }
+        for (Caste caste : Caste.values()) {
+            Node node = app.insectVisualizer.getInstancedNode(caste);
+            if (node != null && node.getCullHint() == Spatial.CullHint.Always) {
+                node.setCullHint(Spatial.CullHint.Inherit);
+            }
+        }
+
         if (app.simulation != null && app.simulation.getTerrarium() != null) {
             app.insectVisualizer.setTerrainDimensions(10.0f, app.simulation.getTerrarium().getWidth());
         }
 
-        Set<String> activeIds = new HashSet<>();
+        activeIds.clear();
 
         List<IndividualDelta> individuals = (app.getNetworkClient() != null
                 && app.getNetworkClient().isConnected())
@@ -90,15 +108,28 @@ public class JmeAntVisualsUpdater {
             }
         }
 
+        boolean structureChanged = false;
         Iterator<Map.Entry<String, Spatial>> it = app.antVisuals.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<String, Spatial> entry = it.next();
             if (!activeIds.contains(entry.getKey())) {
                 entry.getValue().removeFromParent();
                 it.remove();
+                structureChanged = true;
+            }
+        }
+        if (structureChanged || pendingInstanceRebuild) {
+            pendingInstanceRebuild = false;
+            for (Caste caste : Caste.values()) {
+                Node node = app.insectVisualizer.getInstancedNode(caste);
+                if (node instanceof com.jme3.scene.instancing.InstancedNode instNode) {
+                    instNode.instance();
+                }
             }
         }
     }
+
+    private boolean pendingInstanceRebuild = false;
 
     private void updateSingleAntVisual(String id, Caste caste,
                                        LifeStage lifeStage,
@@ -132,6 +163,7 @@ public class JmeAntVisualsUpdater {
                 app.getRootNode().attachChild(antGeom);
             }
             app.antVisuals.put(id, antGeom);
+            pendingInstanceRebuild = true;
         }
 
         boolean isUnderground = false;
@@ -148,7 +180,8 @@ public class JmeAntVisualsUpdater {
         }
 
         antGeom.setLocalTranslation(x, y, z);
-        antGeom.setLocalRotation(new Quaternion().fromAngles(0, heading, 0));
+        scratchRotation.fromAngles(0, heading, 0);
+        antGeom.setLocalRotation(scratchRotation);
 
         float baseScale = app.insectVisualizer.getScaleForIndividual(caste, lifeStage, species, template);
         int hash = id != null ? Math.abs(id.hashCode()) : 0;

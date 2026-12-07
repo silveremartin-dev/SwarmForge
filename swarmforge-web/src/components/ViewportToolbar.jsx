@@ -2,10 +2,11 @@ import React, { useState, useRef, useEffect } from 'react'
 import { Camera, Video, Square, Download, Play, Pause, Eye, Biohazard, ShieldAlert } from 'lucide-react'
 import { showToast } from '../store/toastStore'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { soundEngine } from '../utils/soundEngine'
 
 export default function ViewportToolbar({ canvasRef }) {
-    const { phantomNestsVisible, togglePhantomNests, triggerEpidemic, cureEpidemic, diseaseParams } = useSimulationStore()
+    const { phantomNestsVisible, togglePhantomNests, triggerEpidemic, cureEpidemic, diseaseParams } = useSimulationStore(useShallow(s => ({ phantomNestsVisible: s.phantomNestsVisible, togglePhantomNests: s.togglePhantomNests, triggerEpidemic: s.triggerEpidemic, cureEpidemic: s.cureEpidemic, diseaseParams: s.diseaseParams })))
     const [recording, setRecording] = useState(false)
     const [recordingPaused, setRecordingPaused] = useState(false)
     const [recordTime, setRecordTime] = useState(0)

@@ -39,17 +39,6 @@ public class StatisticsDashboard extends VBox {
 
     private static final int MAX_DATA_POINTS = 3600; // Store up to 1 hour of data at 1 Hz
 
-    public static class ColonyStats extends org.swarmforge.client.ui.ColonyStats {
-        public ColonyStats() {
-            super();
-        }
-
-        public ColonyStats(long simTicks, int population, int queens, int workers, int soldiers,
-                           double food, double water, double tickRate, int births, int deaths) {
-            super(simTicks, population, queens, workers, soldiers, food, water, tickRate, births, deaths);
-        }
-    }
-
     private final Map<String, XYChart.Series<Number, Number>> colonySeriesMap = new LinkedHashMap<>();
     private final XYChart.Series<Number, Number> totalPopSeries = new XYChart.Series<>(), queensSeries = new XYChart.Series<>(), workersSeries = new XYChart.Series<>(), soldiersSeries = new XYChart.Series<>(), malesSeries = new XYChart.Series<>();
     private final XYChart.Series<Number, Number> foodSeries = new XYChart.Series<>(), waterSeries = new XYChart.Series<>(), proteinSeries = new XYChart.Series<>(), birthsSeries = new XYChart.Series<>(), deathsSeries = new XYChart.Series<>();
@@ -96,7 +85,7 @@ public class StatisticsDashboard extends VBox {
         Label titleLabel = new Label();
         titleLabel.textProperty().bind(i18n.createStringBinding("stats.dashboard_title"));
         titleLabel.getStyleClass().add("card-title");
-        titleLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0284c7;");
+        titleLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
         titleLabel.tooltipProperty().bind(i18n.createTooltipBinding("stats.dashboard_title.tt"));
 
         Region spacer = new Region();
@@ -105,14 +94,14 @@ public class StatisticsDashboard extends VBox {
         // View Mode Selector
         Label lblViewMode = new Label();
         lblViewMode.textProperty().bind(i18n.createStringBinding("stats.graph_view.label"));
-        lblViewMode.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 11px; -fx-font-weight: bold;");
+        lblViewMode.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
         populateGraphViewItems();
         comboGraphView.tooltipProperty().bind(i18n.createTooltipBinding("stats.graph_view.tt"));
         comboGraphView.setOnAction(e -> updateVisibleCharts());
 
         // Zoom Controls
         Button btnZoomIn = new Button("🔍+");
-        btnZoomIn.setStyle("-fx-background-color: #334155; -fx-text-fill: #38bdf8; -fx-font-weight: bold;");
+        btnZoomIn.getStyleClass().add("btn-secondary");
         btnZoomIn.tooltipProperty().bind(i18n.createTooltipBinding("stats.zoom.in.tt"));
         btnZoomIn.setOnAction(e -> {
             if (currentSelectedWindowSec <= 0) {
@@ -126,7 +115,7 @@ public class StatisticsDashboard extends VBox {
         });
 
         Button btnZoomOut = new Button("🔍-");
-        btnZoomOut.setStyle("-fx-background-color: #334155; -fx-text-fill: #38bdf8; -fx-font-weight: bold;");
+        btnZoomOut.getStyleClass().add("btn-secondary");
         btnZoomOut.tooltipProperty().bind(i18n.createTooltipBinding("stats.zoom.out.tt"));
         btnZoomOut.setOnAction(e -> {
             if (currentSelectedWindowSec > 0) {
@@ -141,7 +130,7 @@ public class StatisticsDashboard extends VBox {
         });
 
         Button btnZoomReset = new Button("🔍 100%");
-        btnZoomReset.setStyle("-fx-background-color: #334155; -fx-text-fill: #94a3b8;");
+        btnZoomReset.getStyleClass().add("btn-secondary");
         btnZoomReset.tooltipProperty().bind(i18n.createTooltipBinding("stats.zoom.reset.tt"));
         btnZoomReset.setOnAction(e -> {
             currentSelectedWindowSec = 180.0;
@@ -154,7 +143,7 @@ public class StatisticsDashboard extends VBox {
         // Time Window Selector (3 Minutes default as requested)
         Label lblTimeWindow = new Label();
         lblTimeWindow.textProperty().bind(i18n.createStringBinding("stats.tick_rate"));
-        lblTimeWindow.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 11px; -fx-font-weight: bold;");
+        lblTimeWindow.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
         populateTimeWindowItems();
         comboTimeWindow.getSelectionModel().select(1); // 3 Minutes default
         comboTimeWindow.tooltipProperty().bind(i18n.createTooltipBinding("stats.time_window.tt"));

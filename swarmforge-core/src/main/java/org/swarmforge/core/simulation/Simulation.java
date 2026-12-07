@@ -182,7 +182,7 @@ public class Simulation {
 
         this.pathfinder = new org.swarmforge.core.spatial.AStarPathfinder(terrarium);
         // Bounded ring buffer (300 snapshots, every 60 ticks) prevents gigabyte-scale RAM OOM at high population
-        this.timeMachine = new SimulationTimeMachine(this, 300, 1);
+        this.timeMachine = new SimulationTimeMachine(this, 300, 60);
         this.predatorManager = new PredatorManager(this);
         this.territoryManager = new TerritoryManager(this);
         this.diseaseManager = new org.swarmforge.core.simulation.diseases.DiseaseManager(this);
@@ -266,7 +266,7 @@ public class Simulation {
             org.swarmforge.core.event.EventBus.getInstance().publish(
                 SimulationEvent.obtain(SimulationEvent.EventType.SIMULATION_STARTED, SimulationEvent.Severity.INFO, getTickCount(), "▶️ Simulation started", null)
             );
-            simulationThread = Thread.ofVirtual().name("simulation-loop").start(this::runLoop);
+            simulationThread = Thread.ofPlatform().name("simulation-loop").daemon(true).start(this::runLoop);
         }
     }
 

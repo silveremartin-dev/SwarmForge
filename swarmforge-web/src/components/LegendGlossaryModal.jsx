@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
 import { BookOpen, X, Search, Layers, Crown, HardHat, Shield, Sparkles } from 'lucide-react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 
 import { GLOSSARY_DATA } from '../data/glossaryData'
 
 export default function LegendGlossaryModal({ isOpen, onClose }) {
-    const { theme, language } = useSimulationStore()
+    const { theme, language } = useSimulationStore(useShallow(s => ({ theme: s.theme, language: s.language })))
     const isDark = theme === 'dark'
     const [activeTab, setActiveTab] = useState('legend')
     const [searchQuery, setSearchQuery] = useState('')

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Executes colony-level physical simulations including structural stability,
@@ -31,7 +32,7 @@ public final class ColonyPhysicalEngineRunner {
             StructuralStabilityAnalyzer stabilityAnalyzer,
             SocialImmunityManager socialImmunityManager,
             Map<UUID, IndividualInfection> infectionRegistry,
-            List<Individual> livingIndividuals,
+            Supplier<List<Individual>> livingIndividualsSupplier,
             int population,
             int age,
             float ambientTemp,
@@ -52,7 +53,12 @@ public final class ColonyPhysicalEngineRunner {
         }
 
         if (socialImmunityManager != null && age % 30 == 0) {
-            socialImmunityManager.simulateEpidemiologyStep(infectionRegistry, livingIndividuals, nestVoxelGrid, rng != null ? rng : new Random(age * 63L + population), deltaSeconds);
+            socialImmunityManager.simulateEpidemiologyStep(
+                    infectionRegistry,
+                    livingIndividualsSupplier.get(),
+                    nestVoxelGrid,
+                    rng != null ? rng : new Random(age * 63L + population),
+                    deltaSeconds);
         }
     }
 }

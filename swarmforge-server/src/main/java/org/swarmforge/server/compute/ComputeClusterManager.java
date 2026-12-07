@@ -56,7 +56,17 @@ public class ComputeClusterManager implements org.swarmforge.core.compute.Comput
                 channel,
                 ComputeServiceGrpc.newBlockingStub(channel).withCompression("gzip"));
 
-        nodes.put(id, info);
+        ComputeNodeInfo previous = nodes.put(id, info);
+        if (previous != null) {
+            previous.channel.shutdown();
+        }
+    }
+
+    public void shutdown() {
+        for (ComputeNodeInfo info : nodes.values()) {
+            info.channel.shutdown();
+        }
+        nodes.clear();
     }
 
     public void unregisterNode(String id) {
@@ -104,7 +114,9 @@ public class ComputeClusterManager implements org.swarmforge.core.compute.Comput
             for (float f : data)
                 req.addPheromones(f);
 
-            PheromoneTaskResponse resp = node.stub.processPheromones(req.build());
+            PheromoneTaskResponse resp = node.stub
+                    .withDeadlineAfter(5, java.util.concurrent.TimeUnit.SECONDS)
+                    .processPheromones(req.build());
 
             if (resp.getSuccess()) {
                 for (int i = 0; i < data.length; i++) {

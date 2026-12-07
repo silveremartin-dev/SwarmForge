@@ -1,6 +1,7 @@
 import React from 'react'
 import { Globe } from 'lucide-react'
 import { useSimulationStore } from '../../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../../i18n/translations'
 
 /**
@@ -25,7 +26,7 @@ export default function ScenarioPhysicsLimitsSection({ isDark, borderCol, inputB
         gridTilesY,
         setGridTilesY,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ stepSeconds: s.stepSeconds, setStepSeconds: s.setStepSeconds, maxDuration: s.maxDuration, setMaxDuration: s.setMaxDuration, durationUnit: s.durationUnit, setDurationUnit: s.setDurationUnit, minPopStop: s.minPopStop, setMinPopStop: s.setMinPopStop, isMultiplayerOnly: s.isMultiplayerOnly, setIsMultiplayerOnly: s.setIsMultiplayerOnly, requiredPlayerCount: s.requiredPlayerCount, setRequiredPlayerCount: s.setRequiredPlayerCount, gridTilesX: s.gridTilesX, setGridTilesX: s.setGridTilesX, gridTilesY: s.gridTilesY, setGridTilesY: s.setGridTilesY, language: s.language })))
 
     const t = (key, fallback) => getTranslation(language, key, fallback)
 

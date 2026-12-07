@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { CheckCircle } from 'lucide-react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 import { showToast } from '../store/toastStore'
 import ScenarioMultiplayerServerCard from './scenario/ScenarioMultiplayerServerCard'
@@ -18,7 +19,7 @@ export default function SimulationControlPanel() {
         serverRole,
         theme,
         language
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({ applyScenarioSetup: s.applyScenarioSetup, serverRole: s.serverRole, theme: s.theme, language: s.language })))
 
     const isDark = theme === 'dark'
     const t = (key, fallback) => getTranslation(language, key, fallback)

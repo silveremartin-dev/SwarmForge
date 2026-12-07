@@ -7,6 +7,7 @@ import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 
 // Global cache for parsed 3D scenes
 const modelCache = new Map()
@@ -255,7 +256,7 @@ export default function LowPolyModel({
         }
     }, [url, objectName, objectIndex, targetHeight, textureUrl, season])
 
-    const { running, isPaused, speed } = useSimulationStore()
+    const { running, isPaused, speed } = useSimulationStore(useShallow(s => ({ running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
     const accumulatedTimeRef = useRef(0)
 

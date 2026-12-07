@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.InputStream;
 import java.util.*;
 
 /**
@@ -43,7 +42,7 @@ public class NestPresetManager {
 
     /** All presets (built-in first, then user-saved). */
     private final Map<String, Map<String, Object>> presets = new LinkedHashMap<>();
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = PresetStorageHelper.sharedMapper();
 
     public NestPresetManager() {
         loadAll();
@@ -72,39 +71,8 @@ public class NestPresetManager {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, Object> loadBuiltinNest(String filename) {
-        Map<String, Object> cfg = null;
-        File[] candidatePaths = new File[]{
-                new File("data/presets/nests", filename),
-                new File("../data/presets/nests", filename),
-                new File("presets/nests", filename),
-                new File("../presets/nests", filename),
-                new File("swarmforge-core/src/main/resources/presets/nests", filename),
-                new File("../swarmforge-core/src/main/resources/presets/nests", filename)
-        };
-
-        for (File path : candidatePaths) {
-            if (path.exists()) {
-                try {
-                    cfg = mapper.readValue(path, Map.class);
-                    break;
-                } catch (Exception e) {
-                    LOG.debug("Could not parse nest preset from candidate path {}: {}", path.getPath(), e.getMessage());
-                }
-            }
-        }
-
-        if (cfg == null) {
-            try (InputStream in = getClass().getResourceAsStream("/presets/nests/" + filename)) {
-                if (in != null) {
-                    cfg = mapper.readValue(in, Map.class);
-                }
-            } catch (Exception e) {
-                LOG.debug("Could not parse nest preset from classpath /presets/nests/{}: {}", filename, e.getMessage());
-            }
-        }
-        return cfg;
+        return PresetStorageHelper.loadBuiltinJsonMap("nests", filename);
     }
 
     public Map<String, Map<String, Object>> getAll() {

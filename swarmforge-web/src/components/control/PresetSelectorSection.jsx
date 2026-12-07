@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { usePresetStore } from '../../store/presetStore'
 import { useSimulationStore } from '../../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { showToast } from '../../store/toastStore'
 import {
     Globe, Bug, Home, ShieldAlert, Sun, Bookmark, Save, FolderOpen, Plus,
@@ -46,7 +47,16 @@ export default function PresetSelectorSection({ styles }) {
         realWeatherData,
         realWeatherLoading,
         fetchRealWorldWeather,
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({
+        running: s.running,
+        pause: s.pause,
+        resetSimulation: s.resetSimulation,
+        weatherMode: s.weatherMode,
+        setWeatherMode: s.setWeatherMode,
+        realWeatherData: s.realWeatherData,
+        realWeatherLoading: s.realWeatherLoading,
+        fetchRealWorldWeather: s.fetchRealWorldWeather,
+    })))
 
     const [newScenarioName, setNewScenarioName] = useState('')
     const [showSaveModal, setShowSaveModal] = useState(false)

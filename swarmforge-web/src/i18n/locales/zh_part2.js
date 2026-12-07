@@ -401,10 +401,9 @@
         minPopStopSectionTt: '当总种群数量低于此阈值时自动暂停模拟 (0 = 禁用)。',
         minPopStopInputTt: '触发自动暂停的最低存活个体数。',
         confirmDeleteColony: '确认删除该群落？',
-        btnDeleteColonyTt: '从当前场景中移除该群落 (需要二次确认)'
+        btnDeleteColonyTt: '从当前场景中移除该群落 (需要二次确认)',
         // Auto-synchronized & Biological translations
         audioState: 'Procedural Audio Engine:',
         ommatidialMode: 'Ommatidial Vision (Mosaic)',
         ommatidialVision: 'Ommatidial Vision (Mosaic & Polarization)',
-    }
 }

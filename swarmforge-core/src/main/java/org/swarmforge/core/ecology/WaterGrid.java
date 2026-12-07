@@ -112,8 +112,8 @@ public class WaterGrid {
             TunnelNetwork.TunnelNode n1 = network.getNode(edge.fromNode());
             TunnelNetwork.TunnelNode n2 = network.getNode(edge.toNode());
             if (n1 == null || n2 == null) continue;
-            tunnelNodePositions.put(n1.id(), new float[]{n1.x(), n1.y(), n1.z(), Math.max(1.5f, n1.radiusX() * 1.5f)});
-            tunnelNodePositions.put(n2.id(), new float[]{n2.x(), n2.y(), n2.z(), Math.max(1.5f, n2.radiusX() * 1.5f)});
+            tunnelNodePositions.computeIfAbsent(n1.id(), k -> new float[]{n1.x(), n1.y(), n1.z(), Math.max(1.5f, n1.radiusX() * 1.5f)});
+            tunnelNodePositions.computeIfAbsent(n2.id(), k -> new float[]{n2.x(), n2.y(), n2.z(), Math.max(1.5f, n2.radiusX() * 1.5f)});
 
             TunnelNetwork.TunnelNode higher = (n1.z() >= n2.z()) ? n1 : n2;
             TunnelNetwork.TunnelNode lower = (n1.z() >= n2.z()) ? n2 : n1;
@@ -144,6 +144,9 @@ public class WaterGrid {
         float surfaceZ = terrarium != null ? terrarium.getSurfaceElevation(x, y) : 16.0f;
         if (z >= surfaceZ) {
             return getSurfaceWaterAt((int) x, (int) y);
+        }
+        if (tunnelWaterLevels.isEmpty()) {
+            return 0.0f;
         }
         float maxSubWater = 0.0f;
         for (Map.Entry<UUID, Float> entry : tunnelWaterLevels.entrySet()) {

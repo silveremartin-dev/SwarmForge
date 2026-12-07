@@ -12,6 +12,7 @@ import org.swarmforge.core.simulation.Simulation;
 import org.swarmforge.core.event.SimulationEvent;
 
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.ArrayList;
@@ -29,9 +30,9 @@ public class DiseaseManager {
     private final Simulation simulation;
     private final Random random;
 
-    // Track infections: Individual ID -> (Disease, ticks infected, direct Individual ref for O(1) lookup)
-    private final Map<String, InfectionRecord> infections = new ConcurrentHashMap<>();
-    private final Map<String, Individual> infectedRefs = new ConcurrentHashMap<>();
+    // Track infections: Individual UUID -> (Disease, ticks infected, direct Individual ref for O(1) lookup)
+    private final Map<UUID, InfectionRecord> infections = new ConcurrentHashMap<>();
+    private final Map<UUID, Individual> infectedRefs = new ConcurrentHashMap<>();
 
     // Available diseases
     private final List<Disease> diseases = new ArrayList<>();
@@ -65,11 +66,14 @@ public class DiseaseManager {
     }
 
     public void tick(float deltaSeconds) {
-        List<String> cured = new ArrayList<>();
-        List<String> died = new ArrayList<>();
+        if (infections.isEmpty()) {
+            return;
+        }
+        List<UUID> cured = new ArrayList<>();
+        List<UUID> died = new ArrayList<>();
 
         for (var entry : infections.entrySet()) {
-            String individualId = entry.getKey();
+            UUID individualId = entry.getKey();
             InfectionRecord record = entry.getValue();
 
             // O(1) lookup via cached reference, fallback only if absent
@@ -81,6 +85,12 @@ public class DiseaseManager {
 
             if (individual == null || !individual.isAlive()) {
                 died.add(individualId);
+                continue;
+            }
+
+            // Bidirectional sync: if SocialImmunityManager cleared the colony registry entry, mark cured
+            if (wasClearedBySocialImmunity(individual)) {
+                cured.add(individualId);
                 continue;
             }
 
@@ -100,14 +110,16 @@ public class DiseaseManager {
         }
 
         // Remove cured/dead
-        for (String id : cured) {
+        for (UUID id : cured) {
             infections.remove(id);
-            infectedRefs.remove(id);
+            Individual ind = infectedRefs.remove(id);
+            removeFromColonyRegistry(ind);
             totalRecoveries++;
         }
-        for (String id : died) {
+        for (UUID id : died) {
             infections.remove(id);
-            infectedRefs.remove(id);
+            Individual ind = infectedRefs.remove(id);
+            removeFromColonyRegistry(ind);
             totalDeaths++;
         }
 
@@ -122,7 +134,7 @@ public class DiseaseManager {
         float transmissionRadius = 5.0f;
 
         for (var entry : new ArrayList<>(infections.entrySet())) {
-            String sourceId = entry.getKey();
+            UUID sourceId = entry.getKey();
             InfectionRecord record = entry.getValue();
 
             // Only transmit after incubation
@@ -144,7 +156,7 @@ public class DiseaseManager {
                     continue;
                 if (!target.isAlive())
                     continue;
-                if (isInfected(target.getId().toString()))
+                if (isInfected(target.getId()))
                     continue;
                 if (!record.disease.canInfect(target.getCaste()))
                     continue;
@@ -175,13 +187,14 @@ public class DiseaseManager {
     public void infect(Individual individual, Disease disease) {
         if (individual == null || !individual.isAlive())
             return;
-        if (isInfected(individual.getId().toString()))
+        UUID id = individual.getId();
+        if (isInfected(id))
             return;
 
-        String idStr = individual.getId().toString();
-        infections.put(idStr, new InfectionRecord(
+        infections.put(id, new InfectionRecord(
                 disease, 0, simulation.getTickCount()));
-        infectedRefs.put(idStr, individual);
+        infectedRefs.put(id, individual);
+        syncToColonyRegistry(individual, disease);
         totalInfections++;
 
         simulation.queueEvent(new SimulationEvent(SimulationEvent.EventType.INFO,
@@ -207,7 +220,7 @@ public class DiseaseManager {
         while (infected < initialInfections && attempts < initialInfections * 10) {
             Individual target = allIndividuals.get(random.nextInt(allIndividuals.size()));
 
-            if (target.isAlive() && !isInfected(target.getId().toString()) &&
+            if (target.isAlive() && !isInfected(target.getId()) &&
                     disease.canInfect(target.getCaste())) {
                 infect(target, disease);
                 infected++;
@@ -224,9 +237,11 @@ public class DiseaseManager {
      * Cure an individual.
      */
     public boolean cure(Individual individual) {
-        String idStr = individual.getId().toString();
-        if (infections.remove(idStr) != null) {
-            infectedRefs.remove(idStr);
+        if (individual == null) return false;
+        UUID id = individual.getId();
+        if (infections.remove(id) != null) {
+            infectedRefs.remove(id);
+            removeFromColonyRegistry(individual);
             totalRecoveries++;
             simulation.queueEvent(new SimulationEvent(SimulationEvent.EventType.INFO,
                     simulation.getTickCount(),
@@ -236,18 +251,69 @@ public class DiseaseManager {
         return false;
     }
 
-    /**
-     * Check if an individual is infected.
-     */
-    public boolean isInfected(String individualId) {
-        return infections.containsKey(individualId);
+    private void syncToColonyRegistry(Individual individual, Disease disease) {
+        if (individual == null || simulation == null || individual.getColonyId() == null) return;
+        for (Colony col : simulation.getColonies()) {
+            if (individual.getColonyId().equals(col.getId())) {
+                var pathogen = (disease instanceof FungalInfection)
+                        ? org.swarmforge.core.epidemiology.PathogenType.METARHIZIUM
+                        : org.swarmforge.core.epidemiology.PathogenType.MICROSPORIDIA;
+                var inf = col.getInfectionRegistry().computeIfAbsent(
+                        individual.getId(),
+                        org.swarmforge.core.epidemiology.IndividualInfection::new);
+                inf.exposeToSpores(pathogen, 0.25f);
+                break;
+            }
+        }
     }
 
-    /**
-     * Get the infection record for an individual.
-     */
+    private void removeFromColonyRegistry(Individual individual) {
+        if (individual == null || simulation == null || individual.getColonyId() == null) return;
+        for (Colony col : simulation.getColonies()) {
+            if (individual.getColonyId().equals(col.getId())) {
+                col.getInfectionRegistry().remove(individual.getId());
+                break;
+            }
+        }
+    }
+
+    private boolean wasClearedBySocialImmunity(Individual individual) {
+        if (individual == null || simulation == null || individual.getColonyId() == null) return false;
+        for (Colony col : simulation.getColonies()) {
+            if (individual.getColonyId().equals(col.getId())) {
+                var inf = col.getInfectionRegistry().get(individual.getId());
+                if (inf == null) return false;
+                var st = inf.getState();
+                return (st == org.swarmforge.core.epidemiology.InfectionState.SUSCEPTIBLE
+                        || st == org.swarmforge.core.epidemiology.InfectionState.IMMUNE)
+                        && inf.getCuticularSporeLoad() <= 0.05f;
+            }
+        }
+        return false;
+    }
+
+    /** Check if an individual is infected (O(1) UUID lookup). */
+    public boolean isInfected(UUID individualId) {
+        return individualId != null && infections.containsKey(individualId);
+    }
+
+    /** Check if an individual is infected by string UUID. */
+    public boolean isInfected(String individualId) {
+        if (individualId == null) return false;
+        try { return infections.containsKey(UUID.fromString(individualId)); }
+        catch (IllegalArgumentException e) { return false; }
+    }
+
+    /** Get the infection record for an individual (O(1) UUID lookup). */
+    public InfectionRecord getInfection(UUID individualId) {
+        return individualId != null ? infections.get(individualId) : null;
+    }
+
+    /** Get the infection record for an individual by string UUID. */
     public InfectionRecord getInfection(String individualId) {
-        return infections.get(individualId);
+        if (individualId == null) return null;
+        try { return infections.get(UUID.fromString(individualId)); }
+        catch (IllegalArgumentException e) { return null; }
     }
 
     /**
@@ -297,10 +363,11 @@ public class DiseaseManager {
 
     // Helper methods
 
-    private Individual findIndividual(String id) {
+    private Individual findIndividual(UUID id) {
+        if (id == null) return null;
         for (Colony colony : simulation.getColonies()) {
             for (Individual ind : colony.getLivingIndividuals()) {
-                if (ind.getId().toString().equals(id)) {
+                if (id.equals(ind.getId())) {
                     return ind;
                 }
             }

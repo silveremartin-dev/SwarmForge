@@ -184,8 +184,11 @@ public class InterventionEventQueueCard {
         List<InterventionPanel.ScheduledEvent> selected = new ArrayList<>(listView.getSelectionModel().getSelectedItems());
         if (selected.isEmpty()) return;
 
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Supprimer les événements sélectionnés (" + selected.size() + ") ?", ButtonType.YES, ButtonType.NO);
-        confirm.setHeaderText("Confirmation de suppression");
+        org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                i18n.get("intervention.queue.delete.confirm", "Delete selected events ({0})?").replace("{0}", String.valueOf(selected.size())),
+                ButtonType.YES, ButtonType.NO);
+        confirm.setHeaderText(i18n.get("intervention.queue.delete.header", "Delete Confirmation"));
         confirm.showAndWait().ifPresent(response -> {
             if (response == ButtonType.YES) {
                 for (InterventionPanel.ScheduledEvent ev : selected) {
@@ -200,8 +203,11 @@ public class InterventionEventQueueCard {
 
     public static void clearAllUnexecuted(ObservableList<InterventionPanel.ScheduledEvent> scheduledEventsList) {
         if (scheduledEventsList.isEmpty()) return;
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Voulez-vous vraiment effacer tous les événements planifiés non exécutés ?", ButtonType.YES, ButtonType.NO);
-        confirm.setHeaderText("Confirmation d'effacement de la file");
+        org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                i18n.get("intervention.queue.clear.confirm", "Do you really want to clear all pending scheduled events?"),
+                ButtonType.YES, ButtonType.NO);
+        confirm.setHeaderText(i18n.get("intervention.queue.clear.header", "Clear Queue Confirmation"));
         confirm.showAndWait().ifPresent(response -> {
             if (response == ButtonType.YES) {
                 scheduledEventsList.removeIf(ev -> !ev.executed);

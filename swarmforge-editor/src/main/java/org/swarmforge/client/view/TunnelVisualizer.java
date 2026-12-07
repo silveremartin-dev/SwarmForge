@@ -94,6 +94,10 @@ public class TunnelVisualizer {
         if (gridWidth > 0) this.gridWidth = gridWidth;
     }
 
+    private final java.util.Map<String, Material> nodeMaterialCache = new java.util.HashMap<>();
+    private final Sphere sharedChamberSphere = new Sphere(14, 14, 1.0f);
+    private final Box sharedHiddenTunnelBox = new Box(0.001f, 0.001f, 0.001f);
+
     private Geometry createNodeGeometry(TunnelNode node) {
         float mmPerWorldUnit = (terrainSideMeters * 1000.0f) / Math.max(1, gridWidth);
 
@@ -119,11 +123,10 @@ public class TunnelVisualizer {
             geom = new Geometry("Node_" + node.id(), box);
         } else {
             if (node.type() == TunnelNetwork.ChamberType.TUNNEL) {
-                geom = new Geometry("Node_" + node.id(), new Box(0.001f, 0.001f, 0.001f));
+                geom = new Geometry("Node_" + node.id(), sharedHiddenTunnelBox);
                 geom.setCullHint(com.jme3.scene.Spatial.CullHint.Always);
             } else {
-                Sphere shape = new Sphere(14, 14, 1.0f);
-                geom = new Geometry("Node_" + node.id(), shape);
+                geom = new Geometry("Node_" + node.id(), sharedChamberSphere);
                 geom.setLocalScale(rx, rz, ry);
             }
         }
@@ -133,16 +136,19 @@ public class TunnelVisualizer {
         geom.setUserData("ChamberID", node.id().toString());
         geom.setUserData("ChamberType", node.type().name());
 
-        Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
-        mat.setBoolean("UseMaterialColors", true);
-        ColorRGBA col = getNodeColor(node.type());
-        mat.setColor("Diffuse", col);
-        mat.setColor("Ambient", col.mult(0.55f));
-
-        if (currentRenderMode == RenderMode.REALISTIC) {
-            mat.setColor("Specular", new ColorRGBA(0.28f, 0.22f, 0.16f, 1.0f));
-            mat.setFloat("Shininess", 16.0f);
-        }
+        String matKey = currentRenderMode.name() + "_" + node.type().name();
+        Material mat = nodeMaterialCache.computeIfAbsent(matKey, k -> {
+            Material m = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
+            m.setBoolean("UseMaterialColors", true);
+            ColorRGBA col = getNodeColor(node.type());
+            m.setColor("Diffuse", col);
+            m.setColor("Ambient", col.mult(0.55f));
+            if (currentRenderMode == RenderMode.REALISTIC) {
+                m.setColor("Specular", new ColorRGBA(0.28f, 0.22f, 0.16f, 1.0f));
+                m.setFloat("Shininess", 16.0f);
+            }
+            return m;
+        });
 
         geom.setMaterial(mat);
         return geom;

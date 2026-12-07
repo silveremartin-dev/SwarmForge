@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.0.0-beta.1)'
+        description: 'Release version (e.g. 1.0.0-beta.4)'
         required: false
-        default: '1.0.0-beta.1'
+        default: '1.0.0-beta.4'
 
 permissions:
   contents: write
@@ -34,16 +34,16 @@ jobs:
       - name: Build SwarmForge Modules & Dependencies
         shell: powershell
         run: |
-          mvn -B clean install -pl swarmforge-editor -am -DskipTests
-          mvn -B dependency:copy-dependencies -pl swarmforge-editor -am -DincludeScope=runtime -DoutputDirectory=target/libs
+          mvn -B clean install -pl swarmforge-editor,swarmforge-server,swarmforge-client,swarmforge-compute,swarmforge-plugins -am -DskipTests
+          mvn -B dependency:copy-dependencies -pl swarmforge-editor,swarmforge-server,swarmforge-client,swarmforge-compute -am -DincludeScope=runtime -DoutputDirectory=target/libs
 
       - name: Package Standalone JRE & Native Release Bundles
         shell: powershell
         run: |
           $ver = if ("${{ github.ref_name }}" -match '^v?(?<v>.+)') { $Matches.v } else { "${{ github.event.inputs.version }}" }
-          if (-not $ver) { $ver = "1.0.0-beta.1" }
+          if (-not $ver) { $ver = "1.0.0-beta.4" }
           Write-Host "Building release for version: $ver"
-          .\scripts\package-release.ps1 -Version $ver -SkipBuild
+          .\scripts\build\package-release.ps1 -Version $ver -SkipBuild
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

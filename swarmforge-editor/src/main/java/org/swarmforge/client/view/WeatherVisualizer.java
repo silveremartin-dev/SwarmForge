@@ -96,6 +96,8 @@ public class WeatherVisualizer {
             this.worldWidth = Math.max(8, width);
             this.worldHeight = Math.max(8, height);
             precipitationRenderer.setWorldDimensions(this.worldWidth, this.worldHeight);
+            if (mistNode != null) mistNode.removeFromParent();
+            if (fireNode != null) fireNode.removeFromParent();
             groundCoverRenderer = new WeatherGroundCoverRenderer(rootNode, assetManager, this.worldWidth, this.worldHeight);
             rebuildClouds();
             initMistAndFire();

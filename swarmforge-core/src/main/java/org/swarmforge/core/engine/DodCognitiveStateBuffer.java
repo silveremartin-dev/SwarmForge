@@ -72,6 +72,57 @@ public final class DodCognitiveStateBuffer {
         this.capacity = newCap;
     }
 
+    private float[] scHunger, scThirst, scAge, scHomeX, scHomeY, scHomeZ;
+    private byte[] scStage, scCargo, scState;
+
+    /**
+     * Permutes all cognitive &amp; physiological SoA arrays in lockstep with
+     * {@link CompactDodEntityBuffer#sortSpatialCache(DodCognitiveStateBuffer)},
+     * preserving 1:1 slot index alignment with zero steady-state allocations.
+     */
+    public synchronized void permuteByIndices(int[] indices, int count) {
+        if (count <= 1 || indices == null) return;
+        ensureCapacity(count);
+        if (scHunger == null || scHunger.length < capacity) {
+            scHunger = new float[capacity]; scThirst = new float[capacity]; scAge = new float[capacity];
+            scHomeX = new float[capacity]; scHomeY = new float[capacity]; scHomeZ = new float[capacity];
+            scStage = new byte[capacity]; scCargo = new byte[capacity]; scState = new byte[capacity];
+        }
+        for (int dst = 0; dst < count; dst++) {
+            int src = indices[dst];
+            scHunger[dst] = hunger[src]; scThirst[dst] = thirst[src]; scAge[dst] = ageInSeconds[src];
+            scStage[dst] = lifeStage[src]; scCargo[dst] = carriedItem[src]; scState[dst] = cognitiveState[src];
+            scHomeX[dst] = homeX[src]; scHomeY[dst] = homeY[src]; scHomeZ[dst] = homeZ[src];
+        }
+        float[] tf; byte[] tb;
+        tf = hunger; hunger = scHunger; scHunger = tf;
+        tf = thirst; thirst = scThirst; scThirst = tf;
+        tf = ageInSeconds; ageInSeconds = scAge; scAge = tf;
+        tb = lifeStage; lifeStage = scStage; scStage = tb;
+        tb = carriedItem; carriedItem = scCargo; scCargo = tb;
+        tb = cognitiveState; cognitiveState = scState; scState = tb;
+        tf = homeX; homeX = scHomeX; scHomeX = tf;
+        tf = homeY; homeY = scHomeY; scHomeY = tf;
+        tf = homeZ; homeZ = scHomeZ; scHomeZ = tf;
+    }
+
+    /**
+     * Copies a single slot's cognitive &amp; physiological state from {@code src} to {@code dst}
+     * in O(1) time with zero heap allocations (used by O(1) swap-with-last DOD compaction).
+     */
+    public void copySlot(int src, int dst) {
+        if (src == dst || src < 0 || dst < 0 || src >= capacity || dst >= capacity) return;
+        hunger[dst] = hunger[src];
+        thirst[dst] = thirst[src];
+        ageInSeconds[dst] = ageInSeconds[src];
+        lifeStage[dst] = lifeStage[src];
+        carriedItem[dst] = carriedItem[src];
+        cognitiveState[dst] = cognitiveState[src];
+        homeX[dst] = homeX[src];
+        homeY[dst] = homeY[src];
+        homeZ[dst] = homeZ[src];
+    }
+
     /**
      * Initializes a slot's cognitive &amp; physiological state in O(1).
      */

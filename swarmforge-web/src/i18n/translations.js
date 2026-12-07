@@ -1,11 +1,7 @@
 // SwarmForge Web i18n Translation Dictionary
-// Modular 5-Language Support: French (fr), English (en), German (de), Spanish (es), Chinese (zh)
+// Modular 5-Language Support with lazy dynamic locale loading (fr default eager; en/de/es/zh on demand)
 
 import { fr } from './locales/fr.js'
-import { en } from './locales/en.js'
-import { de } from './locales/de.js'
-import { es } from './locales/es.js'
-import { zh } from './locales/zh.js'
 
 export const DEFAULT_LANGUAGE = 'fr'
 
@@ -17,12 +13,22 @@ export const SUPPORTED_LANGUAGES = [
     { code: 'zh', name: '中文 (Mandarin)', flag: '🇨🇳' }
 ]
 
-export const translations = {
-    fr,
-    en,
-    de,
-    es,
-    zh
+const localeLoaders = {
+    en: () => import('./locales/en.js').then(m => m.en),
+    de: () => import('./locales/de.js').then(m => m.de),
+    es: () => import('./locales/es.js').then(m => m.es),
+    zh: () => import('./locales/zh.js').then(m => m.zh)
+}
+
+export const translations = { fr }
+
+export async function loadLanguage(lang) {
+    if (!lang || translations[lang]) return translations[lang] || fr
+    const loader = localeLoaders[lang]
+    if (!loader) return fr
+    const dict = await loader()
+    translations[lang] = dict
+    return dict
 }
 
 export function getTranslation(lang, key, fallbackOrParams = '', params = null) {

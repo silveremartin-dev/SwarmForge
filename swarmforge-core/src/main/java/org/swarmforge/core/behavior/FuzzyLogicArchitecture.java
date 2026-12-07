@@ -9,8 +9,7 @@ package org.swarmforge.core.behavior;
 
 import org.swarmforge.core.simulation.SimulationContext;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Arrays;
 
 /**
  * Fuzzy Logic implementation for ant behavior.
@@ -21,11 +20,24 @@ import java.util.Map;
  */
 public class FuzzyLogicArchitecture implements ReasoningArchitecture {
 
-    // Fuzzy input variables
-    private final Map<String, Float> inputs = new HashMap<>();
+    private static final Action.ActionType[] ACTION_TYPES = Action.ActionType.values();
 
-    // Fuzzy output (action weights)
-    private final Map<Action.ActionType, Float> actionWeights = new HashMap<>();
+    // Primitive fuzzy input scalars (zero HashMap / Float boxing per tick)
+    private float energyLow;
+    private float energyHigh;
+    private float hungry;
+    private float fed;
+    private float foodTrailNone;
+    private float foodTrailWeak;
+    private float foodTrailStrong;
+    private float dangerHigh;
+    private float homeClose;
+    private float homeFar;
+    private float isSoldier;
+    private float isWorker;
+
+    // Primitive fuzzy output weights indexed by ActionType.ordinal()
+    private final float[] actionWeights = new float[ACTION_TYPES.length];
 
     @Override
     public ArchitectureType getType() {
@@ -39,112 +51,73 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
 
     @Override
     public void initialize(AgentView agent) {
-        inputs.clear();
-        actionWeights.clear();
+        Arrays.fill(actionWeights, 0.0f);
     }
 
     @Override
     public Action decide(AgentView agent, SimulationContext context) {
-        // Fuzzify inputs
         fuzzifyInputs(agent, context);
-
-        // Apply fuzzy rules
         applyRules();
-
-        // Defuzzify to get best action
         return defuzzify(agent, context);
     }
 
     private void fuzzifyInputs(AgentView agent, SimulationContext context) {
-        // Energy level (0-1)
         float energy = agent.getEnergyLevel();
-        inputs.put("energy_low", trapezoid(energy, 0, 0, 0.2f, 0.4f));
-        inputs.put("energy_medium", trapezoid(energy, 0.3f, 0.4f, 0.6f, 0.7f));
-        inputs.put("energy_high", trapezoid(energy, 0.6f, 0.8f, 1.0f, 1.0f));
+        energyLow = trapezoid(energy, 0, 0, 0.2f, 0.4f);
+        energyHigh = trapezoid(energy, 0.6f, 0.8f, 1.0f, 1.0f);
 
-        // Food payload & physiological hunger state
         float carrying = agent.isCarryingFood() ? 1.0f : 0.0f;
         float hunger = Math.max(0.0f, Math.min(1.0f, agent.getHunger() / 100.0f));
-        inputs.put("carrying_food", carrying);
-        inputs.put("hungry", Math.max(hunger, 1.0f - carrying));
-        inputs.put("fed", carrying);
+        hungry = Math.max(hunger, 1.0f - carrying);
+        fed = carrying;
 
-        // Pheromone signals
         if (context != null) {
             float foodPhero = context.getFoodPheromone(agent.getX(), agent.getY(), agent.getZ());
-            inputs.put("food_trail_none", trapezoid(foodPhero, 0, 0, 0.1f, 0.2f));
-            inputs.put("food_trail_weak", trapezoid(foodPhero, 0.1f, 0.2f, 0.4f, 0.5f));
-            inputs.put("food_trail_strong", trapezoid(foodPhero, 0.4f, 0.6f, 1.0f, 1.0f));
-
-            float homePhero = context.getHomePheromone(agent.getX(), agent.getY(), agent.getZ());
-            inputs.put("near_home", trapezoid(homePhero, 0.5f, 0.7f, 1.0f, 1.0f));
-            inputs.put("far_from_home", trapezoid(homePhero, 0, 0, 0.2f, 0.4f));
-
-            // Danger
-            float danger = context.hasEnemyNearby(agent) ? 1.0f : 0.0f;
-            inputs.put("danger_high", danger);
-            inputs.put("danger_low", 1 - danger);
+            foodTrailNone = trapezoid(foodPhero, 0, 0, 0.1f, 0.2f);
+            foodTrailWeak = trapezoid(foodPhero, 0.1f, 0.2f, 0.4f, 0.5f);
+            foodTrailStrong = trapezoid(foodPhero, 0.4f, 0.6f, 1.0f, 1.0f);
+            dangerHigh = context.hasEnemyNearby(agent) ? 1.0f : 0.0f;
+        } else {
+            foodTrailNone = 0.0f;
+            foodTrailWeak = 0.0f;
+            foodTrailStrong = 0.0f;
+            dangerHigh = 0.0f;
         }
 
-        // Distance from home (3D Euclidian with subterranean nest support)
         float dx = agent.getHomeX() - agent.getX();
         float dy = agent.getHomeY() - agent.getY();
         float dz = agent.getHomeZ() - agent.getZ();
         float distHome = agent.isAtNest() ? 0.0f : (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        inputs.put("home_close", trapezoid(distHome, 0, 0, 2.5f, 3.5f));
-        inputs.put("home_far", trapezoid(distHome, 3.0f, 10.0f, 100, 100));
+        homeClose = trapezoid(distHome, 0, 0, 2.5f, 3.5f);
+        homeFar = trapezoid(distHome, 3.0f, 10.0f, 100, 100);
 
-        // Role
-        inputs.put("is_soldier", agent.isSoldier() ? 1.0f : 0.0f);
-        inputs.put("is_worker", agent.isSoldier() ? 0.0f : 1.0f);
+        isSoldier = agent.isSoldier() ? 1.0f : 0.0f;
+        isWorker = 1.0f - isSoldier;
     }
 
     private void applyRules() {
-        actionWeights.clear();
+        Arrays.fill(actionWeights, 0.0f);
 
-        // Rule: IF hungry AND food_trail_strong THEN forage
-        addWeight(Action.ActionType.FORAGE,
-                and(get("hungry"), get("food_trail_strong")) * 0.9f);
-
-        // Rule: IF fed AND home_far THEN return_home
-        addWeight(Action.ActionType.RETURN_HOME,
-                and(get("fed"), get("home_far")) * 0.8f);
-
-        // Rule: IF fed AND home_close THEN deposit_food
-        addWeight(Action.ActionType.DEPOSIT_FOOD,
-                and(get("fed"), get("home_close")) * 0.95f);
-
-        // Rule: IF energy_low THEN rest
-        addWeight(Action.ActionType.REST, get("energy_low") * 0.95f);
-
-        // Rule: IF danger_high AND is_worker THEN flee
-        addWeight(Action.ActionType.FLEE,
-                and(get("danger_high"), get("is_worker")) * 0.9f);
-
-        // Rule: IF danger_high AND is_soldier THEN attack
-        addWeight(Action.ActionType.ATTACK,
-                and(get("danger_high"), get("is_soldier")) * 1.0f);
-
-        // Rule: IF food_trail_none AND energy_high AND is_worker THEN explore
-        addWeight(Action.ActionType.EXPLORE,
-                and(get("food_trail_none"), and(get("energy_high"), get("is_worker"))) * 0.5f);
-
-        // Rule: IF food_trail_weak THEN follow_trail
-        addWeight(Action.ActionType.FOLLOW_TRAIL, get("food_trail_weak") * 0.6f);
-
-        // Default: some exploration
+        addWeight(Action.ActionType.FORAGE, and(hungry, foodTrailStrong) * 0.9f);
+        addWeight(Action.ActionType.RETURN_HOME, and(fed, homeFar) * 0.8f);
+        addWeight(Action.ActionType.DEPOSIT_FOOD, and(fed, homeClose) * 0.95f);
+        addWeight(Action.ActionType.REST, energyLow * 0.95f);
+        addWeight(Action.ActionType.FLEE, and(dangerHigh, isWorker) * 0.9f);
+        addWeight(Action.ActionType.ATTACK, and(dangerHigh, isSoldier) * 1.0f);
+        addWeight(Action.ActionType.EXPLORE, and(foodTrailNone, and(energyHigh, isWorker)) * 0.5f);
+        addWeight(Action.ActionType.FOLLOW_TRAIL, foodTrailWeak * 0.6f);
         addWeight(Action.ActionType.EXPLORE, 0.1f);
     }
 
     private Action defuzzify(AgentView agent, SimulationContext context) {
-        // Find action with highest weight
         Action.ActionType bestAction = Action.ActionType.EXPLORE;
-        float bestWeight = 0;
+        float bestWeight = 0.0f;
 
-        for (Map.Entry<Action.ActionType, Float> entry : actionWeights.entrySet()) {
-            if (entry.getValue() > bestWeight) {
-                bestWeight = entry.getValue();
-                bestAction = entry.getKey();
+        for (int i = 0; i < actionWeights.length; i++) {
+            float w = actionWeights[i];
+            if (w > bestWeight) {
+                bestWeight = w;
+                bestAction = ACTION_TYPES[i];
             }
         }
 
@@ -155,7 +128,7 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
         return switch (type) {
             case FORAGE -> Action.forage();
             case RETURN_HOME -> Action.returnHome();
-            case DEPOSIT_FOOD -> new Action(Action.ActionType.DEPOSIT_FOOD, 0, 0, 0, 1f, null);
+            case DEPOSIT_FOOD -> Action.depositFood();
             case REST -> Action.rest();
             case ATTACK -> Action.attack(context != null ? context.getNearestEnemy(agent) : null);
             case FLEE -> Action.returnHome();
@@ -187,8 +160,7 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
 
     @Override
     public void reset() {
-        inputs.clear();
-        actionWeights.clear();
+        Arrays.fill(actionWeights, 0.0f);
     }
 
     @Override
@@ -211,15 +183,14 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
         return (d - x) / (d - c);
     }
 
-    private float get(String name) {
-        return inputs.getOrDefault(name, 0f);
-    }
-
     private float and(float a, float b) {
         return Math.min(a, b);
     }
 
     private void addWeight(Action.ActionType action, float weight) {
-        actionWeights.merge(action, weight, (v1, v2) -> Math.max(v1, v2));
+        int idx = action.ordinal();
+        if (weight > actionWeights[idx]) {
+            actionWeights[idx] = weight;
+        }
     }
 }

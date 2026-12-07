@@ -27,8 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class ClusterIntegrationTest {
 
-    private static final int MOCK_SERVER_PORT = 50081;
-    private static final int WORKER_PORT = 50082;
+    private int mockServerPort;
+    private int workerPort;
 
     private Server mockOrchestratorServer;
     private ComputeNodeApp workerNode;
@@ -37,8 +37,8 @@ public class ClusterIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        // 1. Start Mock Server Orchestrator
-        mockOrchestratorServer = ServerBuilder.forPort(MOCK_SERVER_PORT)
+        // 1. Start Mock Server Orchestrator on ephemeral port (avoids Address already in use)
+        mockOrchestratorServer = ServerBuilder.forPort(0)
                 .addService(new SimulationServiceGrpc.SimulationServiceImplBase() {
                     @Override
                     public void registerNode(RegisterNodeRequest request, StreamObserver<RegisterNodeResponse> responseObserver) {
@@ -58,9 +58,13 @@ public class ClusterIntegrationTest {
                 })
                 .build()
                 .start();
+        mockServerPort = mockOrchestratorServer.getPort();
+        try (java.net.ServerSocket ss = new java.net.ServerSocket(0)) {
+            workerPort = ss.getLocalPort();
+        }
 
         // 2. Start Compute Node Worker App
-        workerNode = new ComputeNodeApp("localhost", MOCK_SERVER_PORT, WORKER_PORT, 2, false);
+        workerNode = new ComputeNodeApp("localhost", mockServerPort, workerPort, 2, false);
         workerThread = new Thread(() -> {
             try {
                 workerNode.start();
@@ -68,9 +72,10 @@ public class ClusterIntegrationTest {
         });
         workerThread.start();
 
-        Thread.sleep(1000);
-        workerNode.connectToServer();
-        workerNode.registerWithServer();
+        long deadline = System.currentTimeMillis() + 5000L;
+        while ((!registrationReceived.get() || !workerNode.isRegistered()) && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50);
+        }
     }
 
     @Test
@@ -78,7 +83,7 @@ public class ClusterIntegrationTest {
         assertTrue(registrationReceived.get(), "Worker node should register with server");
         assertTrue(workerNode.isRegistered());
 
-        ManagedChannel channel = ManagedChannelBuilder.forAddress("localhost", WORKER_PORT)
+        ManagedChannel channel = ManagedChannelBuilder.forAddress("localhost", workerPort)
                 .usePlaintext()
                 .build();
 

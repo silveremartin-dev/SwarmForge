@@ -72,10 +72,11 @@ public class SimulationBenchmark {
             ind.setBrain(new org.swarmforge.core.behavior.FSMArchitecture());
             colony.addIndividual(ind);
         }
+        java.util.Random rng = new java.util.Random(42L);
         for (int i = 0; i < foragerCount; i++) {
             Individual ind = new Individual(colony.getId(), Individual.Caste.FORAGER,
-                    50f + (float)(Math.random() * 20 - 10),
-                    50f + (float)(Math.random() * 20 - 10), 5f);
+                    50f + (rng.nextFloat() * 20f - 10f),
+                    50f + (rng.nextFloat() * 20f - 10f), 5f);
             ind.setSpecies(species);
             ind.setJob(Individual.Job.FORAGER);
             ind.setBrain(new org.swarmforge.core.behavior.BDIArchitecture());
@@ -83,14 +84,14 @@ public class SimulationBenchmark {
         }
         for (int i = 0; i < soldierCount; i++) {
             Individual ind = colony.createSoldier();
-            ind.setPosition(50f + (float)(Math.random() * 15 - 7.5f),
-                            50f + (float)(Math.random() * 15 - 7.5f), 5f);
+            ind.setPosition(50f + (rng.nextFloat() * 15f - 7.5f),
+                            50f + (rng.nextFloat() * 15f - 7.5f), 5f);
             ind.setJob(Individual.Job.GUARD);
         }
         for (int i = 0; i < workerCount; i++) {
             Individual ind = colony.createWorker();
-            ind.setPosition(50f + (float)(Math.random() * 10 - 5),
-                            50f + (float)(Math.random() * 10 - 5), 5f);
+            ind.setPosition(50f + (rng.nextFloat() * 10f - 5f),
+                            50f + (rng.nextFloat() * 10f - 5f), 5f);
             ind.setJob(Individual.Job.BUILDER);
         }
 

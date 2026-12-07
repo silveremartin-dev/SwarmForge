@@ -97,26 +97,26 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
         comboStorage.setTooltip(new Tooltip(i18n.get("sim.server.dialog.storage.tt")));
 
         Label lblStorageTitle = new Label(i18n.get("sim.server.dialog.storage.title", "💾 Mode de Persistance :"));
-        lblStorageTitle.setStyle("-fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        lblStorageTitle.getStyleClass().add("card-title");
 
         // Postgres sub-fields
-        postgresConfigBox.setStyle("-fx-background-color: rgba(15, 23, 42, 0.6); -fx-padding: 8; -fx-background-radius: 6;");
+        postgresConfigBox.getStyleClass().add("card-pane");
         GridPane gridPg = new GridPane();
         gridPg.setHgap(6);
         gridPg.setVgap(6);
-        gridPg.add(new Label("Hôte DB :"), 0, 0);
+        gridPg.add(new Label(i18n.get("sim.server.dialog.db.host", "DB Host:")), 0, 0);
         gridPg.add(txtDbHost, 1, 0);
-        gridPg.add(new Label("Port DB :"), 2, 0);
+        gridPg.add(new Label(i18n.get("sim.server.dialog.db.port", "DB Port:")), 2, 0);
         gridPg.add(txtDbPort, 3, 0);
-        gridPg.add(new Label("Base :"), 0, 1);
+        gridPg.add(new Label(i18n.get("sim.server.dialog.db.name", "Database:")), 0, 1);
         gridPg.add(txtDbName, 1, 1);
-        gridPg.add(new Label("Utilisateur :"), 2, 1);
+        gridPg.add(new Label(i18n.get("sim.server.dialog.db.user", "User:")), 2, 1);
         gridPg.add(txtDbUser, 3, 1);
-        gridPg.add(new Label("Mot de passe :"), 0, 2);
+        gridPg.add(new Label(i18n.get("sim.server.dialog.db.pass", "Password:")), 0, 2);
         gridPg.add(txtDbPass, 1, 2);
-        gridPg.add(new Label("Hôte Redis :"), 2, 2);
+        gridPg.add(new Label(i18n.get("sim.server.dialog.db.redis", "Redis Host:")), 2, 2);
         gridPg.add(txtRedisHost, 3, 2);
-        postgresConfigBox.getChildren().addAll(new Label("Paramètres de connexion Base de Données :"), gridPg);
+        postgresConfigBox.getChildren().addAll(new Label(i18n.get("sim.server.dialog.db.params", "Database Connection Settings:")), gridPg);
         postgresConfigBox.setVisible(false);
         postgresConfigBox.setManaged(false);
 
@@ -133,7 +133,7 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
         lblInfoTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: #10b981;");
         Label lblInfoText = new Label(i18n.get("sim.server.dialog.neutral_server.desc",
                 "Le serveur SwarmForge fonctionne comme un démon de calcul haute performance neutre. Les dimensions spatiales, le biotope, le climat et la topologie mégaterrarium (sharding) sont automatiquement transmis lors du déploiement du scénario par l'Hôte."));
-        lblInfoText.setStyle("-fx-font-size: 10px; -fx-text-fill: #cbd5e1;");
+        lblInfoText.setStyle("-fx-font-size: 10px;");
         lblInfoText.setWrapText(true);
         scenarioInfoCard.getChildren().addAll(lblInfoTitle, lblInfoText);
 

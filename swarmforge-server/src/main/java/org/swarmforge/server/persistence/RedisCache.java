@@ -113,9 +113,25 @@ public class RedisCache {
         try {
             String key = "sim:" + worldId + ":individuals";
             String value = x + "," + y + "," + z;
-            connection.sync().hset(key, individualId, value);
+            connection.async().hset(key, individualId, value);
         } catch (Exception e) {
             LOG.warning("Redis error in setIndividualPosition: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Batch-caches all individual positions for a world in a single async Redis HSET with TTL,
+     * eliminating N+1 synchronous network round-trips.
+     */
+    public void setIndividualPositionsBatch(String worldId, java.util.Map<String, String> positions) {
+        if (!connected || positions == null || positions.isEmpty())
+            return;
+        try {
+            String key = "sim:" + worldId + ":individuals";
+            connection.async().hset(key, positions);
+            connection.async().expire(key, defaultTtl);
+        } catch (Exception e) {
+            LOG.warning("Redis error in setIndividualPositionsBatch: " + e.getMessage());
         }
     }
 
@@ -136,7 +152,7 @@ public class RedisCache {
         if (!connected)
             return;
         try {
-            // Use sync() commands cautiously
+            connection.async().del("sim:" + worldId + ":tick", "sim:" + worldId + ":individuals");
             LOG.info("Invalidated cache for world " + worldId);
         } catch (Exception e) {
             LOG.warning("Redis error in invalidateWorld: " + e.getMessage());

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { Html } from '@react-three/drei'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTerrainHeight } from '../utils/terrainUtils'
 
 const CHAMBER_COLORS = {
@@ -40,7 +41,7 @@ function getCoord(obj) {
 }
 
 function Tunnel({ start, end, terrainConfig }) {
-    const { lookAndFeel } = useSimulationStore()
+    const { lookAndFeel } = useSimulationStore(useShallow(s => ({ lookAndFeel: s.lookAndFeel })))
     const isGamified = lookAndFeel === 'GAMING'
 
     const { position, rotation, length } = useMemo(() => {
@@ -76,7 +77,7 @@ function Tunnel({ start, end, terrainConfig }) {
 
 function ChamberMesh({ chamber, isSelected, onClick, terrainConfig }) {
     const [hovered, setHovered] = useState(false)
-    const { showChamberInfo, lookAndFeel } = useSimulationStore()
+    const { showChamberInfo, lookAndFeel } = useSimulationStore(useShallow(s => ({ showChamberInfo: s.showChamberInfo, lookAndFeel: s.lookAndFeel })))
     if (!chamber) return null
 
     const isGamified = lookAndFeel === 'GAMING'
@@ -171,7 +172,7 @@ function ChamberMesh({ chamber, isSelected, onClick, terrainConfig }) {
 }
 
 export default function UndergroundView() {
-    const { nests, showChambers, selectedChamber, setSelectedChamber, terrainConfig } = useSimulationStore()
+    const { nests, showChambers, selectedChamber, setSelectedChamber, terrainConfig } = useSimulationStore(useShallow(s => ({ nests: s.nests, showChambers: s.showChambers, selectedChamber: s.selectedChamber, setSelectedChamber: s.setSelectedChamber, terrainConfig: s.terrainConfig })))
 
     if (!showChambers || !nests || nests.length === 0) return null
 

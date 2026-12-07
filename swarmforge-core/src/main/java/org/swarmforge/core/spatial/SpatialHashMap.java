@@ -100,6 +100,31 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
         reverseLookup.put(element, slot);
     }
 
+    /**
+     * Zero-boxing bulk insertion used during full per-tick index rebuilds after {@link #clear()}.
+     * Assumes elements are unique within the current rebuild pass and skips {@code reverseLookup} boxing.
+     */
+    public synchronized void insertBulk(T element, float x, float y, float z) {
+        if (element == null) return;
+        int slot = count++;
+        ensureCapacity(count);
+        int cx = (int) Math.floor(x * invCellSize);
+        int cy = (int) Math.floor(y * invCellSize);
+        int cz = (int) Math.floor(z * invCellSize);
+        int b = bucketIndex(cx, cy, cz);
+
+        items[slot] = element;
+        xs[slot] = x;
+        ys[slot] = y;
+        zs[slot] = z;
+        cellX[slot] = cx;
+        cellY[slot] = cy;
+        cellZ[slot] = cz;
+        bucketOf[slot] = b;
+        next[slot] = bucketHead[b];
+        bucketHead[b] = slot;
+    }
+
     private void removeSlot(int slot) {
         int b = bucketOf[slot];
         if (b < 0) return;

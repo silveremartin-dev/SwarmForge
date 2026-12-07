@@ -159,6 +159,13 @@ public interface ReasoningArchitecture extends java.io.Serializable {
             TEND_BROOD
         }
 
+        private static final Action FORAGE_ACTION = new Action(ActionType.FORAGE, 0, 0, 0, 1.0f, null);
+        private static final Action RETURN_HOME_ACTION = new Action(ActionType.RETURN_HOME, 0, 0, 0, 1.0f, null);
+        private static final Action ABORT_AND_RETURN_ACTION = new Action(ActionType.ABORT_AND_RETURN, 0, 0, 0, 1.0f, null);
+        private static final Action REST_ACTION = new Action(ActionType.REST, 0, 0, 0, 1.0f, null);
+        private static final Action LAY_EGG_ACTION = new Action(ActionType.LAY_EGG, 0, 0, 0, 1.0f, null);
+        private static final Action DEPOSIT_FOOD_ACTION = new Action(ActionType.DEPOSIT_FOOD, 0, 0, 0, 1.0f, null);
+
         public static Action move(float dx, float dy, float dz) {
             return new Action(ActionType.MOVE, dx, dy, dz, 1.0f, null);
         }
@@ -168,23 +175,23 @@ public interface ReasoningArchitecture extends java.io.Serializable {
         }
 
         public static Action forage() {
-            return new Action(ActionType.FORAGE, 0, 0, 0, 1.0f, null);
+            return FORAGE_ACTION;
         }
 
         public static Action returnHome() {
-            return new Action(ActionType.RETURN_HOME, 0, 0, 0, 1.0f, null);
+            return RETURN_HOME_ACTION;
         }
 
         public static Action abortAndReturn() {
-            return new Action(ActionType.ABORT_AND_RETURN, 0, 0, 0, 1.0f, null);
+            return ABORT_AND_RETURN_ACTION;
         }
 
         public static Action rest() {
-            return new Action(ActionType.REST, 0, 0, 0, 1.0f, null);
+            return REST_ACTION;
         }
 
         public static Action layEgg() {
-            return new Action(ActionType.LAY_EGG, 0, 0, 0, 1.0f, null);
+            return LAY_EGG_ACTION;
         }
 
         public static Action followTrail(float dx, float dy, float dz) {
@@ -192,7 +199,7 @@ public interface ReasoningArchitecture extends java.io.Serializable {
         }
 
         public static Action depositFood() {
-            return new Action(ActionType.DEPOSIT_FOOD, 0, 0, 0, 1.0f, null);
+            return DEPOSIT_FOOD_ACTION;
         }
     }
 
@@ -203,8 +210,10 @@ public interface ReasoningArchitecture extends java.io.Serializable {
             boolean success,
             float reward,
             String message) {
+        private static final ActionResult OK_RESULT = new ActionResult(true, 1.0f, "OK");
+
         public static ActionResult ok() {
-            return new ActionResult(true, 1.0f, "OK");
+            return OK_RESULT;
         }
 
         public static ActionResult failure(String reason) {

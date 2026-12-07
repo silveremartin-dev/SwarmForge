@@ -15,11 +15,10 @@ import com.jme3.scene.Node;
 import com.jme3.system.AppSettings;
 import com.jme3.util.BufferUtils;
 import javafx.application.Platform;
-import javafx.scene.image.PixelFormat;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
+import javafx.scene.image.PixelBuffer;
 
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -37,11 +36,10 @@ public class JmeGameApp extends SimpleApplication {
     final int height;
     private final ConcurrentLinkedQueue<Runnable> taskQueue = new ConcurrentLinkedQueue<>();
 
-    // JavaFX image transfer
-    private WritableImage targetImage;
+    // Zero-copy JavaFX PixelBuffer transfer
+    private PixelBuffer<ByteBuffer> fxPixelBuffer;
     private ByteBuffer pixelBuffer;
-    private byte[] pixelData;
-    private byte[] transferData;
+    private IntBuffer pixelIntView;
     private final java.util.concurrent.atomic.AtomicBoolean isTransferring = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean isStopped = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean isRenderingActive = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -157,8 +155,15 @@ public class JmeGameApp extends SimpleApplication {
         setPauseOnLostFocus(false);
     }
 
-    public void setTargetImage(WritableImage image) {
-        this.targetImage = image;
+    public void setTargetPixelBuffer(PixelBuffer<ByteBuffer> fxPixelBuffer) {
+        this.fxPixelBuffer = fxPixelBuffer;
+        if (fxPixelBuffer != null) {
+            this.pixelBuffer = fxPixelBuffer.getBuffer();
+            this.pixelIntView = this.pixelBuffer.asIntBuffer();
+        } else {
+            this.pixelBuffer = null;
+            this.pixelIntView = null;
+        }
     }
 
     public void setSimulation(org.swarmforge.core.simulation.Simulation simulation) {
@@ -223,9 +228,10 @@ public class JmeGameApp extends SimpleApplication {
 
             this.selectionReticleNode = interactionController.createSelectionReticle();
 
-            pixelBuffer = BufferUtils.createByteBuffer(width * height * 4);
-            pixelData = new byte[width * height * 4];
-            transferData = new byte[width * height * 4];
+            if (pixelBuffer == null) {
+                pixelBuffer = BufferUtils.createByteBuffer(width * height * 4);
+                pixelIntView = pixelBuffer.asIntBuffer();
+            }
 
             if (inputManager != null) {
                 inputManager.addMapping("Click",
@@ -414,25 +420,32 @@ public class JmeGameApp extends SimpleApplication {
     @Override
     public void simpleRender(com.jme3.renderer.RenderManager rm) {
         if (isStopped.get() || !isRenderingActive.get()) return;
-        if (targetImage != null) {
+        PixelBuffer<ByteBuffer> targetBuf = this.fxPixelBuffer;
+        if (targetBuf != null && pixelBuffer != null) {
             if (isTransferring.compareAndSet(false, true)) {
                 try {
+                    pixelBuffer.clear();
                     renderer.readFrameBuffer(null, pixelBuffer);
-                    pixelBuffer.rewind(); pixelBuffer.get(pixelData); pixelBuffer.clear();
-                    for (int i = 0; i < pixelData.length; i += 4) {
-                        byte r = pixelData[i]; pixelData[i] = pixelData[i + 2]; pixelData[i + 2] = r;
+                    // In-place RGBA -> BGRA swizzle via 32-bit IntBuffer (zero heap copy)
+                    IntBuffer ints = this.pixelIntView;
+                    int count = width * height;
+                    for (int i = 0; i < count; i++) {
+                        int p = ints.get(i);
+                        ints.put(i, (p & 0xFF00FF00) | ((p & 0x00FF0000) >>> 16) | ((p & 0x000000FF) << 16));
                     }
-                    System.arraycopy(pixelData, 0, transferData, 0, pixelData.length);
+                    pixelBuffer.rewind();
+                    if (timelapseRecorder.isRecording()) {
+                        timelapseRecorder.onRenderFrame(pixelBuffer, width, height);
+                    }
                     Platform.runLater(() -> {
                         try {
-                            if (isRenderingActive.get() && targetImage != null) {
-                                targetImage.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getByteBgraInstance(), transferData, 0, width * 4);
+                            if (isRenderingActive.get() && this.fxPixelBuffer != null) {
+                                this.fxPixelBuffer.updateBuffer(b -> null);
                             }
                         } finally { isTransferring.set(false); }
                     });
                 } catch (Throwable t) { isTransferring.set(false); }
             }
-            timelapseRecorder.onRenderFrame(pixelData, width, height);
         }
     }
 
@@ -459,7 +472,7 @@ public class JmeGameApp extends SimpleApplication {
 
     public void stopApp() {
         if (isStopped.compareAndSet(false, true)) {
-            this.targetImage = null;
+            this.fxPixelBuffer = null;
             try { this.stop(false); } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("JmeGameApp").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
     }

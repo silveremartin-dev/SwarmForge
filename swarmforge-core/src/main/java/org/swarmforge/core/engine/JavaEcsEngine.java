@@ -123,9 +123,9 @@ public class JavaEcsEngine implements SimulationEngine {
         long startNanos = System.nanoTime();
 
         if (dodBuffer.getCount() > 0) {
-            // Periodic Morton 3D Z-order spatial cache line compaction (every 50 ticks)
+            // Periodic Morton 3D Z-order spatial cache line compaction (every 50 ticks, lockstep with cognitiveBuffer)
             if (globalTickCount > 0 && globalTickCount % MORTON_SORT_INTERVAL_TICKS == 0) {
-                dodBuffer.sortSpatialCache();
+                dodBuffer.sortSpatialCache(cognitiveBuffer);
             }
 
             // High-throughput cache-aligned SIMD vectorized physical step

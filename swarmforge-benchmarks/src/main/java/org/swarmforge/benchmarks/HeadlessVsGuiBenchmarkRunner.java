@@ -98,8 +98,9 @@ public class HeadlessVsGuiBenchmarkRunner {
         for (int t = 0; t < measuredTicks; t++) {
             long stepStart = System.nanoTime();
             sim.tick();
-            // Simulate 3D renderer / visual sync overhead (~0.5ms per frame)
-            long duration = System.nanoTime() - stepStart + 500_000L;
+            // Measure real render-snapshot extraction overhead (no fabricated constant delay)
+            org.swarmforge.core.simulation.SimulationSnapshot.capture(sim);
+            long duration = System.nanoTime() - stepStart;
             elapsedNanos[t] = duration;
             frameFpsList[t] = 1_000_000_000.0 / Math.max(1, duration);
         }

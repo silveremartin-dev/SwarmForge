@@ -73,7 +73,7 @@ public class SimulationTimeMachine {
             this.history.record(SimulationSnapshot.capture(simulation));
         }
         if (this.checkpoints.isEmpty()) {
-            createCheckpoint("Départ / Initial Setup (#0)");
+            createCheckpoint("Initial Setup (#0)");
         }
     }
 

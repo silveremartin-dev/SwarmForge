@@ -228,16 +228,28 @@ public final class WebSocketScenarioManager {
             }
         }
 
+        // Sanitize targetId to prevent path traversal outside storageDir
+        targetId = targetId.replaceAll("[^A-Za-z0-9_\\-]", "_");
+        if (targetId.isEmpty()) {
+            targetId = "CUSTOM_" + checksum.substring(0, Math.min(8, checksum.length()));
+        }
+
         scenarioObj.addProperty("id", targetId);
         scenarioObj.addProperty("revisionTimestamp", System.currentTimeMillis());
         scenarioObj.addProperty("isBuiltIn", false);
 
         customScenarios.put(targetId, scenarioObj);
         try {
-            if (!Files.exists(storageDir)) {
-                Files.createDirectories(storageDir);
+            Path normalizedRoot = storageDir.toAbsolutePath().normalize();
+            if (!Files.exists(normalizedRoot)) {
+                Files.createDirectories(normalizedRoot);
             }
-            Files.writeString(storageDir.resolve(targetId + ".json"), scenarioObj.toString());
+            Path targetFile = normalizedRoot.resolve(targetId + ".json").normalize();
+            if (!targetFile.startsWith(normalizedRoot)) {
+                LOG.warn("Blocked path traversal attempt in custom scenario id: {}", targetId);
+                return;
+            }
+            Files.writeString(targetFile, scenarioObj.toString());
             LOG.info("Persisted custom scenario to disk: {}.json (Checksum: {})", targetId, checksum);
         } catch (Exception e) {
             LOG.warn("Failed to persist custom scenario: {}", e.getMessage());

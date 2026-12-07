@@ -142,6 +142,7 @@ public class SimulationTest {
 
     @Test
     void testRewindAndSnapshotRestorePreservesHistory() {
+        simulation.getHistory().setSnapshotInterval(1);
         Colony colony = simulation.addColony("Lasius niger", 1, 10, 2, 25f, 25f);
         assertNotNull(colony);
 

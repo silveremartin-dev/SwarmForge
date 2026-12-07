@@ -12,20 +12,18 @@ import { soundEngine } from './utils/soundEngine'
 import { showToast } from './store/toastStore'
 
 export default function App() {
-    const {
-        activeTab,
-        theme,
-        running,
-        play,
-        pause,
-        stepForward,
-        stepBackward,
-        setSpeed,
-        setTrackedAntId,
-        setFollowAntCamera,
-        connect,
-        disconnect
-    } = useSimulationStore()
+    const activeTab = useSimulationStore(s => s.activeTab)
+    const theme = useSimulationStore(s => s.theme)
+    const running = useSimulationStore(s => s.running)
+    const play = useSimulationStore(s => s.play)
+    const pause = useSimulationStore(s => s.pause)
+    const stepForward = useSimulationStore(s => s.stepForward)
+    const stepBackward = useSimulationStore(s => s.stepBackward)
+    const setSpeed = useSimulationStore(s => s.setSpeed)
+    const setTrackedAntId = useSimulationStore(s => s.setTrackedAntId)
+    const setFollowAntCamera = useSimulationStore(s => s.setFollowAntCamera)
+    const connect = useSimulationStore(s => s.connect)
+    const disconnect = useSimulationStore(s => s.disconnect)
 
     const isDark = theme === 'dark'
 

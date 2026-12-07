@@ -2,6 +2,7 @@ import React, { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import LowPolyModel from './LowPolyModel'
 import { getTerrainHeight, getEffectiveSeason } from '../utils/terrainUtils'
 import {
@@ -46,7 +47,7 @@ function RealisticGroundFlora({ windSpeed = 2.4, season = 'SUMMER', climateType 
     }, [terrainConfig])
 
     const groupRef = useRef()
-    const { running, isPaused, speed } = useSimulationStore()
+    const { running, isPaused, speed } = useSimulationStore(useShallow(s => ({ running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
     const floraTimeRef = useRef(0)
 
@@ -318,7 +319,7 @@ function RealisticGroundFlora({ windSpeed = 2.4, season = 'SUMMER', climateType 
 }
 
 export default function VegetationRenderer() {
-    const { lookAndFeel, climateEngine, terrainConfig } = useSimulationStore()
+    const { lookAndFeel, climateEngine, terrainConfig } = useSimulationStore(useShallow(s => ({ lookAndFeel: s.lookAndFeel, climateEngine: s.climateEngine, terrainConfig: s.terrainConfig })))
     const isGamified = lookAndFeel === 'GAMING'
     const isScientific = lookAndFeel === 'SCIENTIFIC'
     const windSpeed = climateEngine?.windSpeedMs ?? 2.4

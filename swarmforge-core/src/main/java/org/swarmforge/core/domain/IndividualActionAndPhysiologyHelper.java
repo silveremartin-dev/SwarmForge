@@ -104,7 +104,7 @@ public final class IndividualActionAndPhysiologyHelper {
         };
 
         if (casteTemplate != null && casteTemplate.getBodyLengthMm() > 0) {
-            casteMult *= (float) Math.pow(casteTemplate.getBodyLengthMm() / 5.0f, 0.35);
+            casteMult *= casteTemplate.getAllometricSpeedMultiplier();
         }
 
         float activityMult = 0.65f;

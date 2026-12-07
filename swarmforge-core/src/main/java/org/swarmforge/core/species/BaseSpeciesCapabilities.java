@@ -9,9 +9,12 @@ package org.swarmforge.core.species;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.BitSet;
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
- * Base ethological capability traits and bitset foundation for social insects (Batches I to VIII).
+ * Base ethological capability traits backed by a single {@link BitSet} indexed by {@link SpeciesCapability}
+ * (Batches I to VIII). Eliminates per-species boolean field overhead while preserving full JSON compatibility.
  *
  * @author Silvère Martin-Michiellot
  * @author Gemini AI Assistant
@@ -20,356 +23,232 @@ import java.util.BitSet;
 public abstract class BaseSpeciesCapabilities implements Species {
 
     @JsonIgnore
-    protected final BitSet capabilitiesBitSet = new BitSet(256);
-
-    protected boolean canPerformBiostructures = false;
-    protected boolean canPerformNecrophoresis = true;
-    protected boolean canPerformSocialThermoregulation = false;
-    protected boolean isUnicolonial = false;
-    protected boolean hasMandibularWearPolyethism = true;
-    protected boolean canPerformTandemRunning = false;
-    protected boolean canPerformWaggleDance = false;
-    protected boolean canPerformLarvalSalivaryTrophallaxis = false;
-    protected boolean hasTermiteGutSymbiosis = false;
-    protected boolean canFarmAphids = false;
-    protected boolean canFarmFungus = false;
-    protected boolean hasRoyalPheromoneInhibition = true;
-    protected boolean canDrumSubstrate = false;
-    protected boolean isPolycalic = false;
-    protected boolean canCollectPropolis = false;
-    protected boolean canSewLeavesWithLarvalSilk = false;
-    protected boolean canWeedFungusGarden = false;
-    protected boolean canMakeStercoralCement = false;
-    protected boolean hasProctodealTrophallaxis = false;
-    protected boolean canPerformPhragmosis = false;
-    protected boolean canPerformEvaporativeCooling = false;
-    protected boolean hasTrapJawMechanism = false;
-    protected boolean isSlaveMakingSpecies = false;
-    protected boolean canFormLivingBivouac = false;
-    protected boolean hasSolarOrientedMound = false;
-    protected boolean canPerformAllogrooming = true;
-    protected boolean canPerformTrembleDance = false;
-    protected boolean hasThermalTrailDecay = true;
-    protected boolean canPerformThoracicIncubation = false;
-    protected boolean canPerformRitualJousting = false;
-    protected boolean hasTerritorialRepellentPheromone = false;
-    protected boolean canDetectHydrostaticPressure = true;
-    protected boolean isRobberBeeSpecies = false;
-    protected boolean canStridulateRescueCall = false;
-    protected boolean isHoneypotStorageCaste = false;
-    protected boolean canPlugContaminatedGalleries = false;
-    protected boolean hasOleicAcidThresholdNecrophoresis = true;
-    protected boolean hasUVPolarizedLightNavigation = false;
-    protected boolean canPerformThermalBalling = false;
-    protected boolean canFormLivingRaft = false;
-    protected boolean canInhabitDomatia = false;
-    protected boolean canSelfIsolateWhenInfected = true;
-    protected boolean canSprayFormicResinDisinfectant = false;
-    protected boolean canTriggerEmergencySwarming = true;
-    protected boolean canConstructClayPillars = false;
-    protected boolean canDeGermStoredSeeds = false;
-    protected boolean canPerformQueenPiping = false;
-    protected boolean canPerformWaterTrophallaxis = true;
-    protected boolean canEnforceAphidSanitaryCordon = false;
-    protected boolean canFormLivingBridges = false;
-    protected boolean canEmitAcousticPreySurge = false;
-    protected boolean canSortExternalRefusePits = true;
-    protected boolean canCultivateWoodFungus = false;
-    protected boolean hasEmergencyEscapePheromone = true;
-    protected boolean canSealQueenChamberWax = false;
-    protected boolean hasCasteRatioPheromoneInhibition = true;
-    protected boolean canPerformSuctionEscapePosture = false;
-    protected boolean canStridulateQueenRecognition = false;
-    protected boolean canPerformPulsatileVentilation = false;
-    protected boolean canRepairBreachesClay = true;
-    protected boolean hasDepletingTrailPheromone = true;
-    protected boolean canRecycleInviableEggs = true;
-    protected boolean canQuarantineInvasiveParasites = false;
-    protected boolean canPerformArborealGlidingEscape = false;
-    protected boolean canPerformSolarBroodBasking = false;
-    protected boolean canHarmonizeChcGestalt = true;
-    protected boolean canConstructCollapsiblePitTraps = false;
-    protected boolean canHarvestDewCondensation = true;
-    protected boolean canPerformExoskeletonAntiFungalPatrol = true;
-    protected boolean canPerformGuardShiftVibrationalWhisper = false;
-    protected boolean canConstructThermoregulatedConduits = false;
-    protected boolean canRaidToxicPlantResin = false;
-    protected boolean canApplyDustSubstrateCamouflage = false;
-    protected boolean canTransportChainBrood = true;
-    protected boolean hasTrophallacticOvaryInhibition = true;
-    protected boolean canPerformDroughtVibratoDance = false;
-    protected boolean canEncapsulateLargeIntrudersClay = true;
-    protected boolean canConstructPhonicIsolationChambers = false;
-    protected boolean canApplyHydrophobicTrailCoating = false;
-    protected boolean canConsumeFermentedSapAnesthetic = false;
-    protected boolean canPerformRelaySeedTransport = true;
-    protected boolean hasPreySizeSelectivePheromones = true;
-    protected boolean canDryLarvaeWoodDust = true;
-    protected boolean canPerformFanoutEscapeFormicAcid = true;
-    protected boolean canEmitMoundOverheatVibrato = false;
-    protected boolean canNourishVirginQueensPreFlight = true;
-    protected boolean canPlugHoneyStoresBricks = true;
-
-
-    @Override public boolean canPerformBiostructures() { return canPerformBiostructures; }
-    public void setCanPerformBiostructures(boolean val) { this.canPerformBiostructures = val; }
-
-    @Override public boolean canPerformNecrophoresis() { return canPerformNecrophoresis; }
-    public void setCanPerformNecrophoresis(boolean val) { this.canPerformNecrophoresis = val; }
-
-    @Override public boolean canPerformSocialThermoregulation() { return canPerformSocialThermoregulation; }
-    public void setCanPerformSocialThermoregulation(boolean val) { this.canPerformSocialThermoregulation = val; }
-
-    @Override public boolean isUnicolonial() { return isUnicolonial; }
-    public void setIsUnicolonial(boolean val) { this.isUnicolonial = val; }
-
-    @Override public boolean hasMandibularWearPolyethism() { return hasMandibularWearPolyethism; }
-    public void setHasMandibularWearPolyethism(boolean val) { this.hasMandibularWearPolyethism = val; }
-
-    @Override public boolean canPerformTandemRunning() { return canPerformTandemRunning; }
-    public void setCanPerformTandemRunning(boolean val) { this.canPerformTandemRunning = val; }
-
-    @Override public boolean canPerformWaggleDance() { return canPerformWaggleDance; }
-    public void setCanPerformWaggleDance(boolean val) { this.canPerformWaggleDance = val; }
-
-    @Override public boolean canPerformLarvalSalivaryTrophallaxis() { return canPerformLarvalSalivaryTrophallaxis; }
-    public void setCanPerformLarvalSalivaryTrophallaxis(boolean val) { this.canPerformLarvalSalivaryTrophallaxis = val; }
-
-    @Override public boolean hasTermiteGutSymbiosis() { return hasTermiteGutSymbiosis; }
-    public void setHasTermiteGutSymbiosis(boolean val) { this.hasTermiteGutSymbiosis = val; }
-
-    @Override public boolean canFarmAphids() { return canFarmAphids; }
-    public void setCanFarmAphids(boolean val) { this.canFarmAphids = val; }
-
-    @Override public boolean canFarmFungus() { return canFarmFungus || canWeedFungusGarden || "FUNGUS".equalsIgnoreCase(getPrimaryDiet()); }
-    public void setCanFarmFungus(boolean val) { this.canFarmFungus = val; }
-
-    @Override public boolean hasRoyalPheromoneInhibition() { return hasRoyalPheromoneInhibition; }
-    public void setHasRoyalPheromoneInhibition(boolean val) { this.hasRoyalPheromoneInhibition = val; }
-
-    @Override public boolean canDrumSubstrate() { return canDrumSubstrate; }
-    public void setCanDrumSubstrate(boolean val) { this.canDrumSubstrate = val; }
-
-    @Override public boolean isPolycalic() { return isPolycalic; }
-    public void setIsPolycalic(boolean val) { this.isPolycalic = val; }
-
-    @Override public boolean canCollectPropolis() { return canCollectPropolis; }
-    public void setCanCollectPropolis(boolean val) { this.canCollectPropolis = val; }
-
-    @Override public boolean canSewLeavesWithLarvalSilk() { return canSewLeavesWithLarvalSilk; }
-    public void setCanSewLeavesWithLarvalSilk(boolean val) { this.canSewLeavesWithLarvalSilk = val; }
-
-    @Override public boolean canWeedFungusGarden() { return canWeedFungusGarden; }
-    public void setCanWeedFungusGarden(boolean val) { this.canWeedFungusGarden = val; }
-
-    @Override public boolean canMakeStercoralCement() { return canMakeStercoralCement; }
-    public void setCanMakeStercoralCement(boolean val) { this.canMakeStercoralCement = val; }
-
-    @Override public boolean hasProctodealTrophallaxis() { return hasProctodealTrophallaxis; }
-    public void setHasProctodealTrophallaxis(boolean val) { this.hasProctodealTrophallaxis = val; }
-
-    @Override public boolean canPerformPhragmosis() { return canPerformPhragmosis; }
-    public void setCanPerformPhragmosis(boolean val) { this.canPerformPhragmosis = val; }
-
-    @Override public boolean canPerformEvaporativeCooling() { return canPerformEvaporativeCooling; }
-    public void setCanPerformEvaporativeCooling(boolean val) { this.canPerformEvaporativeCooling = val; }
-
-    @Override public boolean hasTrapJawMechanism() { return hasTrapJawMechanism; }
-    public void setHasTrapJawMechanism(boolean val) { this.hasTrapJawMechanism = val; }
-
-    @Override public boolean isSlaveMakingSpecies() { return isSlaveMakingSpecies; }
-    public void setIsSlaveMakingSpecies(boolean val) { this.isSlaveMakingSpecies = val; }
-
-    @Override public boolean canFormLivingBivouac() { return canFormLivingBivouac; }
-    public void setCanFormLivingBivouac(boolean val) { this.canFormLivingBivouac = val; }
-
-    @Override public boolean hasSolarOrientedMound() { return hasSolarOrientedMound; }
-    public void setHasSolarOrientedMound(boolean val) { this.hasSolarOrientedMound = val; }
-
-    @Override public boolean canPerformAllogrooming() { return canPerformAllogrooming; }
-    public void setCanPerformAllogrooming(boolean val) { this.canPerformAllogrooming = val; }
-
-    @Override public boolean canPerformTrembleDance() { return canPerformTrembleDance; }
-    public void setCanPerformTrembleDance(boolean val) { this.canPerformTrembleDance = val; }
-
-    @Override public boolean hasThermalTrailDecay() { return hasThermalTrailDecay; }
-    public void setHasThermalTrailDecay(boolean val) { this.hasThermalTrailDecay = val; }
-
-    @Override public boolean canPerformThoracicIncubation() { return canPerformThoracicIncubation; }
-    public void setCanPerformThoracicIncubation(boolean val) { this.canPerformThoracicIncubation = val; }
-
-    @Override public boolean canPerformRitualJousting() { return canPerformRitualJousting; }
-    public void setCanPerformRitualJousting(boolean val) { this.canPerformRitualJousting = val; }
-
-    @Override public boolean hasTerritorialRepellentPheromone() { return hasTerritorialRepellentPheromone; }
-    public void setHasTerritorialRepellentPheromone(boolean val) { this.hasTerritorialRepellentPheromone = val; }
-
-    @Override public boolean canDetectHydrostaticPressure() { return canDetectHydrostaticPressure; }
-    public void setCanDetectHydrostaticPressure(boolean val) { this.canDetectHydrostaticPressure = val; }
-
-    @Override public boolean isRobberBeeSpecies() { return isRobberBeeSpecies; }
-    public void setIsRobberBeeSpecies(boolean val) { this.isRobberBeeSpecies = val; }
-
-    @Override public boolean canStridulateRescueCall() { return canStridulateRescueCall; }
-    public void setCanStridulateRescueCall(boolean val) { this.canStridulateRescueCall = val; }
-
-    @Override public boolean isHoneypotStorageCaste() { return isHoneypotStorageCaste; }
-    public void setIsHoneypotStorageCaste(boolean val) { this.isHoneypotStorageCaste = val; }
-
-    @Override public boolean canPlugContaminatedGalleries() { return canPlugContaminatedGalleries; }
-    public void setCanPlugContaminatedGalleries(boolean val) { this.canPlugContaminatedGalleries = val; }
-
-    @Override public boolean hasOleicAcidThresholdNecrophoresis() { return hasOleicAcidThresholdNecrophoresis; }
-    public void setHasOleicAcidThresholdNecrophoresis(boolean val) { this.hasOleicAcidThresholdNecrophoresis = val; }
-
-    @Override public boolean hasUVPolarizedLightNavigation() { return hasUVPolarizedLightNavigation; }
-    public void setHasUVPolarizedLightNavigation(boolean val) { this.hasUVPolarizedLightNavigation = val; }
-
-    @Override public boolean canPerformThermalBalling() { return canPerformThermalBalling; }
-    public void setCanPerformThermalBalling(boolean val) { this.canPerformThermalBalling = val; }
-
-    @Override public boolean canFormLivingRaft() { return canFormLivingRaft; }
-    public void setCanFormLivingRaft(boolean val) { this.canFormLivingRaft = val; }
-
-    @Override public boolean canInhabitDomatia() { return canInhabitDomatia; }
-    public void setCanInhabitDomatia(boolean val) { this.canInhabitDomatia = val; }
-
-    @Override public boolean canSelfIsolateWhenInfected() { return canSelfIsolateWhenInfected; }
-    public void setCanSelfIsolateWhenInfected(boolean val) { this.canSelfIsolateWhenInfected = val; }
-
-    @Override public boolean canSprayFormicResinDisinfectant() { return canSprayFormicResinDisinfectant; }
-    public void setCanSprayFormicResinDisinfectant(boolean val) { this.canSprayFormicResinDisinfectant = val; }
-
-    @Override public boolean canTriggerEmergencySwarming() { return canTriggerEmergencySwarming; }
-    public void setCanTriggerEmergencySwarming(boolean val) { this.canTriggerEmergencySwarming = val; }
-
-    @Override public boolean canConstructClayPillars() { return canConstructClayPillars; }
-    public void setCanConstructClayPillars(boolean val) { this.canConstructClayPillars = val; }
-
-    @Override public boolean canDeGermStoredSeeds() { return canDeGermStoredSeeds; }
-    public void setCanDeGermStoredSeeds(boolean val) { this.canDeGermStoredSeeds = val; }
-
-    @Override public boolean canPerformQueenPiping() { return canPerformQueenPiping; }
-    public void setCanPerformQueenPiping(boolean val) { this.canPerformQueenPiping = val; }
-
-    @Override public boolean canPerformWaterTrophallaxis() { return canPerformWaterTrophallaxis; }
-    public void setCanPerformWaterTrophallaxis(boolean val) { this.canPerformWaterTrophallaxis = val; }
-
-    @Override public boolean canEnforceAphidSanitaryCordon() { return canEnforceAphidSanitaryCordon; }
-    public void setCanEnforceAphidSanitaryCordon(boolean val) { this.canEnforceAphidSanitaryCordon = val; }
-
-    @Override public boolean canFormLivingBridges() { return canFormLivingBridges; }
-    public void setCanFormLivingBridges(boolean val) { this.canFormLivingBridges = val; }
-
-    @Override public boolean canEmitAcousticPreySurge() { return canEmitAcousticPreySurge; }
-    public void setCanEmitAcousticPreySurge(boolean val) { this.canEmitAcousticPreySurge = val; }
-
-    @Override public boolean canSortExternalRefusePits() { return canSortExternalRefusePits; }
-    public void setCanSortExternalRefusePits(boolean val) { this.canSortExternalRefusePits = val; }
-
-    @Override public boolean canCultivateWoodFungus() { return canCultivateWoodFungus; }
-    public void setCanCultivateWoodFungus(boolean val) { this.canCultivateWoodFungus = val; }
-
-    @Override public boolean hasEmergencyEscapePheromone() { return hasEmergencyEscapePheromone; }
-    public void setHasEmergencyEscapePheromone(boolean val) { this.hasEmergencyEscapePheromone = val; }
-
-    @Override public boolean canSealQueenChamberWax() { return canSealQueenChamberWax; }
-    public void setCanSealQueenChamberWax(boolean val) { this.canSealQueenChamberWax = val; }
-
-    @Override public boolean hasCasteRatioPheromoneInhibition() { return hasCasteRatioPheromoneInhibition; }
-    public void setHasCasteRatioPheromoneInhibition(boolean val) { this.hasCasteRatioPheromoneInhibition = val; }
-
-    @Override public boolean canPerformSuctionEscapePosture() { return canPerformSuctionEscapePosture; }
-    public void setCanPerformSuctionEscapePosture(boolean val) { this.canPerformSuctionEscapePosture = val; }
-
-    @Override public boolean canStridulateQueenRecognition() { return canStridulateQueenRecognition; }
-    public void setCanStridulateQueenRecognition(boolean val) { this.canStridulateQueenRecognition = val; }
-
-    @Override public boolean canPerformPulsatileVentilation() { return canPerformPulsatileVentilation; }
-    public void setCanPerformPulsatileVentilation(boolean val) { this.canPerformPulsatileVentilation = val; }
-
-    @Override public boolean canRepairBreachesClay() { return canRepairBreachesClay; }
-    public void setCanRepairBreachesClay(boolean val) { this.canRepairBreachesClay = val; }
-
-    @Override public boolean hasDepletingTrailPheromone() { return hasDepletingTrailPheromone; }
-    public void setHasDepletingTrailPheromone(boolean val) { this.hasDepletingTrailPheromone = val; }
-
-    @Override public boolean canRecycleInviableEggs() { return canRecycleInviableEggs; }
-    public void setCanRecycleInviableEggs(boolean val) { this.canRecycleInviableEggs = val; }
-
-    @Override public boolean canQuarantineInvasiveParasites() { return canQuarantineInvasiveParasites; }
-    public void setCanQuarantineInvasiveParasites(boolean val) { this.canQuarantineInvasiveParasites = val; }
-
-    @Override public boolean canPerformArborealGlidingEscape() { return canPerformArborealGlidingEscape; }
-    public void setCanPerformArborealGlidingEscape(boolean val) { this.canPerformArborealGlidingEscape = val; }
-
-    @Override public boolean canPerformSolarBroodBasking() { return canPerformSolarBroodBasking; }
-    public void setCanPerformSolarBroodBasking(boolean val) { this.canPerformSolarBroodBasking = val; }
-
-    @Override public boolean canHarmonizeChcGestalt() { return canHarmonizeChcGestalt; }
-    public void setCanHarmonizeChcGestalt(boolean val) { this.canHarmonizeChcGestalt = val; }
-
-    @Override public boolean canConstructCollapsiblePitTraps() { return canConstructCollapsiblePitTraps; }
-    public void setCanConstructCollapsiblePitTraps(boolean val) { this.canConstructCollapsiblePitTraps = val; }
-
-    @Override public boolean canHarvestDewCondensation() { return canHarvestDewCondensation; }
-    public void setCanHarvestDewCondensation(boolean val) { this.canHarvestDewCondensation = val; }
-
-    @Override public boolean canPerformExoskeletonAntiFungalPatrol() { return canPerformExoskeletonAntiFungalPatrol; }
-    public void setCanPerformExoskeletonAntiFungalPatrol(boolean val) { this.canPerformExoskeletonAntiFungalPatrol = val; }
-
-    @Override public boolean canPerformGuardShiftVibrationalWhisper() { return canPerformGuardShiftVibrationalWhisper; }
-    public void setCanPerformGuardShiftVibrationalWhisper(boolean val) { this.canPerformGuardShiftVibrationalWhisper = val; }
-
-    @Override public boolean canConstructThermoregulatedConduits() { return canConstructThermoregulatedConduits; }
-    public void setCanConstructThermoregulatedConduits(boolean val) { this.canConstructThermoregulatedConduits = val; }
-
-    @Override public boolean canRaidToxicPlantResin() { return canRaidToxicPlantResin; }
-    public void setCanRaidToxicPlantResin(boolean val) { this.canRaidToxicPlantResin = val; }
-
-    @Override public boolean canApplyDustSubstrateCamouflage() { return canApplyDustSubstrateCamouflage; }
-    public void setCanApplyDustSubstrateCamouflage(boolean val) { this.canApplyDustSubstrateCamouflage = val; }
-
-    @Override public boolean canTransportChainBrood() { return canTransportChainBrood; }
-    public void setCanTransportChainBrood(boolean val) { this.canTransportChainBrood = val; }
-
-    @Override public boolean hasTrophallacticOvaryInhibition() { return hasTrophallacticOvaryInhibition; }
-    public void setHasTrophallacticOvaryInhibition(boolean val) { this.hasTrophallacticOvaryInhibition = val; }
-
-    @Override public boolean canPerformDroughtVibratoDance() { return canPerformDroughtVibratoDance; }
-    public void setCanPerformDroughtVibratoDance(boolean val) { this.canPerformDroughtVibratoDance = val; }
-
-    @Override public boolean canEncapsulateLargeIntrudersClay() { return canEncapsulateLargeIntrudersClay; }
-    public void setCanEncapsulateLargeIntrudersClay(boolean val) { this.canEncapsulateLargeIntrudersClay = val; }
-
-    @Override public boolean canConstructPhonicIsolationChambers() { return canConstructPhonicIsolationChambers; }
-    public void setCanConstructPhonicIsolationChambers(boolean val) { this.canConstructPhonicIsolationChambers = val; }
-
-    @Override public boolean canApplyHydrophobicTrailCoating() { return canApplyHydrophobicTrailCoating; }
-    public void setCanApplyHydrophobicTrailCoating(boolean val) { this.canApplyHydrophobicTrailCoating = val; }
-
-    @Override public boolean canConsumeFermentedSapAnesthetic() { return canConsumeFermentedSapAnesthetic; }
-    public void setCanConsumeFermentedSapAnesthetic(boolean val) { this.canConsumeFermentedSapAnesthetic = val; }
-
-    @Override public boolean canPerformRelaySeedTransport() { return canPerformRelaySeedTransport; }
-    public void setCanPerformRelaySeedTransport(boolean val) { this.canPerformRelaySeedTransport = val; }
-
-    @Override public boolean hasPreySizeSelectivePheromones() { return hasPreySizeSelectivePheromones; }
-    public void setHasPreySizeSelectivePheromones(boolean val) { this.hasPreySizeSelectivePheromones = val; }
-
-    @Override public boolean canDryLarvaeWoodDust() { return canDryLarvaeWoodDust; }
-    public void setCanDryLarvaeWoodDust(boolean val) { this.canDryLarvaeWoodDust = val; }
-
-    @Override public boolean canPerformFanoutEscapeFormicAcid() { return canPerformFanoutEscapeFormicAcid; }
-    public void setCanPerformFanoutEscapeFormicAcid(boolean val) { this.canPerformFanoutEscapeFormicAcid = val; }
-
-    @Override public boolean canEmitMoundOverheatVibrato() { return canEmitMoundOverheatVibrato; }
-    public void setCanEmitMoundOverheatVibrato(boolean val) { this.canEmitMoundOverheatVibrato = val; }
-
-    @Override public boolean canNourishVirginQueensPreFlight() { return canNourishVirginQueensPreFlight; }
-    public void setCanNourishVirginQueensPreFlight(boolean val) { this.canNourishVirginQueensPreFlight = val; }
-
-    @Override public boolean canPlugHoneyStoresBricks() { return canPlugHoneyStoresBricks; }
-    public void setCanPlugHoneyStoresBricks(boolean val) { this.canPlugHoneyStoresBricks = val; }
-
+    protected final BitSet capabilitiesBitSet = new BitSet(SpeciesCapability.values().length);
+
+    protected BaseSpeciesCapabilities() {
+        capabilitiesBitSet.set(SpeciesCapability.CAN_PERFORM_NECROPHORESIS.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_MANDIBULAR_WEAR_POLYETHISM.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_ROYAL_PHEROMONE_INHIBITION.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_PERFORM_ALLOGROOMING.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_THERMAL_TRAIL_DECAY.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_DETECT_HYDROSTATIC_PRESSURE.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_OLEIC_ACID_THRESHOLD_NECROPHORESIS.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_SELF_ISOLATE_WHEN_INFECTED.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_TRIGGER_EMERGENCY_SWARMING.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_PERFORM_WATER_TROPHALLAXIS.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_SORT_EXTERNAL_REFUSE_PITS.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_EMERGENCY_ESCAPE_PHEROMONE.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_CASTE_RATIO_PHEROMONE_INHIBITION.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_REPAIR_BREACHES_CLAY.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_DEPLETING_TRAIL_PHEROMONE.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_RECYCLE_INVIABLE_EGGS.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_HARMONIZE_CHC_GESTALT.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_HARVEST_DEW_CONDENSATION.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_PERFORM_EXOSKELETON_ANTI_FUNGAL_PATROL.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_TRANSPORT_CHAIN_BROOD.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_TROPHALLACTIC_OVARY_INHIBITION.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_ENCAPSULATE_LARGE_INTRUDERS_CLAY.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_PERFORM_RELAY_SEED_TRANSPORT.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.HAS_PREY_SIZE_SELECTIVE_PHEROMONES.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_DRY_LARVAE_WOOD_DUST.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_PERFORM_FANOUT_ESCAPE_FORMIC_ACID.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_NOURISH_VIRGIN_QUEENS_PRE_FLIGHT.ordinal());
+        capabilitiesBitSet.set(SpeciesCapability.CAN_PLUG_HONEY_STORES_BRICKS.ordinal());
+    }
+
+    /** Returns a snapshot {@link EnumSet} of all active capabilities for this species. */
+    @JsonIgnore
+    public Set<SpeciesCapability> getCapabilitySet() {
+        EnumSet<SpeciesCapability> set = EnumSet.noneOf(SpeciesCapability.class);
+        SpeciesCapability[] all = SpeciesCapability.values();
+        for (int i = capabilitiesBitSet.nextSetBit(0); i >= 0 && i < all.length; i = capabilitiesBitSet.nextSetBit(i + 1)) {
+            set.add(all[i]);
+        }
+        return set;
+    }
+
+    /** Checks whether this species possesses the specified capability in O(1). */
+    public boolean hasCapability(SpeciesCapability cap) {
+        return cap != null && capabilitiesBitSet.get(cap.ordinal());
+    }
+
+    /** Sets or clears a capability flag in the backing {@link BitSet}. */
+    public void setCapability(SpeciesCapability cap, boolean enabled) {
+        if (cap != null) capabilitiesBitSet.set(cap.ordinal(), enabled);
+    }
+
+    @Override public boolean canPerformBiostructures() { return hasCapability(SpeciesCapability.CAN_PERFORM_BIOSTRUCTURES); }
+    public void setCanPerformBiostructures(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_BIOSTRUCTURES, val); }
+    @Override public boolean canPerformNecrophoresis() { return hasCapability(SpeciesCapability.CAN_PERFORM_NECROPHORESIS); }
+    public void setCanPerformNecrophoresis(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_NECROPHORESIS, val); }
+    @Override public boolean canPerformSocialThermoregulation() { return hasCapability(SpeciesCapability.CAN_PERFORM_SOCIAL_THERMOREGULATION); }
+    public void setCanPerformSocialThermoregulation(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_SOCIAL_THERMOREGULATION, val); }
+    @Override public boolean isUnicolonial() { return hasCapability(SpeciesCapability.IS_UNICOLONIAL); }
+    public void setIsUnicolonial(boolean val) { setCapability(SpeciesCapability.IS_UNICOLONIAL, val); }
+    @Override public boolean hasMandibularWearPolyethism() { return hasCapability(SpeciesCapability.HAS_MANDIBULAR_WEAR_POLYETHISM); }
+    public void setHasMandibularWearPolyethism(boolean val) { setCapability(SpeciesCapability.HAS_MANDIBULAR_WEAR_POLYETHISM, val); }
+    @Override public boolean canPerformTandemRunning() { return hasCapability(SpeciesCapability.CAN_PERFORM_TANDEM_RUNNING); }
+    public void setCanPerformTandemRunning(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_TANDEM_RUNNING, val); }
+    @Override public boolean canPerformWaggleDance() { return hasCapability(SpeciesCapability.CAN_PERFORM_WAGGLE_DANCE); }
+    public void setCanPerformWaggleDance(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_WAGGLE_DANCE, val); }
+    @Override public boolean canPerformLarvalSalivaryTrophallaxis() { return hasCapability(SpeciesCapability.CAN_PERFORM_LARVAL_SALIVARY_TROPHALLAXIS); }
+    public void setCanPerformLarvalSalivaryTrophallaxis(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_LARVAL_SALIVARY_TROPHALLAXIS, val); }
+    @Override public boolean hasTermiteGutSymbiosis() { return hasCapability(SpeciesCapability.HAS_TERMITE_GUT_SYMBIOSIS); }
+    public void setHasTermiteGutSymbiosis(boolean val) { setCapability(SpeciesCapability.HAS_TERMITE_GUT_SYMBIOSIS, val); }
+    @Override public boolean canFarmAphids() { return hasCapability(SpeciesCapability.CAN_FARM_APHIDS); }
+    public void setCanFarmAphids(boolean val) { setCapability(SpeciesCapability.CAN_FARM_APHIDS, val); }
+    @Override public boolean canFarmFungus() { return hasCapability(SpeciesCapability.CAN_FARM_FUNGUS) || hasCapability(SpeciesCapability.CAN_WEED_FUNGUS_GARDEN) || "FUNGUS".equalsIgnoreCase(getPrimaryDiet()); }
+    public void setCanFarmFungus(boolean val) { setCapability(SpeciesCapability.CAN_FARM_FUNGUS, val); }
+    @Override public boolean hasRoyalPheromoneInhibition() { return hasCapability(SpeciesCapability.HAS_ROYAL_PHEROMONE_INHIBITION); }
+    public void setHasRoyalPheromoneInhibition(boolean val) { setCapability(SpeciesCapability.HAS_ROYAL_PHEROMONE_INHIBITION, val); }
+    @Override public boolean canDrumSubstrate() { return hasCapability(SpeciesCapability.CAN_DRUM_SUBSTRATE); }
+    public void setCanDrumSubstrate(boolean val) { setCapability(SpeciesCapability.CAN_DRUM_SUBSTRATE, val); }
+    @Override public boolean isPolycalic() { return hasCapability(SpeciesCapability.IS_POLYCALIC); }
+    public void setIsPolycalic(boolean val) { setCapability(SpeciesCapability.IS_POLYCALIC, val); }
+    @Override public boolean canCollectPropolis() { return hasCapability(SpeciesCapability.CAN_COLLECT_PROPOLIS); }
+    public void setCanCollectPropolis(boolean val) { setCapability(SpeciesCapability.CAN_COLLECT_PROPOLIS, val); }
+    @Override public boolean canSewLeavesWithLarvalSilk() { return hasCapability(SpeciesCapability.CAN_SEW_LEAVES_WITH_LARVAL_SILK); }
+    public void setCanSewLeavesWithLarvalSilk(boolean val) { setCapability(SpeciesCapability.CAN_SEW_LEAVES_WITH_LARVAL_SILK, val); }
+    @Override public boolean canWeedFungusGarden() { return hasCapability(SpeciesCapability.CAN_WEED_FUNGUS_GARDEN); }
+    public void setCanWeedFungusGarden(boolean val) { setCapability(SpeciesCapability.CAN_WEED_FUNGUS_GARDEN, val); }
+    @Override public boolean canMakeStercoralCement() { return hasCapability(SpeciesCapability.CAN_MAKE_STERCORAL_CEMENT); }
+    public void setCanMakeStercoralCement(boolean val) { setCapability(SpeciesCapability.CAN_MAKE_STERCORAL_CEMENT, val); }
+    @Override public boolean hasProctodealTrophallaxis() { return hasCapability(SpeciesCapability.HAS_PROCTODEAL_TROPHALLAXIS); }
+    public void setHasProctodealTrophallaxis(boolean val) { setCapability(SpeciesCapability.HAS_PROCTODEAL_TROPHALLAXIS, val); }
+    @Override public boolean canPerformPhragmosis() { return hasCapability(SpeciesCapability.CAN_PERFORM_PHRAGMOSIS); }
+    public void setCanPerformPhragmosis(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_PHRAGMOSIS, val); }
+    @Override public boolean canPerformEvaporativeCooling() { return hasCapability(SpeciesCapability.CAN_PERFORM_EVAPORATIVE_COOLING); }
+    public void setCanPerformEvaporativeCooling(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_EVAPORATIVE_COOLING, val); }
+    @Override public boolean hasTrapJawMechanism() { return hasCapability(SpeciesCapability.HAS_TRAP_JAW_MECHANISM); }
+    public void setHasTrapJawMechanism(boolean val) { setCapability(SpeciesCapability.HAS_TRAP_JAW_MECHANISM, val); }
+    @Override public boolean isSlaveMakingSpecies() { return hasCapability(SpeciesCapability.IS_SLAVE_MAKING_SPECIES); }
+    public void setIsSlaveMakingSpecies(boolean val) { setCapability(SpeciesCapability.IS_SLAVE_MAKING_SPECIES, val); }
+    @Override public boolean canFormLivingBivouac() { return hasCapability(SpeciesCapability.CAN_FORM_LIVING_BIVOUAC); }
+    public void setCanFormLivingBivouac(boolean val) { setCapability(SpeciesCapability.CAN_FORM_LIVING_BIVOUAC, val); }
+    @Override public boolean hasSolarOrientedMound() { return hasCapability(SpeciesCapability.HAS_SOLAR_ORIENTED_MOUND); }
+    public void setHasSolarOrientedMound(boolean val) { setCapability(SpeciesCapability.HAS_SOLAR_ORIENTED_MOUND, val); }
+    @Override public boolean canPerformAllogrooming() { return hasCapability(SpeciesCapability.CAN_PERFORM_ALLOGROOMING); }
+    public void setCanPerformAllogrooming(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_ALLOGROOMING, val); }
+    @Override public boolean canPerformTrembleDance() { return hasCapability(SpeciesCapability.CAN_PERFORM_TREMBLE_DANCE); }
+    public void setCanPerformTrembleDance(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_TREMBLE_DANCE, val); }
+    @Override public boolean hasThermalTrailDecay() { return hasCapability(SpeciesCapability.HAS_THERMAL_TRAIL_DECAY); }
+    public void setHasThermalTrailDecay(boolean val) { setCapability(SpeciesCapability.HAS_THERMAL_TRAIL_DECAY, val); }
+    @Override public boolean canPerformThoracicIncubation() { return hasCapability(SpeciesCapability.CAN_PERFORM_THORACIC_INCUBATION); }
+    public void setCanPerformThoracicIncubation(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_THORACIC_INCUBATION, val); }
+    @Override public boolean canPerformRitualJousting() { return hasCapability(SpeciesCapability.CAN_PERFORM_RITUAL_JOUSTING); }
+    public void setCanPerformRitualJousting(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_RITUAL_JOUSTING, val); }
+    @Override public boolean hasTerritorialRepellentPheromone() { return hasCapability(SpeciesCapability.HAS_TERRITORIAL_REPELLENT_PHEROMONE); }
+    public void setHasTerritorialRepellentPheromone(boolean val) { setCapability(SpeciesCapability.HAS_TERRITORIAL_REPELLENT_PHEROMONE, val); }
+    @Override public boolean canDetectHydrostaticPressure() { return hasCapability(SpeciesCapability.CAN_DETECT_HYDROSTATIC_PRESSURE); }
+    public void setCanDetectHydrostaticPressure(boolean val) { setCapability(SpeciesCapability.CAN_DETECT_HYDROSTATIC_PRESSURE, val); }
+    @Override public boolean isRobberBeeSpecies() { return hasCapability(SpeciesCapability.IS_ROBBER_BEE_SPECIES); }
+    public void setIsRobberBeeSpecies(boolean val) { setCapability(SpeciesCapability.IS_ROBBER_BEE_SPECIES, val); }
+    @Override public boolean canStridulateRescueCall() { return hasCapability(SpeciesCapability.CAN_STRIDULATE_RESCUE_CALL); }
+    public void setCanStridulateRescueCall(boolean val) { setCapability(SpeciesCapability.CAN_STRIDULATE_RESCUE_CALL, val); }
+    @Override public boolean isHoneypotStorageCaste() { return hasCapability(SpeciesCapability.IS_HONEYPOT_STORAGE_CASTE); }
+    public void setIsHoneypotStorageCaste(boolean val) { setCapability(SpeciesCapability.IS_HONEYPOT_STORAGE_CASTE, val); }
+    @Override public boolean canPlugContaminatedGalleries() { return hasCapability(SpeciesCapability.CAN_PLUG_CONTAMINATED_GALLERIES); }
+    public void setCanPlugContaminatedGalleries(boolean val) { setCapability(SpeciesCapability.CAN_PLUG_CONTAMINATED_GALLERIES, val); }
+    @Override public boolean hasOleicAcidThresholdNecrophoresis() { return hasCapability(SpeciesCapability.HAS_OLEIC_ACID_THRESHOLD_NECROPHORESIS); }
+    public void setHasOleicAcidThresholdNecrophoresis(boolean val) { setCapability(SpeciesCapability.HAS_OLEIC_ACID_THRESHOLD_NECROPHORESIS, val); }
+    @Override public boolean hasUVPolarizedLightNavigation() { return hasCapability(SpeciesCapability.HAS_UV_POLARIZED_LIGHT_NAVIGATION); }
+    public void setHasUVPolarizedLightNavigation(boolean val) { setCapability(SpeciesCapability.HAS_UV_POLARIZED_LIGHT_NAVIGATION, val); }
+    @Override public boolean canPerformThermalBalling() { return hasCapability(SpeciesCapability.CAN_PERFORM_THERMAL_BALLING); }
+    public void setCanPerformThermalBalling(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_THERMAL_BALLING, val); }
+    @Override public boolean canFormLivingRaft() { return hasCapability(SpeciesCapability.CAN_FORM_LIVING_RAFT); }
+    public void setCanFormLivingRaft(boolean val) { setCapability(SpeciesCapability.CAN_FORM_LIVING_RAFT, val); }
+    @Override public boolean canInhabitDomatia() { return hasCapability(SpeciesCapability.CAN_INHABIT_DOMATIA); }
+    public void setCanInhabitDomatia(boolean val) { setCapability(SpeciesCapability.CAN_INHABIT_DOMATIA, val); }
+    @Override public boolean canSelfIsolateWhenInfected() { return hasCapability(SpeciesCapability.CAN_SELF_ISOLATE_WHEN_INFECTED); }
+    public void setCanSelfIsolateWhenInfected(boolean val) { setCapability(SpeciesCapability.CAN_SELF_ISOLATE_WHEN_INFECTED, val); }
+    @Override public boolean canSprayFormicResinDisinfectant() { return hasCapability(SpeciesCapability.CAN_SPRAY_FORMIC_RESIN_DISINFECTANT); }
+    public void setCanSprayFormicResinDisinfectant(boolean val) { setCapability(SpeciesCapability.CAN_SPRAY_FORMIC_RESIN_DISINFECTANT, val); }
+    @Override public boolean canTriggerEmergencySwarming() { return hasCapability(SpeciesCapability.CAN_TRIGGER_EMERGENCY_SWARMING); }
+    public void setCanTriggerEmergencySwarming(boolean val) { setCapability(SpeciesCapability.CAN_TRIGGER_EMERGENCY_SWARMING, val); }
+    @Override public boolean canConstructClayPillars() { return hasCapability(SpeciesCapability.CAN_CONSTRUCT_CLAY_PILLARS); }
+    public void setCanConstructClayPillars(boolean val) { setCapability(SpeciesCapability.CAN_CONSTRUCT_CLAY_PILLARS, val); }
+    @Override public boolean canDeGermStoredSeeds() { return hasCapability(SpeciesCapability.CAN_DE_GERM_STORED_SEEDS); }
+    public void setCanDeGermStoredSeeds(boolean val) { setCapability(SpeciesCapability.CAN_DE_GERM_STORED_SEEDS, val); }
+    @Override public boolean canPerformQueenPiping() { return hasCapability(SpeciesCapability.CAN_PERFORM_QUEEN_PIPING); }
+    public void setCanPerformQueenPiping(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_QUEEN_PIPING, val); }
+    @Override public boolean canPerformWaterTrophallaxis() { return hasCapability(SpeciesCapability.CAN_PERFORM_WATER_TROPHALLAXIS); }
+    public void setCanPerformWaterTrophallaxis(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_WATER_TROPHALLAXIS, val); }
+    @Override public boolean canEnforceAphidSanitaryCordon() { return hasCapability(SpeciesCapability.CAN_ENFORCE_APHID_SANITARY_CORDON); }
+    public void setCanEnforceAphidSanitaryCordon(boolean val) { setCapability(SpeciesCapability.CAN_ENFORCE_APHID_SANITARY_CORDON, val); }
+    @Override public boolean canFormLivingBridges() { return hasCapability(SpeciesCapability.CAN_FORM_LIVING_BRIDGES); }
+    public void setCanFormLivingBridges(boolean val) { setCapability(SpeciesCapability.CAN_FORM_LIVING_BRIDGES, val); }
+    @Override public boolean canEmitAcousticPreySurge() { return hasCapability(SpeciesCapability.CAN_EMIT_ACOUSTIC_PREY_SURGE); }
+    public void setCanEmitAcousticPreySurge(boolean val) { setCapability(SpeciesCapability.CAN_EMIT_ACOUSTIC_PREY_SURGE, val); }
+    @Override public boolean canSortExternalRefusePits() { return hasCapability(SpeciesCapability.CAN_SORT_EXTERNAL_REFUSE_PITS); }
+    public void setCanSortExternalRefusePits(boolean val) { setCapability(SpeciesCapability.CAN_SORT_EXTERNAL_REFUSE_PITS, val); }
+    @Override public boolean canCultivateWoodFungus() { return hasCapability(SpeciesCapability.CAN_CULTIVATE_WOOD_FUNGUS); }
+    public void setCanCultivateWoodFungus(boolean val) { setCapability(SpeciesCapability.CAN_CULTIVATE_WOOD_FUNGUS, val); }
+    @Override public boolean hasEmergencyEscapePheromone() { return hasCapability(SpeciesCapability.HAS_EMERGENCY_ESCAPE_PHEROMONE); }
+    public void setHasEmergencyEscapePheromone(boolean val) { setCapability(SpeciesCapability.HAS_EMERGENCY_ESCAPE_PHEROMONE, val); }
+    @Override public boolean canSealQueenChamberWax() { return hasCapability(SpeciesCapability.CAN_SEAL_QUEEN_CHAMBER_WAX); }
+    public void setCanSealQueenChamberWax(boolean val) { setCapability(SpeciesCapability.CAN_SEAL_QUEEN_CHAMBER_WAX, val); }
+    @Override public boolean hasCasteRatioPheromoneInhibition() { return hasCapability(SpeciesCapability.HAS_CASTE_RATIO_PHEROMONE_INHIBITION); }
+    public void setHasCasteRatioPheromoneInhibition(boolean val) { setCapability(SpeciesCapability.HAS_CASTE_RATIO_PHEROMONE_INHIBITION, val); }
+    @Override public boolean canPerformSuctionEscapePosture() { return hasCapability(SpeciesCapability.CAN_PERFORM_SUCTION_ESCAPE_POSTURE); }
+    public void setCanPerformSuctionEscapePosture(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_SUCTION_ESCAPE_POSTURE, val); }
+    @Override public boolean canStridulateQueenRecognition() { return hasCapability(SpeciesCapability.CAN_STRIDULATE_QUEEN_RECOGNITION); }
+    public void setCanStridulateQueenRecognition(boolean val) { setCapability(SpeciesCapability.CAN_STRIDULATE_QUEEN_RECOGNITION, val); }
+    @Override public boolean canPerformPulsatileVentilation() { return hasCapability(SpeciesCapability.CAN_PERFORM_PULSATILE_VENTILATION); }
+    public void setCanPerformPulsatileVentilation(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_PULSATILE_VENTILATION, val); }
+    @Override public boolean canRepairBreachesClay() { return hasCapability(SpeciesCapability.CAN_REPAIR_BREACHES_CLAY); }
+    public void setCanRepairBreachesClay(boolean val) { setCapability(SpeciesCapability.CAN_REPAIR_BREACHES_CLAY, val); }
+    @Override public boolean hasDepletingTrailPheromone() { return hasCapability(SpeciesCapability.HAS_DEPLETING_TRAIL_PHEROMONE); }
+    public void setHasDepletingTrailPheromone(boolean val) { setCapability(SpeciesCapability.HAS_DEPLETING_TRAIL_PHEROMONE, val); }
+    @Override public boolean canRecycleInviableEggs() { return hasCapability(SpeciesCapability.CAN_RECYCLE_INVIABLE_EGGS); }
+    public void setCanRecycleInviableEggs(boolean val) { setCapability(SpeciesCapability.CAN_RECYCLE_INVIABLE_EGGS, val); }
+    @Override public boolean canQuarantineInvasiveParasites() { return hasCapability(SpeciesCapability.CAN_QUARANTINE_INVASIVE_PARASITES); }
+    public void setCanQuarantineInvasiveParasites(boolean val) { setCapability(SpeciesCapability.CAN_QUARANTINE_INVASIVE_PARASITES, val); }
+    @Override public boolean canPerformArborealGlidingEscape() { return hasCapability(SpeciesCapability.CAN_PERFORM_ARBOREAL_GLIDING_ESCAPE); }
+    public void setCanPerformArborealGlidingEscape(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_ARBOREAL_GLIDING_ESCAPE, val); }
+    @Override public boolean canPerformSolarBroodBasking() { return hasCapability(SpeciesCapability.CAN_PERFORM_SOLAR_BROOD_BASKING); }
+    public void setCanPerformSolarBroodBasking(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_SOLAR_BROOD_BASKING, val); }
+    @Override public boolean canHarmonizeChcGestalt() { return hasCapability(SpeciesCapability.CAN_HARMONIZE_CHC_GESTALT); }
+    public void setCanHarmonizeChcGestalt(boolean val) { setCapability(SpeciesCapability.CAN_HARMONIZE_CHC_GESTALT, val); }
+    @Override public boolean canConstructCollapsiblePitTraps() { return hasCapability(SpeciesCapability.CAN_CONSTRUCT_COLLAPSIBLE_PIT_TRAPS); }
+    public void setCanConstructCollapsiblePitTraps(boolean val) { setCapability(SpeciesCapability.CAN_CONSTRUCT_COLLAPSIBLE_PIT_TRAPS, val); }
+    @Override public boolean canHarvestDewCondensation() { return hasCapability(SpeciesCapability.CAN_HARVEST_DEW_CONDENSATION); }
+    public void setCanHarvestDewCondensation(boolean val) { setCapability(SpeciesCapability.CAN_HARVEST_DEW_CONDENSATION, val); }
+    @Override public boolean canPerformExoskeletonAntiFungalPatrol() { return hasCapability(SpeciesCapability.CAN_PERFORM_EXOSKELETON_ANTI_FUNGAL_PATROL); }
+    public void setCanPerformExoskeletonAntiFungalPatrol(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_EXOSKELETON_ANTI_FUNGAL_PATROL, val); }
+    @Override public boolean canPerformGuardShiftVibrationalWhisper() { return hasCapability(SpeciesCapability.CAN_PERFORM_GUARD_SHIFT_VIBRATIONAL_WHISPER); }
+    public void setCanPerformGuardShiftVibrationalWhisper(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_GUARD_SHIFT_VIBRATIONAL_WHISPER, val); }
+    @Override public boolean canConstructThermoregulatedConduits() { return hasCapability(SpeciesCapability.CAN_CONSTRUCT_THERMOREGULATED_CONDUITS); }
+    public void setCanConstructThermoregulatedConduits(boolean val) { setCapability(SpeciesCapability.CAN_CONSTRUCT_THERMOREGULATED_CONDUITS, val); }
+    @Override public boolean canRaidToxicPlantResin() { return hasCapability(SpeciesCapability.CAN_RAID_TOXIC_PLANT_RESIN); }
+    public void setCanRaidToxicPlantResin(boolean val) { setCapability(SpeciesCapability.CAN_RAID_TOXIC_PLANT_RESIN, val); }
+    @Override public boolean canApplyDustSubstrateCamouflage() { return hasCapability(SpeciesCapability.CAN_APPLY_DUST_SUBSTRATE_CAMOUFLAGE); }
+    public void setCanApplyDustSubstrateCamouflage(boolean val) { setCapability(SpeciesCapability.CAN_APPLY_DUST_SUBSTRATE_CAMOUFLAGE, val); }
+    @Override public boolean canTransportChainBrood() { return hasCapability(SpeciesCapability.CAN_TRANSPORT_CHAIN_BROOD); }
+    public void setCanTransportChainBrood(boolean val) { setCapability(SpeciesCapability.CAN_TRANSPORT_CHAIN_BROOD, val); }
+    @Override public boolean hasTrophallacticOvaryInhibition() { return hasCapability(SpeciesCapability.HAS_TROPHALLACTIC_OVARY_INHIBITION); }
+    public void setHasTrophallacticOvaryInhibition(boolean val) { setCapability(SpeciesCapability.HAS_TROPHALLACTIC_OVARY_INHIBITION, val); }
+    @Override public boolean canPerformDroughtVibratoDance() { return hasCapability(SpeciesCapability.CAN_PERFORM_DROUGHT_VIBRATO_DANCE); }
+    public void setCanPerformDroughtVibratoDance(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_DROUGHT_VIBRATO_DANCE, val); }
+    @Override public boolean canEncapsulateLargeIntrudersClay() { return hasCapability(SpeciesCapability.CAN_ENCAPSULATE_LARGE_INTRUDERS_CLAY); }
+    public void setCanEncapsulateLargeIntrudersClay(boolean val) { setCapability(SpeciesCapability.CAN_ENCAPSULATE_LARGE_INTRUDERS_CLAY, val); }
+    @Override public boolean canConstructPhonicIsolationChambers() { return hasCapability(SpeciesCapability.CAN_CONSTRUCT_PHONIC_ISOLATION_CHAMBERS); }
+    public void setCanConstructPhonicIsolationChambers(boolean val) { setCapability(SpeciesCapability.CAN_CONSTRUCT_PHONIC_ISOLATION_CHAMBERS, val); }
+    @Override public boolean canApplyHydrophobicTrailCoating() { return hasCapability(SpeciesCapability.CAN_APPLY_HYDROPHOBIC_TRAIL_COATING); }
+    public void setCanApplyHydrophobicTrailCoating(boolean val) { setCapability(SpeciesCapability.CAN_APPLY_HYDROPHOBIC_TRAIL_COATING, val); }
+    @Override public boolean canConsumeFermentedSapAnesthetic() { return hasCapability(SpeciesCapability.CAN_CONSUME_FERMENTED_SAP_ANESTHETIC); }
+    public void setCanConsumeFermentedSapAnesthetic(boolean val) { setCapability(SpeciesCapability.CAN_CONSUME_FERMENTED_SAP_ANESTHETIC, val); }
+    @Override public boolean canPerformRelaySeedTransport() { return hasCapability(SpeciesCapability.CAN_PERFORM_RELAY_SEED_TRANSPORT); }
+    public void setCanPerformRelaySeedTransport(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_RELAY_SEED_TRANSPORT, val); }
+    @Override public boolean hasPreySizeSelectivePheromones() { return hasCapability(SpeciesCapability.HAS_PREY_SIZE_SELECTIVE_PHEROMONES); }
+    public void setHasPreySizeSelectivePheromones(boolean val) { setCapability(SpeciesCapability.HAS_PREY_SIZE_SELECTIVE_PHEROMONES, val); }
+    @Override public boolean canDryLarvaeWoodDust() { return hasCapability(SpeciesCapability.CAN_DRY_LARVAE_WOOD_DUST); }
+    public void setCanDryLarvaeWoodDust(boolean val) { setCapability(SpeciesCapability.CAN_DRY_LARVAE_WOOD_DUST, val); }
+    @Override public boolean canPerformFanoutEscapeFormicAcid() { return hasCapability(SpeciesCapability.CAN_PERFORM_FANOUT_ESCAPE_FORMIC_ACID); }
+    public void setCanPerformFanoutEscapeFormicAcid(boolean val) { setCapability(SpeciesCapability.CAN_PERFORM_FANOUT_ESCAPE_FORMIC_ACID, val); }
+    @Override public boolean canEmitMoundOverheatVibrato() { return hasCapability(SpeciesCapability.CAN_EMIT_MOUND_OVERHEAT_VIBRATO); }
+    public void setCanEmitMoundOverheatVibrato(boolean val) { setCapability(SpeciesCapability.CAN_EMIT_MOUND_OVERHEAT_VIBRATO, val); }
+    @Override public boolean canNourishVirginQueensPreFlight() { return hasCapability(SpeciesCapability.CAN_NOURISH_VIRGIN_QUEENS_PRE_FLIGHT); }
+    public void setCanNourishVirginQueensPreFlight(boolean val) { setCapability(SpeciesCapability.CAN_NOURISH_VIRGIN_QUEENS_PRE_FLIGHT, val); }
+    @Override public boolean canPlugHoneyStoresBricks() { return hasCapability(SpeciesCapability.CAN_PLUG_HONEY_STORES_BRICKS); }
+    public void setCanPlugHoneyStoresBricks(boolean val) { setCapability(SpeciesCapability.CAN_PLUG_HONEY_STORES_BRICKS, val); }
 }

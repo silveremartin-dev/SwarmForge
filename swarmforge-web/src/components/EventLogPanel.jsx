@@ -22,12 +22,10 @@ import { getTranslation } from '../i18n/translations'
 import { showToast } from '../store/toastStore'
 
 export default function EventLogPanel() {
-    const {
-        eventsLog,
-        clearEventLogs,
-        theme,
-        language
-    } = useSimulationStore()
+    const eventsLog = useSimulationStore(s => s.eventsLog)
+    const clearEventLogs = useSimulationStore(s => s.clearEventLogs)
+    const theme = useSimulationStore(s => s.theme)
+    const language = useSimulationStore(s => s.language)
 
     const isDark = theme === 'dark'
     const t = (key, fallback) => getTranslation(language, key, fallback)

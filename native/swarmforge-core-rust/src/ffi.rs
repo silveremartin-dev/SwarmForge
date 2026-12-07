@@ -130,6 +130,7 @@ pub struct NativeSimulationEngine {
     pub cognitive_state: Vec<u8>,
     pub active_count: usize,
     pub next_id: u32,
+    pub free_slots: Vec<usize>,
     pub spatial: SpatialGrid,
     pub spatial_dirty: bool,
     pub pheromones: PheromoneGrid,
@@ -312,6 +313,7 @@ impl NativeSimulationEngine {
             cognitive_state: Vec::with_capacity(cap),
             active_count: 0,
             next_id: 0,
+            free_slots: Vec::new(),
             spatial: SpatialGrid::new(),
             spatial_dirty: false,
             pheromones: PheromoneGrid::new(w.max(1) as usize, d.max(1) as usize, h.max(1) as usize),
@@ -438,6 +440,30 @@ pub extern "C" fn swarmforge_engine_spawn_entity(
     energy: f32,
 ) -> i32 {
     if let Some(engine) = unsafe { ptr.as_mut() } {
+        if let Some(idx) = engine.free_slots.pop() {
+            let vx = ((idx as f32 * 0.137).sin()) * 0.2;
+            let vy = ((idx as f32 * 0.173).cos()) * 0.2;
+            engine.pos_x[idx] = x;
+            engine.pos_y[idx] = y;
+            engine.pos_z[idx] = z;
+            engine.vel_x[idx] = vx;
+            engine.vel_y[idx] = vy;
+            engine.vel_z[idx] = 0.0;
+            engine.heading[idx] = 0.0;
+            engine.health[idx] = 100.0;
+            engine.energy[idx] = energy;
+            engine.caste[idx] = (caste & 0xFF) as u8;
+            engine.alive[idx] = 1;
+            engine.hunger[idx] = 0.0;
+            engine.thirst[idx] = 0.0;
+            engine.age_in_seconds[idx] = 0.0;
+            engine.life_stage[idx] = 3;
+            engine.carried_item[idx] = 0;
+            engine.cognitive_state[idx] = 0;
+            engine.active_count += 1;
+            engine.spatial_dirty = true;
+            return idx as i32;
+        }
         let id = engine.next_id;
         engine.next_id += 1;
         let idx = id as usize;
@@ -476,6 +502,7 @@ pub extern "C" fn swarmforge_engine_despawn_entity(ptr: *mut NativeSimulationEng
         if idx < engine.alive.len() && engine.alive[idx] != 0 {
             engine.alive[idx] = 0;
             engine.active_count = engine.active_count.saturating_sub(1);
+            engine.free_slots.push(idx);
             engine.spatial_dirty = true;
             return 1;
         }

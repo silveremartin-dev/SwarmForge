@@ -270,12 +270,11 @@ public class Colony implements Serializable {
      * Remove an individual (e.g. for cross-terrarium migration).
      */
     public boolean removeIndividual(Individual individual) {
-        if (individual == null) return false;
-        boolean removed = individuals.remove(individual);
-        if (removed) {
-            individual.unbindDodSlot();
-        }
-        return removed;
+        if (individual == null || !individuals.remove(individual)) return false;
+        int slot = individual.isDodBoundTo(dodBuffer) ? individual.getDodSlot() : -1;
+        individual.unbindDodSlot();
+        if (slot >= 0) dodBuffer.removeSlotSwapWithLast(slot, cognitiveBuffer);
+        return true;
     }
 
     /**
@@ -483,7 +482,7 @@ public class Colony implements Serializable {
                 stabilityAnalyzer,
                 socialImmunityManager,
                 infectionRegistry,
-                getLivingIndividuals(),
+                this::getLivingIndividuals,
                 getPopulation(),
                 age,
                 ambientTemp,

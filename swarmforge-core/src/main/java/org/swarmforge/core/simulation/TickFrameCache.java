@@ -46,48 +46,33 @@ public final class TickFrameCache {
     private float solarLightLevel = 0.8f;
     private float ambientCo2Ppm = TerrariumCell.DEFAULT_CO2;
 
-    private final TickComputationGraphExecutor graph = new TickComputationGraphExecutor();
-    private final int slotQ10;
-    private final int slotVpdKPa;
-    private final int slotPheromoneVolatility;
-    private final int slotThermalStress;
+    private TickComputationGraphExecutor graph;
 
     public TickFrameCache() {
-        graph.registerInput(VAR_AMBIENT_TEMP_C, "input:ambientTempC", (f, r, d) -> f.ambientTemperatureC);
-        graph.registerInput(VAR_SURFACE_MOISTURE, "input:surfaceMoisture", (f, r, d) -> f.surfaceMoistureRatio);
-        graph.registerInput(VAR_WIND_SPEED_MS, "input:windSpeedMs", (f, r, d) -> f.windSpeedMs);
-        graph.registerInput(VAR_SOLAR_LIGHT, "input:solarLight", (f, r, d) -> f.solarLightLevel);
+    }
 
-        // Q10 = 2.0^((T - 20) / 10) — Van't Hoff / Gillooly ectotherm metabolic scaling
-        graph.registerDerived(VAR_Q10_METABOLIC, "expr:pow(2,(T-20)/10)",
-                List.of(VAR_AMBIENT_TEMP_C),
+    private TickComputationGraphExecutor buildComputationGraph() {
+        TickComputationGraphExecutor g = new TickComputationGraphExecutor();
+        g.registerInput(VAR_AMBIENT_TEMP_C, "input:ambientTempC", (f, r, d) -> f.ambientTemperatureC);
+        g.registerInput(VAR_SURFACE_MOISTURE, "input:surfaceMoisture", (f, r, d) -> f.surfaceMoistureRatio);
+        g.registerInput(VAR_WIND_SPEED_MS, "input:windSpeedMs", (f, r, d) -> f.windSpeedMs);
+        g.registerInput(VAR_SOLAR_LIGHT, "input:solarLight", (f, r, d) -> f.solarLightLevel);
+        g.registerDerived(VAR_Q10_METABOLIC, "expr:pow(2,(T-20)/10)", List.of(VAR_AMBIENT_TEMP_C),
                 (f, r, d) -> (float) Math.pow(2.0, (r[d[0]] - 20.0) / 10.0));
-
-        // Tetens equation for saturation vapor pressure (kPa) and Vapor Pressure Deficit (kPa)
-        graph.registerDerived(VAR_VPD_KPA, "expr:tetens_vpd(T,RH)",
-                List.of(VAR_AMBIENT_TEMP_C, VAR_SURFACE_MOISTURE),
+        g.registerDerived(VAR_VPD_KPA, "expr:tetens_vpd(T,RH)", List.of(VAR_AMBIENT_TEMP_C, VAR_SURFACE_MOISTURE),
                 (f, r, d) -> {
                     float t = r[d[0]];
                     float rh = Math.max(0.0f, Math.min(1.0f, r[d[1]]));
                     float esKPa = (float) (0.61078 * Math.exp((17.27 * t) / (t + 237.3)));
                     return Math.max(0.0f, esKPa * (1.0f - rh));
                 });
-
-        // Pheromone evaporation & advection volatility multiplier (combines Q10 thermal volatility + wind shear)
-        graph.registerDerived(VAR_PHEROMONE_VOLATILITY, "expr:pheromone_volatility(Q10,wind)",
+        g.registerDerived(VAR_PHEROMONE_VOLATILITY, "expr:pheromone_volatility(Q10,wind)",
                 List.of(VAR_Q10_METABOLIC, VAR_WIND_SPEED_MS),
                 (f, r, d) -> r[d[0]] * (1.0f + 0.15f * Math.max(0.0f, r[d[1]])));
-
-        // Thermal stress deviation index around 25 °C temperate ectotherm optimum
-        graph.registerDerived(VAR_THERMAL_STRESS, "expr:abs(T-25)/15",
-                List.of(VAR_AMBIENT_TEMP_C),
+        g.registerDerived(VAR_THERMAL_STRESS, "expr:abs(T-25)/15", List.of(VAR_AMBIENT_TEMP_C),
                 (f, r, d) -> Math.abs(r[d[0]] - 25.0f) / 15.0f);
-
-        graph.compile();
-        this.slotQ10 = graph.resolveSlot(VAR_Q10_METABOLIC);
-        this.slotVpdKPa = graph.resolveSlot(VAR_VPD_KPA);
-        this.slotPheromoneVolatility = graph.resolveSlot(VAR_PHEROMONE_VOLATILITY);
-        this.slotThermalStress = graph.resolveSlot(VAR_THERMAL_STRESS);
+        g.compile();
+        return g;
     }
 
     /**
@@ -134,10 +119,25 @@ public final class TickFrameCache {
         this.solarLightLevel = (dayNightCycle != null) ? dayNightCycle.getLightLevel() : 0.8f;
         this.ambientCo2Ppm = TerrariumCell.DEFAULT_CO2;
 
-        graph.executeTick(currentTick, this);
+        // Direct zero-indirection computation of the 4 derived scalars
+        float t = this.ambientTemperatureC;
+        float rh = Math.max(0.0f, Math.min(1.0f, this.surfaceMoistureRatio));
+        this.q10MetabolicFactor = (float) Math.pow(2.0, (t - 20.0) / 10.0);
+        float esKPa = (float) (0.61078 * Math.exp((17.27 * t) / (t + 237.3)));
+        this.vaporPressureDeficitKPa = Math.max(0.0f, esKPa * (1.0f - rh));
+        this.pheromoneVolatilityFactor = this.q10MetabolicFactor * (1.0f + 0.15f * Math.max(0.0f, this.windSpeedMs));
+        this.thermalStressIndex = Math.abs(t - 25.0f) / 15.0f;
     }
 
-    public TickComputationGraphExecutor getComputationGraph() { return graph; }
+    private float q10MetabolicFactor = 1.0f;
+    private float vaporPressureDeficitKPa = 1.87f;
+    private float pheromoneVolatilityFactor = 1.15f;
+    private float thermalStressIndex = 0.333f;
+
+    public TickComputationGraphExecutor getComputationGraph() {
+        if (graph == null) graph = buildComputationGraph();
+        return graph;
+    }
     public long getCachedTick() { return cachedTick; }
     public float getAmbientTemperatureC() { return ambientTemperatureC; }
     public float getSurfaceMoistureRatio() { return surfaceMoistureRatio; }
@@ -149,15 +149,15 @@ public final class TickFrameCache {
     public float getSolarLightLevel() { return solarLightLevel; }
     public float getAmbientCo2Ppm() { return ambientCo2Ppm; }
 
-    /** Precomputed Van't Hoff Q10 metabolic scaling factor (evaluated once per tick via DAG). */
-    public float getQ10MetabolicFactor() { return graph.readSlot(slotQ10); }
+    /** Precomputed Van't Hoff Q10 metabolic scaling factor (evaluated once per tick). */
+    public float getQ10MetabolicFactor() { return q10MetabolicFactor; }
 
-    /** Precomputed Tetens Vapor Pressure Deficit in kPa (evaluated once per tick via DAG). */
-    public float getVaporPressureDeficitKPa() { return graph.readSlot(slotVpdKPa); }
+    /** Precomputed Tetens Vapor Pressure Deficit in kPa (evaluated once per tick). */
+    public float getVaporPressureDeficitKPa() { return vaporPressureDeficitKPa; }
 
     /** Precomputed pheromone volatility multiplier combining Q10 thermal scaling and wind shear. */
-    public float getPheromoneVolatilityFactor() { return graph.readSlot(slotPheromoneVolatility); }
+    public float getPheromoneVolatilityFactor() { return pheromoneVolatilityFactor; }
 
     /** Precomputed thermal stress deviation index around 25 °C optimum. */
-    public float getThermalStressIndex() { return graph.readSlot(slotThermalStress); }
+    public float getThermalStressIndex() { return thermalStressIndex; }
 }

@@ -402,7 +402,7 @@
         minPopStopSectionTt: 'Pausa automáticamente la simulación si la población total cae por debajo de este umbral (0 = desactivado).',
         minPopStopInputTt: 'Número mínimo de individuos por debajo del cual la simulación se pausa automáticamente.',
         confirmDeleteColony: '¿Confirmar la eliminación de esta colonia?',
-        btnDeleteColonyTt: 'Eliminar esta colonia del escenario (se requiere confirmación)'
+        btnDeleteColonyTt: 'Eliminar esta colonia del escenario (se requiere confirmación)',
         // Auto-synchronized & Biological translations
         audioState: 'Procedural Audio Engine:',
 }

@@ -33,7 +33,7 @@ public class SimulationHistory {
     private int count = 0;
     private final ReentrantLock lock = new ReentrantLock();
 
-    private final int snapshotInterval;
+    private int snapshotInterval;
     private long lastSnapshotTick = -1;
 
     /**
@@ -45,7 +45,14 @@ public class SimulationHistory {
     public SimulationHistory(int capacity, int snapshotInterval) {
         this.capacity = capacity;
         this.buffer = new SimulationSnapshot[capacity];
-        this.snapshotInterval = snapshotInterval;
+        this.snapshotInterval = Math.max(1, snapshotInterval);
+    }
+
+    /**
+     * Adjusts the tick interval between automatic snapshots.
+     */
+    public void setSnapshotInterval(int snapshotInterval) {
+        this.snapshotInterval = Math.max(1, snapshotInterval);
     }
 
     /**

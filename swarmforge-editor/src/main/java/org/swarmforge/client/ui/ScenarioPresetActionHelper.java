@@ -39,10 +39,11 @@ public final class ScenarioPresetActionHelper {
             return;
         }
 
+        org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
         String name = panel.comboMeta.getValue() != null ? panel.comboMeta.getValue().replace("🔬 ", "").replace("⚔️ ", "").replace("📌 ", "") : "New Scenario";
         TextInputDialog dialog = ThemeManager.createTextInputDialog(name);
-        dialog.setTitle("Save Scenario Preset");
-        dialog.setHeaderText("Scenario preset name (Description captured):");
+        dialog.setTitle(i18n.get("scenario.save.title", "Save Scenario Preset"));
+        dialog.setHeaderText(i18n.get("scenario.save.header", "Scenario preset name (Description captured):"));
         dialog.showAndWait().ifPresent(scenarioName -> {
             if (!scenarioName.trim().isEmpty()) {
                 String clean = scenarioName.trim();
@@ -52,8 +53,8 @@ public final class ScenarioPresetActionHelper {
                         Alert.AlertType.CONFIRMATION,
                         "Scenario preset '" + clean + "' already exists.\n\nDo you want to overwrite it with current configuration?"
                     );
-                    confirmAlert.setTitle("Overwrite Existing Scenario");
-                    confirmAlert.setHeaderText("Overwrite Confirmation");
+                    confirmAlert.setTitle(i18n.get("scenario.overwrite.title", "Overwrite Existing Scenario"));
+                    confirmAlert.setHeaderText(i18n.get("scenario.overwrite.header", "Overwrite Confirmation"));
                     Optional<ButtonType> res = confirmAlert.showAndWait();
                     if (res.isEmpty() || res.get() != ButtonType.OK) {
                         return;

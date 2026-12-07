@@ -62,6 +62,28 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
     @Override
     public void onOpen(WebSocket conn, ClientHandshake handshake) {
         LOG.info("New WebSocket connection: " + conn.getRemoteSocketAddress());
+        if ("true".equalsIgnoreCase(System.getenv("ENABLE_AUTH"))) {
+            String authHeader = handshake != null ? handshake.getFieldValue("Authorization") : null;
+            String token = (authHeader != null && authHeader.startsWith("Bearer ")) ? authHeader.substring(7) : null;
+            if (token == null && handshake != null && handshake.getResourceDescriptor() != null) {
+                String desc = handshake.getResourceDescriptor();
+                int idx = desc.indexOf("token=");
+                if (idx >= 0) {
+                    int end = desc.indexOf('&', idx + 6);
+                    token = end > 0 ? desc.substring(idx + 6, end) : desc.substring(idx + 6);
+                }
+            }
+            if (token == null || token.isBlank()) {
+                conn.close(1008, "Unauthorized: JWT token required");
+                return;
+            }
+            try {
+                org.swarmforge.server.security.JwtUtil.validateToken(token);
+            } catch (Exception e) {
+                conn.close(1008, "Unauthorized: Invalid JWT token");
+                return;
+            }
+        }
         clientSubscriptions.put(conn, "main");
         clientMessageCounters.put(conn, new AtomicInteger(0));
         clientWindowTimestamps.put(conn, System.currentTimeMillis());

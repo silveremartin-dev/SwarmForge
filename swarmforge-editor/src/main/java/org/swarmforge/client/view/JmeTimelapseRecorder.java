@@ -44,12 +44,20 @@ public class JmeTimelapseRecorder {
         this.app = app;
     }
 
-    void onRenderFrame(byte[] pixelData, int width, int height) {
+    boolean isRecording() {
+        return recording;
+    }
+
+    void onRenderFrame(java.nio.ByteBuffer pixelBuffer, int width, int height) {
         if (!recording) return;
         long now = System.currentTimeMillis();
         if (now - lastRecordTime > 100) {
             lastRecordTime = now;
-            app.getSceneBuilder().saveFrame(pixelData, width, height, recordingDir, recordingFrameCount++);
+            byte[] snapshot = new byte[width * height * 4];
+            pixelBuffer.rewind();
+            pixelBuffer.get(snapshot);
+            pixelBuffer.rewind();
+            app.getSceneBuilder().saveFrame(snapshot, width, height, recordingDir, recordingFrameCount++);
         }
     }
 }

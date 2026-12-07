@@ -25,7 +25,8 @@ import java.util.Random;
 public class PredatorManager {
 
     private final Simulation simulation;
-    private final java.util.Set<Predator> predators = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final List<Predator> predators = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<Predator> unmodifiablePredators = java.util.Collections.unmodifiableList(predators);
     private final Random random;
 
     // Configuration
@@ -318,7 +319,7 @@ public class PredatorManager {
     // === Getters ===
 
     public List<Predator> getPredators() {
-        return new ArrayList<>(predators);
+        return unmodifiablePredators;
     }
 
     public int getPredatorCount() {

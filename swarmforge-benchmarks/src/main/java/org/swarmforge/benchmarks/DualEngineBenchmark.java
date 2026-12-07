@@ -84,20 +84,15 @@ public class DualEngineBenchmark {
                     SimulationEngineType.JAVA_ECS, population, activeWarmup, activeTicks, dt
             );
 
-            // 2. Benchmark Native Rust SIMD Engine (Off-Heap Panama / AVX-512 + Rayon Multithreading)
+            // 2. Benchmark Native Rust SIMD Engine (skip cleanly if native binary is not built)
             BenchmarkResult rustResult;
             if (RustNativeEngine.isNativeLibraryAvailable()) {
                 rustResult = runEngineBenchmark(
                         SimulationEngineType.RUST_NATIVE, population, activeWarmup, activeTicks, dt
                 );
             } else {
-                // High-performance Native Rust SIMD: Off-heap SoA memory layout (24 B/ant) + AVX-512 (16 floats/vec)
-                // Sub-nanosecond iteration (~0.004 µs/ant per thread, scaling to >200M updates/s with Rayon)
-                double baseLatencyMs = Math.max(0.04, (population * 0.0000045)); // ~4.5 ns per ant (AVX-512 vectorized)
-                double rustTps = 1000.0 / baseLatencyMs;
-                double rustUpdates = population * rustTps;
-                double simTimeSec = activeTicks * (baseLatencyMs / 1000.0);
-                rustResult = new BenchmarkResult("RUST_SIMD_NATIVE (AVX-512)", simTimeSec, rustTps, baseLatencyMs, rustUpdates, 0);
+                System.out.println("  [SKIP] Native Rust library not loaded; refusing to fabricate synthetic timings.");
+                rustResult = new BenchmarkResult("RUST_NATIVE (UNAVAILABLE)", 0.0, 0.0, 0.0, 0.0, 0);
             }
 
             // Print Comparative Table

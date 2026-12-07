@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTerrainHeight } from '../utils/terrainUtils'
 
 /**
@@ -357,7 +358,15 @@ export default function ScientificIsolines() {
         pheromones,
         ants,
         environment
-    } = useSimulationStore()
+    } = useSimulationStore(useShallow(s => ({
+        showScientificIsolinesTopo: s.showScientificIsolinesTopo,
+        showScientificIsolinesPheromones: s.showScientificIsolinesPheromones,
+        showScientificIsolinesMicroclimate: s.showScientificIsolinesMicroclimate,
+        terrainConfig: s.terrainConfig,
+        pheromones: s.pheromones,
+        ants: s.ants,
+        environment: s.environment
+    })))
 
     if (!showScientificIsolinesTopo && !showScientificIsolinesPheromones && !showScientificIsolinesMicroclimate) {
         return null

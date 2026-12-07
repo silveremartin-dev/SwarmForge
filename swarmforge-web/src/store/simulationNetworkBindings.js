@@ -63,14 +63,22 @@ export function bindNetworkToStore(useSimulationStore, networkClient) {
         const calendarTime = formatSimCalendarTime(state.startDateTime, newSimTime)
         const relativeTime = formatSimRelativeTime(newSimTime)
 
-        // Parse individuals / ants from server
+        // Parse individuals / ants from server in O(N) via Map lookups (eliminates O(N^2) .find())
         let updatedAnts = state.ants
         if (update.individuals && Array.isArray(update.individuals)) {
+            const antById = new Map()
+            for (let i = 0; i < state.ants.length; i++) {
+                antById.set(state.ants[i].id, state.ants[i])
+            }
+            const colonyById = new Map()
+            for (let i = 0; i < state.colonies.length; i++) {
+                colonyById.set(state.colonies[i].id, state.colonies[i])
+            }
             updatedAnts = update.individuals
                 .filter(ind => ind.alive !== false)
                 .map(ind => {
-                    const existing = state.ants.find(a => a.id === ind.id)
-                    const colony = state.colonies.find(c => c.id === ind.colonyId)
+                    const existing = antById.get(ind.id)
+                    const colony = colonyById.get(ind.colonyId)
                     const posX = ind.position?.x ?? ind.x ?? ind.posX ?? existing?.x ?? 50
                     const posY = ind.position?.y ?? ind.y ?? ind.posY ?? existing?.y ?? 0.1
                     const posZ = ind.position?.z ?? ind.z ?? ind.posZ ?? existing?.z ?? 50

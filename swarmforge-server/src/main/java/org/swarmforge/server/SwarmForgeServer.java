@@ -266,6 +266,12 @@ public class SwarmForgeServer {
         if (grpcServer != null) {
             grpcServer.shutdown();
         }
+        if (clusterManager != null) {
+            clusterManager.shutdown();
+        }
+        if (dbAsyncExecutor != null) {
+            dbAsyncExecutor.shutdown();
+        }
         if (simulationManager != null) {
             simulationManager.stopAll();
         }

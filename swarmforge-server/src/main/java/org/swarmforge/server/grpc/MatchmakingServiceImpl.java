@@ -82,11 +82,25 @@ public class MatchmakingServiceImpl extends MatchmakingServiceGrpc.MatchmakingSe
         Thread thread = new Thread(() -> {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
-                    // Take first player
+                    // Take first player (skip if already cancelled)
                     PendingPlayer p1 = matchQueue.take();
+                    if (!activeObservers.containsKey(p1.request.getPlayerId())) {
+                        continue;
+                    }
 
-                    // Wait for second player (with timeout ideally, but blocking for now)
+                    // Wait for second player
                     PendingPlayer p2 = matchQueue.take();
+                    if (!activeObservers.containsKey(p1.request.getPlayerId())) {
+                        // P1 cancelled while waiting for P2: re-queue P2 so P2 is not dropped
+                        if (activeObservers.containsKey(p2.request.getPlayerId())) {
+                            matchQueue.offer(p2);
+                        }
+                        continue;
+                    }
+                    if (!activeObservers.containsKey(p2.request.getPlayerId())) {
+                        matchQueue.offer(p1);
+                        continue;
+                    }
 
                     // Match found!
                     matchPlayers(p1, p2);

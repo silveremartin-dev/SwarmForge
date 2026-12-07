@@ -42,7 +42,7 @@ public class WorldPresetManager {
     };
 
     private final Map<String, Map<String, Object>> presets = new LinkedHashMap<>();
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = PresetStorageHelper.sharedMapper();
 
     public WorldPresetManager() {
         loadAll();
@@ -67,39 +67,8 @@ public class WorldPresetManager {
         loadFromFileSystem();
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, Object> loadBuiltinWorld(String filename) {
-        Map<String, Object> cfg = null;
-        File[] candidatePaths = new File[]{
-                new File("data/presets/worlds", filename),
-                new File("../data/presets/worlds", filename),
-                new File("presets/worlds", filename),
-                new File("../presets/worlds", filename),
-                new File("swarmforge-core/src/main/resources/presets/worlds", filename),
-                new File("../swarmforge-core/src/main/resources/presets/worlds", filename)
-        };
-
-        for (File path : candidatePaths) {
-            if (path.exists()) {
-                try {
-                    cfg = mapper.readValue(path, Map.class);
-                    break;
-                } catch (Exception e) {
-                    LOG.debug("Could not parse world preset from candidate file {}: {}", path.getPath(), e.getMessage());
-                }
-            }
-        }
-
-        if (cfg == null) {
-            try (InputStream in = getClass().getResourceAsStream("/presets/worlds/" + filename)) {
-                if (in != null) {
-                    cfg = mapper.readValue(in, Map.class);
-                }
-            } catch (Exception e) {
-                LOG.debug("Could not parse world preset from classpath /presets/worlds/{}: {}", filename, e.getMessage());
-            }
-        }
-        return cfg;
+        return PresetStorageHelper.loadBuiltinJsonMap("worlds", filename);
     }
 
     private void loadFromFileSystem() {

@@ -78,8 +78,9 @@ public class BDIArchitecture implements ReasoningArchitecture {
         FOLLOW_PHEROMONE_TRAIL
     }
 
+    private static final DesireType[] DESIRE_TYPES = DesireType.values();
     private final Beliefs beliefs = new Beliefs();
-    private final Map<DesireType, Float> desireWeights = new HashMap<>();
+    private final float[] desireWeights = new float[DESIRE_TYPES.length];
     private IntentionType currentIntention = IntentionType.GO_FORAGING;
     private float totalAccumulatedReward = 0.0f;
 
@@ -88,13 +89,13 @@ public class BDIArchitecture implements ReasoningArchitecture {
     }
 
     private void initDefaultDesires() {
-        desireWeights.put(DesireType.SURVIVAL_HUNGER, 0.5f);
-        desireWeights.put(DesireType.COLONY_NUTRITION, 0.7f);
-        desireWeights.put(DesireType.QUEEN_CARE, 0.4f);
-        desireWeights.put(DesireType.NEST_MAINTENANCE, 0.3f);
-        desireWeights.put(DesireType.DEFENSE, 0.8f);
-        desireWeights.put(DesireType.GROOMING_HYGIENE, 0.2f);
-        desireWeights.put(DesireType.REST, 0.1f);
+        desireWeights[DesireType.SURVIVAL_HUNGER.ordinal()] = 0.5f;
+        desireWeights[DesireType.COLONY_NUTRITION.ordinal()] = 0.7f;
+        desireWeights[DesireType.QUEEN_CARE.ordinal()] = 0.4f;
+        desireWeights[DesireType.NEST_MAINTENANCE.ordinal()] = 0.3f;
+        desireWeights[DesireType.DEFENSE.ordinal()] = 0.8f;
+        desireWeights[DesireType.GROOMING_HYGIENE.ordinal()] = 0.2f;
+        desireWeights[DesireType.REST.ordinal()] = 0.1f;
     }
 
     @Override
@@ -143,25 +144,25 @@ public class BDIArchitecture implements ReasoningArchitecture {
         float survivalHungerWeight = (energy < 0.4f || hunger > 0.6f)
                 ? Math.max(0.6f, Math.max(1.0f - energy, hunger))
                 : 0.15f;
-        desireWeights.put(DesireType.SURVIVAL_HUNGER, survivalHungerWeight);
+        desireWeights[DesireType.SURVIVAL_HUNGER.ordinal()] = survivalHungerWeight;
 
         // Colony nutrition drive: high when carrying food, normal otherwise
         float colonyNutritionWeight = agent.isCarryingFood() ? 0.95f : 0.45f;
-        desireWeights.put(DesireType.COLONY_NUTRITION, colonyNutritionWeight);
+        desireWeights[DesireType.COLONY_NUTRITION.ordinal()] = colonyNutritionWeight;
 
         if (context != null) {
             if (agent.canFly() && context.isAdverseWeatherForFlight() && agent.getZ() >= 4.0f) {
                 beliefs.perceivedThreatLevel = 0.9f;
-                desireWeights.put(DesireType.REST, 1.0f);
-                desireWeights.put(DesireType.DEFENSE, 0.2f);
+                desireWeights[DesireType.REST.ordinal()] = 1.0f;
+                desireWeights[DesireType.DEFENSE.ordinal()] = 0.2f;
             } else if (context.hasEnemyNearby(agent)) {
                 beliefs.perceivedThreatLevel = 1.0f;
-                desireWeights.put(DesireType.REST, 0.1f);
-                desireWeights.put(DesireType.DEFENSE, 0.95f);
+                desireWeights[DesireType.REST.ordinal()] = 0.1f;
+                desireWeights[DesireType.DEFENSE.ordinal()] = 0.95f;
             } else {
                 beliefs.perceivedThreatLevel = 0.0f;
-                desireWeights.put(DesireType.REST, energy < 0.2f ? 0.85f : 0.1f);
-                desireWeights.put(DesireType.DEFENSE, 0.2f);
+                desireWeights[DesireType.REST.ordinal()] = energy < 0.2f ? 0.85f : 0.1f;
+                desireWeights[DesireType.DEFENSE.ordinal()] = 0.2f;
             }
             beliefs.lastPheromoneSignal = context.getFoodPheromone(agent.getX(), agent.getY(), agent.getZ());
         }
@@ -170,10 +171,11 @@ public class BDIArchitecture implements ReasoningArchitecture {
     private DesireType evaluateDesires(AgentView agent) {
         DesireType topDesire = DesireType.COLONY_NUTRITION;
         float maxWeight = -1.0f;
-        for (Map.Entry<DesireType, Float> entry : desireWeights.entrySet()) {
-            if (entry.getValue() > maxWeight) {
-                maxWeight = entry.getValue();
-                topDesire = entry.getKey();
+        for (int i = 0; i < desireWeights.length; i++) {
+            float w = desireWeights[i];
+            if (w > maxWeight) {
+                maxWeight = w;
+                topDesire = DESIRE_TYPES[i];
             }
         }
         return topDesire;
@@ -231,8 +233,8 @@ public class BDIArchitecture implements ReasoningArchitecture {
             totalAccumulatedReward += result.reward();
             if (!result.success()) {
                 // Adjust desire priorities on failure
-                float currentWeight = desireWeights.getOrDefault(DesireType.COLONY_NUTRITION, 0.5f);
-                desireWeights.put(DesireType.COLONY_NUTRITION, Math.max(0.1f, currentWeight - 0.05f));
+                int idx = DesireType.COLONY_NUTRITION.ordinal();
+                desireWeights[idx] = Math.max(0.1f, desireWeights[idx] - 0.05f);
             }
         }
     }
@@ -247,7 +249,7 @@ public class BDIArchitecture implements ReasoningArchitecture {
     @Override
     public ReasoningArchitecture clone() {
         BDIArchitecture copy = new BDIArchitecture();
-        copy.desireWeights.putAll(this.desireWeights);
+        System.arraycopy(this.desireWeights, 0, copy.desireWeights, 0, this.desireWeights.length);
         return copy;
     }
 

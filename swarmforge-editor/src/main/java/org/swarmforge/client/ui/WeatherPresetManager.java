@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.InputStream;
 import java.util.*;
 
 /**
@@ -42,7 +41,7 @@ public class WeatherPresetManager {
     };
 
     private final Map<String, Map<String, Object>> presets = new LinkedHashMap<>();
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = PresetStorageHelper.sharedMapper();
 
     public WeatherPresetManager() {
         loadAll();
@@ -83,39 +82,8 @@ public class WeatherPresetManager {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, Object> loadBuiltinWeather(String filename) {
-        Map<String, Object> cfg = null;
-        File[] candidatePaths = new File[]{
-                new File("data/presets/weather", filename),
-                new File("../data/presets/weather", filename),
-                new File("presets/weather", filename),
-                new File("../presets/weather", filename),
-                new File("swarmforge-core/src/main/resources/presets/weather", filename),
-                new File("../swarmforge-core/src/main/resources/presets/weather", filename)
-        };
-
-        for (File path : candidatePaths) {
-            if (path.exists()) {
-                try {
-                    cfg = mapper.readValue(path, Map.class);
-                    break;
-                } catch (Exception e) {
-                    LOG.debug("Could not parse weather preset from candidate file {}: {}", path.getPath(), e.getMessage());
-                }
-            }
-        }
-
-        if (cfg == null) {
-            try (InputStream in = getClass().getResourceAsStream("/presets/weather/" + filename)) {
-                if (in != null) {
-                    cfg = mapper.readValue(in, Map.class);
-                }
-            } catch (Exception e) {
-                LOG.debug("Could not parse weather preset from classpath /presets/weather/{}: {}", filename, e.getMessage());
-            }
-        }
-        return cfg;
+        return PresetStorageHelper.loadBuiltinJsonMap("weather", filename);
     }
 
     public Map<String, Map<String, Object>> getAll() {

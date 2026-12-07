@@ -20,7 +20,7 @@
         <dependency>
             <groupId>org.swarmforge</groupId>
             <artifactId>swarmforge-core</artifactId>
-            <version>1.0.0-beta.4</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>org.openjdk.jmh</groupId>

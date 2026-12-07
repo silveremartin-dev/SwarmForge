@@ -2,6 +2,7 @@ import { useRef, useMemo, useState, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { soundEngine } from '../utils/soundEngine'
 
 /**
@@ -16,7 +17,7 @@ import { soundEngine } from '../utils/soundEngine'
  * - Vision Nocturne (Night vision soft ambient illumination toggle)
  */
 export default function WeatherRenderer() {
-    const { showWeather, environment, weatherToggles, environmentLighting, climateEngine, running, isPaused, speed } = useSimulationStore()
+    const { showWeather, environment, weatherToggles, environmentLighting, climateEngine, running, isPaused, speed } = useSimulationStore(useShallow(s => ({ showWeather: s.showWeather, environment: s.environment, weatherToggles: s.weatherToggles, environmentLighting: s.environmentLighting, climateEngine: s.climateEngine, running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
 
     // If disabled in options, do not render weather / sky effects

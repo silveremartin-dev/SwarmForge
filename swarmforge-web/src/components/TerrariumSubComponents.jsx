@@ -2,6 +2,7 @@ import { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTerrainHeight } from '../utils/terrainUtils'
 import {
     getPixelGrassTopTexture,
@@ -30,7 +31,7 @@ export function MacroAtmosphere({ isNight }) {
         return pts
     }, [isNight])
 
-    const { running, isPaused, speed } = useSimulationStore()
+    const { running, isPaused, speed } = useSimulationStore(useShallow(s => ({ running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
     const particleTimeRef = useRef(0)
 
@@ -86,7 +87,7 @@ export function GamifiedVoxelParticles({ terrainConfig }) {
         return v
     }, [terrainConfig])
 
-    const { running, isPaused, speed } = useSimulationStore()
+    const { running, isPaused, speed } = useSimulationStore(useShallow(s => ({ running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
     const voxelTimeRef = useRef(0)
 
@@ -255,7 +256,7 @@ export function VoxelTerrain({ terrainConfig, slicePlaneRatio = 1.0, show3DSkirt
  */
 export function AntSelectionReticle3D({ ant, terrainConfig }) {
     const groupRef = useRef()
-    const { running, isPaused, speed } = useSimulationStore()
+    const { running, isPaused, speed } = useSimulationStore(useShallow(s => ({ running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
     const reticleTimeRef = useRef(0)
 

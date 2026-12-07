@@ -1,5 +1,6 @@
 import React from 'react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 import { getTranslation } from '../i18n/translations'
 import { MapPin, Thermometer, Droplets, Sparkles, X, Wind, Activity, Layers } from 'lucide-react'
 
@@ -8,7 +9,7 @@ import { MapPin, Thermometer, Droplets, Sparkles, X, Wind, Activity, Layers } fr
  * Aligned 1:1 with WorldEditorPane.java line 4582.
  */
 export default function VoxelMouseHoverHUD() {
-    const { hoveredVoxel, setHoveredVoxel, theme, language } = useSimulationStore()
+    const { hoveredVoxel, setHoveredVoxel, theme, language } = useSimulationStore(useShallow(s => ({ hoveredVoxel: s.hoveredVoxel, setHoveredVoxel: s.setHoveredVoxel, theme: s.theme, language: s.language })))
     const isDark = theme === 'dark'
     const t = (key, fallback) => getTranslation(language, key, fallback)
 

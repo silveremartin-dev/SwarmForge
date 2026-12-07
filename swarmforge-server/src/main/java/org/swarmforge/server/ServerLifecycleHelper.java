@@ -95,12 +95,14 @@ public final class ServerLifecycleHelper {
                         if (sim.getState() == Simulation.State.RUNNING) {
                             try {
                                 cache.setTick(simId, sim.getTickCount());
+                                java.util.Map<String, String> batch = new java.util.HashMap<>();
                                 for (Colony colony : sim.getColonies()) {
                                     for (Individual ind : colony.getLivingIndividuals()) {
-                                        cache.setIndividualPosition(simId, ind.getId().toString(),
-                                                ind.getX(), ind.getY(), ind.getZ());
+                                        batch.put(ind.getId().toString(),
+                                                ind.getX() + "," + ind.getY() + "," + ind.getZ());
                                     }
                                 }
+                                cache.setIndividualPositionsBatch(simId, batch);
                             } catch (Exception e) {
                                 LOG.warn("Error updating Redis for {}: {}", simId, e.getMessage());
                             }

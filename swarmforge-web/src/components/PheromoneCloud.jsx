@@ -30,11 +30,16 @@ function createGlowDiscTexture() {
 }
 
 export default function PheromoneCloud() {
-    const { pheromones, ants, terrainConfig, showPheromones, running, isPaused, speed } = useSimulationStore()
+    const terrainConfig = useSimulationStore(s => s.terrainConfig)
+    const showPheromones = useSimulationStore(s => s.showPheromones)
+    const running = useSimulationStore(s => s.running)
+    const isPaused = useSimulationStore(s => s.isPaused)
+    const speed = useSimulationStore(s => s.speed)
     const pointsRef = useRef()
     const glowTexture = useMemo(() => createGlowDiscTexture(), [])
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
     const timeRef = useRef(0)
+    const lastUploadedPheromonesRef = useRef(null)
 
     // Max capacity for cloud points
     const MAX_POINTS = 3000
@@ -52,8 +57,21 @@ export default function PheromoneCloud() {
         return { geometry: geo, positions: pos, colors: col, sizes: sz }
     }, [])
 
+    useEffect(() => {
+        return () => {
+            geometry.dispose()
+            glowTexture.dispose()
+        }
+    }, [geometry, glowTexture])
+
     useFrame((state, delta) => {
         if (!pointsRef.current || !showPheromones) return
+
+        const { pheromones, ants } = useSimulationStore.getState()
+        if (!isSimActive && lastUploadedPheromonesRef.current === pheromones) {
+            return
+        }
+        lastUploadedPheromonesRef.current = pheromones
 
         if (isSimActive) {
             timeRef.current += delta * (speed || 1.0)

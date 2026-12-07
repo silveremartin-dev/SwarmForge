@@ -145,10 +145,20 @@ public class RustNativeEngine implements SimulationEngine {
                 hSetCarriedItem = bindSymbol(linker, mFind, mDowncall, noOpts, "swarmforge_engine_set_carried_item",
                         mOfVoid.invoke(null, (Object) makeLayouts(cMemoryLayout, lAddr, layoutInt, layoutInt)));
 
+                hStep = adapt(hStep, MethodType.methodType(void.class, Object.class, float.class));
+                hSpawnEntity = adapt(hSpawnEntity, MethodType.methodType(int.class, Object.class, float.class, float.class, float.class, int.class, float.class));
+                hDespawnEntity = adapt(hDespawnEntity, MethodType.methodType(int.class, Object.class, int.class));
+                hGetEntityCount = adapt(hGetEntityCount, MethodType.methodType(int.class, Object.class));
+                hGetEntityPos = adapt(hGetEntityPos, MethodType.methodType(int.class, Object.class, int.class, Object.class));
+                hQueryRadius = adapt(hQueryRadius, MethodType.methodType(int.class, Object.class, float.class, float.class, float.class, float.class, Object.class, int.class));
+                hUpdateBoundaries = adapt(hUpdateBoundaries, MethodType.methodType(void.class, Object.class, float.class, float.class, float.class));
+
                 Class<?> cOfFloat = Class.forName("java.lang.foreign.ValueLayout$OfFloat");
                 Class<?> cOfInt = Class.forName("java.lang.foreign.ValueLayout$OfInt");
-                hMemGetFloat = lookup.findVirtual(cMemorySegment, "getAtIndex", MethodType.methodType(float.class, cOfFloat, long.class));
-                hMemGetInt = lookup.findVirtual(cMemorySegment, "getAtIndex", MethodType.methodType(int.class, cOfInt, long.class));
+                hMemGetFloat = lookup.findVirtual(cMemorySegment, "getAtIndex", MethodType.methodType(float.class, cOfFloat, long.class))
+                        .asType(MethodType.methodType(float.class, Object.class, Object.class, long.class));
+                hMemGetInt = lookup.findVirtual(cMemorySegment, "getAtIndex", MethodType.methodType(int.class, cOfInt, long.class))
+                        .asType(MethodType.methodType(int.class, Object.class, Object.class, long.class));
 
                 if (hCreateEngine != null && hStep != null && hSpawnEntity != null && hGetEntityCount != null) {
                     log.info("Successfully linked all 13 Rust FFI symbols: {}", resolvedLibPath);
@@ -159,6 +169,10 @@ public class RustNativeEngine implements SimulationEngine {
             log.debug("Project Panama / Native Rust engine link skipped: {}", t.getMessage());
             nativeAvailable = false;
         }
+    }
+
+    private static MethodHandle adapt(MethodHandle mh, MethodType targetType) {
+        return mh != null ? mh.asType(targetType) : null;
     }
 
     private static Object makeLayouts(Class<?> cMemoryLayout, Object... items) {
@@ -192,7 +206,7 @@ public class RustNativeEngine implements SimulationEngine {
 
         try {
             Class<?> cArena = Class.forName("java.lang.foreign.Arena");
-            this.sessionArena = cArena.getMethod("ofConfined").invoke(null);
+            this.sessionArena = cArena.getMethod("ofShared").invoke(null);
             Class<?> cOfFloat = Class.forName("java.lang.foreign.ValueLayout$OfFloat");
             Class<?> cOfInt = Class.forName("java.lang.foreign.ValueLayout$OfInt");
             Class<?> cMemLayout = Class.forName("java.lang.foreign.MemoryLayout");
@@ -272,7 +286,7 @@ public class RustNativeEngine implements SimulationEngine {
         long startNanos = System.nanoTime();
         if (engineHandle != null && hStep != null) {
             try {
-                hStep.invoke(engineHandle, deltaSeconds);
+                hStep.invokeExact((Object) engineHandle, deltaSeconds);
             } catch (Throwable t) {
                 log.error("Rust native step invocation failed: {}", t.getMessage());
             }
@@ -294,7 +308,7 @@ public class RustNativeEngine implements SimulationEngine {
         if (engineHandle == null || hSpawnEntity == null) return -1;
         try {
             int casteOrd = (caste != null) ? caste.ordinal() : 0;
-            return (int) hSpawnEntity.invoke(engineHandle, x, y, z, casteOrd, 100.0f);
+            return (int) hSpawnEntity.invokeExact((Object) engineHandle, x, y, z, casteOrd, 100.0f);
         } catch (Throwable t) {
             log.error("Rust native spawnAnt failed: {}", t.getMessage());
             return -1;
@@ -308,7 +322,7 @@ public class RustNativeEngine implements SimulationEngine {
         if (engineHandle == null || hSpawnEntity == null) return -1;
         try {
             int casteOrd = (individual.getCaste() != null) ? individual.getCaste().ordinal() : 0;
-            return (int) hSpawnEntity.invoke(engineHandle, individual.getX(), individual.getY(), individual.getZ(), casteOrd, individual.getEnergy());
+            return (int) hSpawnEntity.invokeExact((Object) engineHandle, individual.getX(), individual.getY(), individual.getZ(), casteOrd, individual.getEnergy());
         } catch (Throwable t) {
             log.error("Rust native spawnIndividual failed: {}", t.getMessage());
             return -1;
@@ -321,7 +335,7 @@ public class RustNativeEngine implements SimulationEngine {
         if (fallbackEngine != null) return fallbackEngine.despawnEntity(entityId);
         if (engineHandle == null || hDespawnEntity == null) return false;
         try {
-            return ((int) hDespawnEntity.invoke(engineHandle, entityId)) != 0;
+            return ((int) hDespawnEntity.invokeExact((Object) engineHandle, entityId)) != 0;
         } catch (Throwable t) {
             log.error("Rust native despawnEntity failed: {}", t.getMessage());
             return false;
@@ -334,7 +348,7 @@ public class RustNativeEngine implements SimulationEngine {
         if (fallbackEngine != null) return fallbackEngine.getActiveEntityCount();
         if (engineHandle == null || hGetEntityCount == null) return 0;
         try {
-            return (int) hGetEntityCount.invoke(engineHandle);
+            return (int) hGetEntityCount.invokeExact((Object) engineHandle);
         } catch (Throwable t) {
             log.error("Rust native getActiveEntityCount failed: {}", t.getMessage());
             return 0;
@@ -347,11 +361,11 @@ public class RustNativeEngine implements SimulationEngine {
         if (fallbackEngine != null) return fallbackEngine.queryEntitiesInRadius(center, radius);
         if (engineHandle == null || hQueryRadius == null || queryOutBuf == null) return List.of();
         try {
-            int found = (int) hQueryRadius.invoke(engineHandle, center.x(), center.y(), center.z(), radius, queryOutBuf, MAX_QUERY_RESULTS);
+            int found = (int) hQueryRadius.invokeExact((Object) engineHandle, center.x(), center.y(), center.z(), radius, (Object) queryOutBuf, MAX_QUERY_RESULTS);
             if (found <= 0) return List.of();
             List<Integer> results = new ArrayList<>(found);
             for (int i = 0; i < found; i++) {
-                results.add((int) hMemGetInt.invoke(queryOutBuf, layoutInt, (long) i));
+                results.add((int) hMemGetInt.invokeExact((Object) queryOutBuf, (Object) layoutInt, (long) i));
             }
             return results;
         } catch (Throwable t) {
@@ -366,11 +380,11 @@ public class RustNativeEngine implements SimulationEngine {
         if (fallbackEngine != null) return fallbackEngine.getEntityPosition(entityId);
         if (engineHandle == null || hGetEntityPos == null || posOutBuf == null) return null;
         try {
-            int ok = (int) hGetEntityPos.invoke(engineHandle, entityId, posOutBuf);
+            int ok = (int) hGetEntityPos.invokeExact((Object) engineHandle, entityId, (Object) posOutBuf);
             if (ok == 0) return null;
-            float px = (float) hMemGetFloat.invoke(posOutBuf, layoutFloat, 0L);
-            float py = (float) hMemGetFloat.invoke(posOutBuf, layoutFloat, 1L);
-            float pz = (float) hMemGetFloat.invoke(posOutBuf, layoutFloat, 2L);
+            float px = (float) hMemGetFloat.invokeExact((Object) posOutBuf, (Object) layoutFloat, 0L);
+            float py = (float) hMemGetFloat.invokeExact((Object) posOutBuf, (Object) layoutFloat, 1L);
+            float pz = (float) hMemGetFloat.invokeExact((Object) posOutBuf, (Object) layoutFloat, 2L);
             return new Vector3f(px, py, pz);
         } catch (Throwable t) {
             log.error("Rust native getEntityPosition failed: {}", t.getMessage());
@@ -386,7 +400,7 @@ public class RustNativeEngine implements SimulationEngine {
         }
         if (engineHandle != null && hUpdateBoundaries != null) {
             try {
-                hUpdateBoundaries.invoke(engineHandle, surfaceTemp, surfaceMoistureRatio, leafLitterBiomass);
+                hUpdateBoundaries.invokeExact((Object) engineHandle, surfaceTemp, surfaceMoistureRatio, leafLitterBiomass);
             } catch (Throwable t) {
                 log.error("Rust native updateEnvironmentalBoundaryConditions failed: {}", t.getMessage());
             }

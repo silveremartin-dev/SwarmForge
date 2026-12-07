@@ -232,21 +232,29 @@ public class ComputeNodeApp {
         @Override
         public void processTick(ProcessTickRequest request,
                 StreamObserver<ProcessTickResponse> responseObserver) {
-            // LOG.info("Received tick task: " + request.getIndividualsCount() + "
-            // entities");
-
-            // Dummy processing for now
+            int n = request.getIndividualsCount();
             ProcessTickResponse.Builder response = ProcessTickResponse.newBuilder();
-
-            // Just echo back or do simple movement
-            for (var indState : request.getIndividualsList()) {
-                response.addUpdates(IndividualDelta.newBuilder()
-                        .setId(indState.getId())
-                        // .setPosition(...) calculate new pos?
-                        .setAlive(true)
-                        .build());
+            if (n > 0) {
+                org.swarmforge.core.engine.CompactDodEntityBuffer buf =
+                        new org.swarmforge.core.engine.CompactDodEntityBuffer(Math.max(128, n));
+                for (int i = 0; i < n; i++) {
+                    var pos = request.getIndividuals(i).getPosition();
+                    buf.spawnUnchecked(null, null, null, pos.getX(), pos.getY(), pos.getZ());
+                }
+                buf.stepParallel(org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS,
+                        1024f, 1024f, 256f, workerThreads);
+                for (int i = 0; i < n; i++) {
+                    var indState = request.getIndividuals(i);
+                    response.addUpdates(IndividualDelta.newBuilder()
+                            .setId(indState.getId())
+                            .setPosition(Vec3.newBuilder().setX(buf.posX[i]).setY(buf.posY[i]).setZ(buf.posZ[i]))
+                            .setHeading(buf.heading[i])
+                            .setHealth(buf.health[i])
+                            .setEnergy(buf.energy[i])
+                            .setAlive(buf.alive[i] != 0)
+                            .build());
+                }
             }
-
             responseObserver.onNext(response.build());
             responseObserver.onCompleted();
         }
@@ -289,19 +297,74 @@ public class ComputeNodeApp {
         @Override
         public void processPathfinding(PathfindingRequest request,
                 StreamObserver<PathfindingResponse> responseObserver) {
-            // Simple A* implementation (or delegate to existing pathfinder)
             int sx = request.getStart().getX(), sy = request.getStart().getY(), sz = request.getStart().getZ();
             int gx = request.getGoal().getX(), gy = request.getGoal().getY(), gz = request.getGoal().getZ();
+            int w = Math.max(1, request.getTerrainWidth());
+            int h = Math.max(1, request.getTerrainHeight());
+            int d = Math.max(1, request.getTerrainDepth());
+            byte[] walkable = request.getTerrainWalkable().toByteArray();
 
-            // For now, return a straight-line path (naive)
-            // Real implementation would use A* with walkableData
-            PathfindingResponse.Builder resp = PathfindingResponse.newBuilder()
-                    .setSuccess(true)
-                    .addPath(Vec3i.newBuilder().setX(sx).setY(sy).setZ(sz))
-                    .addPath(Vec3i.newBuilder().setX(gx).setY(gy).setZ(gz));
-
+            PathfindingResponse.Builder resp = PathfindingResponse.newBuilder();
+            java.util.List<int[]> path = run3dAStar(sx, sy, sz, gx, gy, gz, w, h, d, walkable);
+            resp.setSuccess(!path.isEmpty());
+            for (int[] p : path) {
+                resp.addPath(Vec3i.newBuilder().setX(p[0]).setY(p[1]).setZ(p[2]));
+            }
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
+        }
+
+        private java.util.List<int[]> run3dAStar(int sx, int sy, int sz, int gx, int gy, int gz,
+                                                 int w, int h, int d, byte[] walkable) {
+            int maxNodes = 8192;
+            java.util.PriorityQueue<long[]> open = new java.util.PriorityQueue<>(java.util.Comparator.comparingLong(a -> a[1]));
+            java.util.Map<Long, Float> gScore = new java.util.HashMap<>();
+            java.util.Map<Long, Long> cameFrom = new java.util.HashMap<>();
+            java.util.Set<Long> closed = new java.util.HashSet<>();
+            long startKey = org.swarmforge.core.spatial.Morton3D.encode(Math.max(0, sx), Math.max(0, sy), Math.max(0, sz));
+            long goalKey = org.swarmforge.core.spatial.Morton3D.encode(Math.max(0, gx), Math.max(0, gy), Math.max(0, gz));
+            gScore.put(startKey, 0f);
+            open.add(new long[]{startKey, (long) (Math.hypot(gx - sx, Math.hypot(gy - sy, gz - sz)) * 1000f)});
+            int[][] dirs = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+            int expanded = 0;
+            while (!open.isEmpty() && expanded++ < maxNodes) {
+                long cur = open.poll()[0];
+                if (cur == goalKey) {
+                    java.util.List<int[]> res = new java.util.ArrayList<>();
+                    Long node = cur;
+                    while (node != null) {
+                        res.add(new int[]{org.swarmforge.core.spatial.Morton3D.decodeX(node),
+                                org.swarmforge.core.spatial.Morton3D.decodeY(node),
+                                org.swarmforge.core.spatial.Morton3D.decodeZ(node)});
+                        node = cameFrom.get(node);
+                    }
+                    java.util.Collections.reverse(res);
+                    return res;
+                }
+                if (!closed.add(cur)) continue;
+                int cx = org.swarmforge.core.spatial.Morton3D.decodeX(cur);
+                int cy = org.swarmforge.core.spatial.Morton3D.decodeY(cur);
+                int cz = org.swarmforge.core.spatial.Morton3D.decodeZ(cur);
+                float curG = gScore.getOrDefault(cur, Float.POSITIVE_INFINITY);
+                for (int[] dir : dirs) {
+                    int nx = cx + dir[0], ny = cy + dir[1], nz = cz + dir[2];
+                    if (nx < 0 || nx >= w || ny < 0 || ny >= h || nz < 0 || nz >= d) continue;
+                    if (walkable.length > 0) {
+                        int idx = (nz * h + ny) * w + nx;
+                        if (idx < walkable.length && walkable[idx] == 0) continue;
+                    }
+                    long nk = org.swarmforge.core.spatial.Morton3D.encode(nx, ny, nz);
+                    if (closed.contains(nk)) continue;
+                    float ng = curG + 1.0f;
+                    if (ng < gScore.getOrDefault(nk, Float.POSITIVE_INFINITY)) {
+                        cameFrom.put(nk, cur);
+                        gScore.put(nk, ng);
+                        float f = ng + (float) Math.hypot(gx - nx, Math.hypot(gy - ny, gz - nz));
+                        open.add(new long[]{nk, (long) (f * 1000f)});
+                    }
+                }
+            }
+            return java.util.List.of(new int[]{sx, sy, sz}, new int[]{gx, gy, gz});
         }
     }
 

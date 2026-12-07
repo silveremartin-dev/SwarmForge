@@ -173,10 +173,8 @@ public class PheromoneVisualizer {
             float[] pheromones = entry.getValue();
             if (pheromones == null || pheromones.length == 0) continue;
 
-            int[] coords = org.swarmforge.core.spatial.Morton3D.decode(key);
-            int x = coords[0]; // Domain X -> JME X
-            int y = coords[1]; // Domain Y -> JME Z
-            int z = coords[2]; // Domain Z -> Vertical altitude
+            int x = org.swarmforge.core.spatial.Morton3D.decodeX(key); // Domain X -> JME X
+            int y = org.swarmforge.core.spatial.Morton3D.decodeY(key); // Domain Y -> JME Z
 
             if (x >= 0 && x < width && y >= 0 && y < height) {
                 float homing = pheromones.length > 0 ? pheromones[0] : 0f;

@@ -32,8 +32,8 @@ public final class EventBus {
     // Global listeners (receive all events)
     private final List<Consumer<SimulationEvent>> globalListeners = new CopyOnWriteArrayList<>();
 
-    // Event history for replay
-    private final List<SimulationEvent> eventHistory = Collections.synchronizedList(new ArrayList<>());
+    // Event history for replay (ArrayDeque provides O(1) head eviction)
+    private final Deque<SimulationEvent> eventHistory = new ArrayDeque<>();
     private boolean recordingEnabled = true;
     private int maxHistorySize = 10000;
 
@@ -190,12 +190,14 @@ public final class EventBus {
         // Record to history
         if (recordingEnabled) {
             synchronized (eventHistory) {
-                eventHistory.add(event);
+                eventHistory.addLast(event);
                 stored = true;
-                // Trim if needed
+                // Trim if needed in O(1)
                 while (eventHistory.size() > maxHistorySize) {
-                    SimulationEvent evicted = eventHistory.remove(0);
-                    evicted.recycle(); // Return evicted event to pool
+                    SimulationEvent evicted = eventHistory.pollFirst();
+                    if (evicted != null) {
+                        evicted.recycle(); // Return evicted event to pool
+                    }
                 }
             }
         }
@@ -238,7 +240,9 @@ public final class EventBus {
      * Get event history.
      */
     public List<SimulationEvent> getHistory() {
-        return new ArrayList<>(eventHistory);
+        synchronized (eventHistory) {
+            return new ArrayList<>(eventHistory);
+        }
     }
 
     /**
@@ -246,9 +250,11 @@ public final class EventBus {
      */
     public List<SimulationEvent> getHistory(SimulationEvent.EventType type) {
         List<SimulationEvent> result = new ArrayList<>();
-        for (SimulationEvent e : eventHistory) {
-            if (e.getType() == type) {
-                result.add(e);
+        synchronized (eventHistory) {
+            for (SimulationEvent e : eventHistory) {
+                if (e.getType() == type) {
+                    result.add(e);
+                }
             }
         }
         return result;
@@ -259,10 +265,12 @@ public final class EventBus {
      */
     public List<SimulationEvent> getHistory(long fromTick, long toTick) {
         List<SimulationEvent> result = new ArrayList<>();
-        for (SimulationEvent e : eventHistory) {
-            long t = e.getTick();
-            if (t >= fromTick && t <= toTick) {
-                result.add(e);
+        synchronized (eventHistory) {
+            for (SimulationEvent e : eventHistory) {
+                long t = e.getTick();
+                if (t >= fromTick && t <= toTick) {
+                    result.add(e);
+                }
             }
         }
         return result;
@@ -272,7 +280,8 @@ public final class EventBus {
      * Replay events to a listener.
      */
     public void replay(Consumer<SimulationEvent> listener) {
-        for (SimulationEvent event : eventHistory) {
+        List<SimulationEvent> snapshot = getHistory();
+        for (SimulationEvent event : snapshot) {
             listener.accept(event);
         }
     }
@@ -281,7 +290,8 @@ public final class EventBus {
      * Replay events of a specific type.
      */
     public void replay(SimulationEvent.EventType type, Consumer<SimulationEvent> listener) {
-        for (SimulationEvent e : eventHistory) {
+        List<SimulationEvent> snapshot = getHistory();
+        for (SimulationEvent e : snapshot) {
             if (e.getType() == type) {
                 listener.accept(e);
             }
@@ -292,14 +302,18 @@ public final class EventBus {
      * Clear event history.
      */
     public void clearHistory() {
-        eventHistory.clear();
+        synchronized (eventHistory) {
+            eventHistory.clear();
+        }
     }
 
     /**
      * Truncate events occurring after the specified tick.
      */
     public void truncateAfter(long targetTick) {
-        eventHistory.removeIf(e -> e.getTick() > targetTick);
+        synchronized (eventHistory) {
+            eventHistory.removeIf(e -> e.getTick() > targetTick);
+        }
     }
 
     /**
@@ -321,8 +335,10 @@ public final class EventBus {
      */
     public Map<SimulationEvent.EventType, Long> getEventCounts() {
         Map<SimulationEvent.EventType, Long> counts = new HashMap<>();
-        for (SimulationEvent event : eventHistory) {
-            counts.merge(event.getType(), 1L, (a, b) -> a + b);
+        synchronized (eventHistory) {
+            for (SimulationEvent event : eventHistory) {
+                counts.merge(event.getType(), 1L, (a, b) -> a + b);
+            }
         }
         return counts;
     }
@@ -331,9 +347,18 @@ public final class EventBus {
      * Get most recent events.
      */
     public List<SimulationEvent> getRecentEvents(int count) {
-        int size = eventHistory.size();
-        int start = Math.max(0, size - count);
-        return new ArrayList<>(eventHistory.subList(start, size));
+        synchronized (eventHistory) {
+            int size = eventHistory.size();
+            int skip = Math.max(0, size - count);
+            List<SimulationEvent> recent = new ArrayList<>(Math.min(count, size));
+            int i = 0;
+            for (SimulationEvent e : eventHistory) {
+                if (i++ >= skip) {
+                    recent.add(e);
+                }
+            }
+            return recent;
+        }
     }
 
     /**

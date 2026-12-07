@@ -237,8 +237,8 @@ public class VegetationVisualizer {
                     float elev = terrarium.getSurfaceElevation(jx, jz);
                     int iy = Math.max(0, Math.min(terrarium.getDepth() - 1, Math.round(elev)));
 
-                    TerrariumCell cell = terrarium.getCell(ix, iz, iy);
-                    if (cell == null || cell.material() == TerrariumCell.Material.WATER || cell.material() == TerrariumCell.Material.CAVITY) {
+                    TerrariumCell.Material mat = terrarium.getMaterial(ix, iz, iy);
+                    if (mat == TerrariumCell.Material.WATER || mat == TerrariumCell.Material.CAVITY) {
                         continue;
                     }
 
@@ -286,6 +286,30 @@ public class VegetationVisualizer {
         if (currentRenderMode == RenderMode.REALISTIC && terrarium != null) {
             spawnRealisticGroundScatter(terrarium, cutX, biome, effectiveSeason, rand);
             atmosphereVisualizer.rebuildAtmosphericFauna(terrarium, biome, effectiveSeason, currentRenderMode, currentGridWidth, currentGridHeight, rand);
+        }
+
+        // Collapse static (non-swaying) flora and scatter geometries into batched draw calls
+        Node staticBatch = new Node("StaticFloraBatch");
+        List<Spatial> toBatch = new java.util.ArrayList<>();
+        for (Spatial child : rootNode.getChildren()) {
+            if (child == atmosphereVisualizer.getNode() || child == nestVisualizer.getNestArchitectureNode()) continue;
+            if (child.getUserData("BaseRotY") == null) {
+                toBatch.add(child);
+            }
+        }
+        if (toBatch.size() > 1) {
+            for (Spatial s : toBatch) {
+                rootNode.detachChild(s);
+                staticBatch.attachChild(s);
+            }
+            try {
+                jme3tools.optimize.GeometryBatchFactory.optimize(staticBatch);
+            } catch (Exception ex) {
+                // Keep unbatched staticBatch attached if mixed tangent/vertex formats cannot be merged
+                org.slf4j.LoggerFactory.getLogger(VegetationVisualizer.class)
+                        .debug("Static flora batching skipped for mixed buffers: {}", ex.getMessage());
+            }
+            rootNode.attachChild(staticBatch);
         }
     }
 

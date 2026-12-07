@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useSimulationStore } from '../store/simulationStore'
+import { useShallow } from 'zustand/react/shallow'
 
 /**
  * WeatherControlWidget Component
@@ -7,7 +8,7 @@ import { useSimulationStore } from '../store/simulationStore'
  * atmospheric visual effects: Sun, Moon, Lightning, Clouds, Rain, Fog, Wind dust, Night Vision.
  */
 export default function WeatherControlWidget() {
-    const { environment, weatherToggles, setWeatherToggle, triggerLightning } = useSimulationStore()
+    const { environment, weatherToggles, setWeatherToggle, triggerLightning } = useSimulationStore(useShallow(s => ({ environment: s.environment, weatherToggles: s.weatherToggles, setWeatherToggle: s.setWeatherToggle, triggerLightning: s.triggerLightning })))
     const [collapsed, setCollapsed] = useState(false)
 
     const {

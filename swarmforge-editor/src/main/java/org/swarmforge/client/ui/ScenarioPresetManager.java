@@ -30,7 +30,7 @@ public class ScenarioPresetManager {
     public static final File PRESETS_FILE = new File("scenario_presets.json");
     private final Map<String, Scenario> presetsById = new LinkedHashMap<>();
     private final Map<String, String> displayTitleToId = new LinkedHashMap<>();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = PresetStorageHelper.sharedMapper();
 
     public ScenarioPresetManager() {
         loadAll(42L);

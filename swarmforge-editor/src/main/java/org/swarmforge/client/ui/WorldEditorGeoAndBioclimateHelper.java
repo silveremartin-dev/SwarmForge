@@ -108,13 +108,17 @@ public final class WorldEditorGeoAndBioclimateHelper {
         return new VBox(8, cityRow, gpsRow, actionBtnBox, pane.geoStatusLabel);
     }
 
+    private static final java.net.http.HttpClient HTTP_CLIENT = java.net.http.HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(5)).build();
+    private static final com.fasterxml.jackson.databind.ObjectMapper SHARED_MAPPER = new com.fasterxml.jackson.databind.ObjectMapper();
+
     static void fetchCityCoordinates(WorldEditorPane pane, String cityQuery) {
         String query = cityQuery != null ? cityQuery.trim() : "";
         pane.geoStatusLabel.textProperty().unbind();
         pane.geoStatusLabel.setText(I18nManager.getInstance().get("world.geo.status_fetching"));
         pane.geoStatusLabel.setStyle("-fx-text-fill: #f59e0b; -fx-font-size: 10px;");
 
-        new Thread(() -> {
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
                 if (query.isEmpty()) {
                     double lat = Double.parseDouble(pane.latField.getText().trim());
@@ -122,20 +126,12 @@ public final class WorldEditorGeoAndBioclimateHelper {
                     double alt = 0.0;
                     try {
                         String elevUrlStr = String.format(Locale.US, "https://api.open-meteo.com/v1/elevation?latitude=%.4f&longitude=%.4f", lat, lon);
-                        java.net.URL url = new java.net.URL(elevUrlStr);
-                        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-                        conn.setRequestMethod("GET");
-                        conn.setConnectTimeout(5000);
-                        conn.setReadTimeout(5000);
-                        if (conn.getResponseCode() == 200) {
-                            try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
-                                StringBuilder sb = new StringBuilder();
-                                String line;
-                                while ((line = reader.readLine()) != null) sb.append(line);
-                                com.fasterxml.jackson.databind.JsonNode root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(sb.toString());
-                                if (root.has("elevation") && root.get("elevation").isArray() && !root.get("elevation").isEmpty()) {
-                                    alt = root.get("elevation").get(0).asDouble();
-                                }
+                        var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(elevUrlStr)).timeout(java.time.Duration.ofSeconds(5)).GET().build();
+                        var resp = HTTP_CLIENT.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+                        if (resp.statusCode() == 200) {
+                            com.fasterxml.jackson.databind.JsonNode root = SHARED_MAPPER.readTree(resp.body());
+                            if (root.has("elevation") && root.get("elevation").isArray() && !root.get("elevation").isEmpty()) {
+                                alt = root.get("elevation").get(0).asDouble();
                             }
                         }
                     } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("WorldEditorGeoAndBioclimateHelper").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
@@ -206,7 +202,7 @@ public final class WorldEditorGeoAndBioclimateHelper {
                     pane.geoStatusLabel.setStyle("-fx-text-fill: #ef4444; -fx-font-size: 10px;");
                 });
             }
-        }).start();
+        });
     }
 
     static void applyBioclimaticAdaptation(WorldEditorPane pane, double lat, double lon, double alt) {

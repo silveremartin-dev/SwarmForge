@@ -184,10 +184,10 @@ public final class WebSocketTelemetryBroadcaster {
                     .setSeason(seasons.getCurrentSeason().name())
                     .build());
 
-            String protoJson = printer.print(update.build());
-            JsonObject fullUpdate = JsonParser.parseString(protoJson).getAsJsonObject();
+            String protoJson = printer.print(update.build()).trim();
 
-            // Add live predators
+            // Build predators & terrain JSON fragments and splice directly before closing '}'
+            // Eliminates full JsonParser.parseString() + Gson AST re-serialization round-trip at 20 Hz
             JsonArray predArray = new JsonArray();
             if (sim.getPredatorManager() != null) {
                 for (org.swarmforge.core.domain.Predator pred : sim.getPredatorManager().getPredators()) {
@@ -204,16 +204,23 @@ public final class WebSocketTelemetryBroadcaster {
                     }
                 }
             }
-            fullUpdate.add("predators", predArray);
+            String predJson = predArray.toString();
+            String terrainJson = "{\"width\":" + sim.getTerrarium().getWidth()
+                    + ",\"height\":" + sim.getTerrarium().getHeight()
+                    + ",\"depth\":" + sim.getTerrarium().getDepth() + "}";
 
-            // Add terrain dimensions
-            JsonObject terrainObj = new JsonObject();
-            terrainObj.addProperty("width", sim.getTerrarium().getWidth());
-            terrainObj.addProperty("height", sim.getTerrarium().getHeight());
-            terrainObj.addProperty("depth", sim.getTerrarium().getDepth());
-            fullUpdate.add("terrain", terrainObj);
-
-            return fullUpdate.toString();
+            if (protoJson.endsWith("}")) {
+                String prefix = protoJson.substring(0, protoJson.length() - 1);
+                String sep = prefix.trim().endsWith("{") ? "" : ",";
+                return new StringBuilder(protoJson.length() + predJson.length() + terrainJson.length() + 32)
+                        .append(prefix)
+                        .append(sep)
+                        .append("\"predators\":").append(predJson)
+                        .append(",\"terrain\":").append(terrainJson)
+                        .append('}')
+                        .toString();
+            }
+            return protoJson;
         } catch (Exception e) {
             LOG.warn("Error serializing simulation update for " + simId + ": " + e.getMessage());
             return null;

@@ -2,7 +2,7 @@ import { useRef, useMemo, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
-import AntMesh from './AntMesh'
+import { useShallow } from 'zustand/react/shallow'
 import LODAnts from './LODAnts'
 import FoodSource from './FoodSource'
 import Predator from './Predator'
@@ -37,8 +37,11 @@ export default function Terrarium() {
         setSelectedEntity,
         hoveredVoxel,
         setHoveredVoxel,
-        isUVVisionMode
-    } = useSimulationStore()
+        isUVVisionMode,
+        running,
+        isPaused,
+        speed
+    } = useSimulationStore(useShallow(s => ({ ants: s.ants, pheromones: s.pheromones, foodSources: s.foodSources, predators: s.predators, environment: s.environment, terrainConfig: s.terrainConfig, lookAndFeel: s.lookAndFeel, showTerrain: s.showTerrain, show3DSkirt: s.show3DSkirt, showVegetation: s.showVegetation, showAnts: s.showAnts, slicePlaneRatio: s.slicePlaneRatio, selectedEntity: s.selectedEntity, setSelectedEntity: s.setSelectedEntity, hoveredVoxel: s.hoveredVoxel, setHoveredVoxel: s.setHoveredVoxel, isUVVisionMode: s.isUVVisionMode, running: s.running, isPaused: s.isPaused, speed: s.speed })))
 
     const groupRef = useRef()
     const riverMeshRef = useRef()
@@ -61,7 +64,6 @@ export default function Terrarium() {
         return [new THREE.Plane(new THREE.Vector3(0, 0, -1), sliceZ)]
     }, [slicePlaneRatio])
 
-    const { running, isPaused, speed } = useSimulationStore()
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
     const riverTimeRef = useRef(0)
 
@@ -87,6 +89,7 @@ export default function Terrarium() {
         const riverX = terrainConfig?.riverX ?? 25
         const riverWidth = terrainConfig?.riverWidth ?? 12
 
+        const col = new THREE.Color()
         for (let i = 0; i < count; i++) {
             const worldX = pos.getX(i) + 50
             const worldZ = pos.getZ(i) + 50
@@ -98,26 +101,23 @@ export default function Terrarium() {
             const isSand = hasRiver && distToRiver >= riverWidth / 2 && distToRiver < (riverWidth / 2 + 3.0)
             const isRock = (y > 1.8 || (y > 1.0 && Math.sin(worldX * 0.4 + worldZ * 0.4) > 0.45)) && !isRiver && !isSand
 
-            let col = new THREE.Color('#3f6212') // Lush green grass
-            if (isRiver) {
-                col = new THREE.Color('#0369a1') // River bed
-            } else if (isSand) {
-                col = new THREE.Color('#ca8a04') // Golden sand bank
-            } else if (isRock) {
-                col = new THREE.Color('#64748b') // Granite rock
-            } else if (y < 0.6) {
-                col = new THREE.Color('#4d7c0f') // Low meadow grass
-            } else if (y > 1.4) {
-                col = new THREE.Color('#365314') // Dark alpine grass
-            }
-
-            if (lookAndFeel === 'SCIENTIFIC') {
-                const normY = Math.max(0, Math.min(1, y / 3.0))
-                col = new THREE.Color().setHSL(0.35 - normY * 0.25, 0.6, 0.35 + normY * 0.2)
-            }
-
             if (isUVVisionMode) {
-                col = new THREE.Color('#7c3aed')
+                col.set('#7c3aed')
+            } else if (lookAndFeel === 'SCIENTIFIC') {
+                const normY = Math.max(0, Math.min(1, y / 3.0))
+                col.setHSL(0.35 - normY * 0.25, 0.6, 0.35 + normY * 0.2)
+            } else if (isRiver) {
+                col.set('#0369a1') // River bed
+            } else if (isSand) {
+                col.set('#ca8a04') // Golden sand bank
+            } else if (isRock) {
+                col.set('#64748b') // Granite rock
+            } else if (y < 0.6) {
+                col.set('#4d7c0f') // Low meadow grass
+            } else if (y > 1.4) {
+                col.set('#365314') // Dark alpine grass
+            } else {
+                col.set('#3f6212') // Lush green grass
             }
 
             colors[i * 3] = col.r
@@ -132,16 +132,21 @@ export default function Terrarium() {
         return geo
     }, [terrainConfig, lookAndFeel, isUVVisionMode])
 
+    useEffect(() => {
+        return () => {
+            groundGeometry.dispose()
+        }
+    }, [groundGeometry])
+
     const groundMaterial = useMemo(() => {
         return new THREE.MeshStandardMaterial({
             vertexColors: true,
             roughness: 0.8,
             metalness: 0.05,
-            clippingPlanes: clippingPlanes,
             clipShadows: true,
             side: THREE.DoubleSide
         })
-    }, [clippingPlanes])
+    }, [])
 
     // River Geometry & Material
     const riverGeometry = useMemo(() => new THREE.PlaneGeometry(12, 100), [])
@@ -153,31 +158,48 @@ export default function Terrarium() {
         opacity: 0.85,
         emissive: '#0369a1',
         emissiveIntensity: 0.2,
-        clippingPlanes: clippingPlanes,
         side: THREE.DoubleSide,
-    }), [clippingPlanes])
+    }), [])
 
     // Geological Skirt Materials (Humus, Subsoil, Bedrock)
     const topsoilMat = useMemo(() => new THREE.MeshStandardMaterial({
         color: '#452b18',
         roughness: 0.9,
-        metalness: 0.05,
-        clippingPlanes: clippingPlanes
-    }), [clippingPlanes])
+        metalness: 0.05
+    }), [])
 
     const subsoilMat = useMemo(() => new THREE.MeshStandardMaterial({
         color: '#854d0e',
         roughness: 0.92,
-        metalness: 0.05,
-        clippingPlanes: clippingPlanes
-    }), [clippingPlanes])
+        metalness: 0.05
+    }), [])
 
     const bedrockMat = useMemo(() => new THREE.MeshStandardMaterial({
         color: '#334155',
         roughness: 0.95,
-        metalness: 0.15,
-        clippingPlanes: clippingPlanes
-    }), [clippingPlanes])
+        metalness: 0.15
+    }), [])
+
+    // Mutate clippingPlanes in-place on slice slider drag (zero material recreation / GPU leak)
+    useEffect(() => {
+        groundMaterial.clippingPlanes = clippingPlanes
+        riverMaterial.clippingPlanes = clippingPlanes
+        topsoilMat.clippingPlanes = clippingPlanes
+        subsoilMat.clippingPlanes = clippingPlanes
+        bedrockMat.clippingPlanes = clippingPlanes
+    }, [clippingPlanes, groundMaterial, riverMaterial, topsoilMat, subsoilMat, bedrockMat])
+
+    // Dispose static geometries and materials on unmount
+    useEffect(() => {
+        return () => {
+            riverGeometry.dispose()
+            groundMaterial.dispose()
+            riverMaterial.dispose()
+            topsoilMat.dispose()
+            subsoilMat.dispose()
+            bedrockMat.dispose()
+        }
+    }, [riverGeometry, groundMaterial, riverMaterial, topsoilMat, subsoilMat, bedrockMat])
 
     const calculateLocalPheromone = (wx, wz) => {
         if (!pheromones || pheromones.length === 0) return 0.0

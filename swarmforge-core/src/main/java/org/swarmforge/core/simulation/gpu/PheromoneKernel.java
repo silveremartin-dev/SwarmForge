@@ -10,24 +10,27 @@ import com.aparapi.Kernel;
  */
 public class PheromoneKernel extends Kernel {
 
-    // Dimensions
-    private final int width;
-    private final int height;
-    private final int depth;
-    private final int pheromoneTypes;
+    // Dimensions (mutable for cached kernel reuse across ticks)
+    private int width;
+    private int height;
+    private int depth;
+    private int pheromoneTypes;
 
-    // Data - flattened arrays [x + y*width + z*width*height] * types
-    // Actually, easier to handle Types as separate arrays or interleaved?
-    // Let's interleave: index = (x + y*width + z*width*height) * types + typeId
-    private final float[] pheromones;
-    private final float[] newPheromones;
+    // Data - flattened interleaved arrays: index = (x + y*width + z*width*height) * types + typeId
+    private float[] pheromones;
+    private float[] newPheromones;
 
     // Parameters
-    private final float diffusionRate;
-    private final float evaporationRate;
+    private float diffusionRate;
+    private float evaporationRate;
 
     public PheromoneKernel(int w, int h, int d, int types, float[] matrix, float[] resultMatrix, float diff,
             float evap) {
+        rebind(w, h, d, types, matrix, resultMatrix, diff, evap);
+    }
+
+    /** Rebinds matrix buffers and parameters on a cached kernel instance without recompiling OpenCL bytecode. */
+    public void rebind(int w, int h, int d, int types, float[] matrix, float[] resultMatrix, float diff, float evap) {
         this.width = w;
         this.height = h;
         this.depth = d;

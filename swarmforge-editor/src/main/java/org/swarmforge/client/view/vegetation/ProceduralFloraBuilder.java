@@ -152,6 +152,22 @@ public class ProceduralFloraBuilder {
         return g;
     }
 
+    private final java.util.Map<String, Material> treeMaterialCache = new java.util.HashMap<>();
+
+    private Material buildCachedTreeMat(ColorRGBA diffuse, ColorRGBA ambient) {
+        Material m = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
+        m.setBoolean("UseMaterialColors", true);
+        m.setColor("Diffuse", diffuse);
+        m.setColor("Ambient", ambient);
+        m.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Back);
+        try {
+            com.jme3.texture.Texture atlas = assetManager.loadTexture("models/texture_gradient.png");
+            atlas.setWrap(com.jme3.texture.Texture.WrapMode.Repeat);
+            m.setTexture("DiffuseMap", atlas);
+        } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger("ProceduralFloraBuilder").debug("Suppressed: {}", ignored.getMessage()); }
+        return m;
+    }
+
     public void createProceduralTree3D(float x, float y, float z, int speciesType, Random rand, Season season, Node rootNode) {
         Node treeNode = new Node("Tree3D");
         treeNode.setShadowMode(RenderQueue.ShadowMode.CastAndReceive);
@@ -159,25 +175,9 @@ public class ProceduralFloraBuilder {
         float rotY = rand.nextFloat() * FastMath.TWO_PI;
         treeNode.setUserData("BaseRotY", rotY);
 
-        Material trunkMat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
-        trunkMat.setBoolean("UseMaterialColors", true);
-        trunkMat.setColor("Diffuse", new ColorRGBA(0.42f, 0.25f, 0.12f, 1f));
-        trunkMat.setColor("Ambient", new ColorRGBA(0.25f, 0.15f, 0.08f, 1f));
-        trunkMat.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Back);
-
-        Material leafMat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
-        leafMat.setBoolean("UseMaterialColors", true);
+        Material trunkMat = treeMaterialCache.computeIfAbsent("TRUNK", k -> buildCachedTreeMat(new ColorRGBA(0.42f, 0.25f, 0.12f, 1f), new ColorRGBA(0.25f, 0.15f, 0.08f, 1f)));
         ColorRGBA leafCol = getSeasonFoliageColor(season, Biome.FOREST);
-        leafMat.setColor("Diffuse", leafCol);
-        leafMat.setColor("Ambient", leafCol.mult(0.6f));
-        leafMat.getAdditionalRenderState().setFaceCullMode(RenderState.FaceCullMode.Back);
-
-        try {
-            com.jme3.texture.Texture atlas = assetManager.loadTexture("models/texture_gradient.png");
-            atlas.setWrap(com.jme3.texture.Texture.WrapMode.Repeat);
-            trunkMat.setTexture("DiffuseMap", atlas);
-            leafMat.setTexture("DiffuseMap", atlas);
-        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("ProceduralFloraBuilder").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+        Material leafMat = treeMaterialCache.computeIfAbsent("LEAF_" + (season != null ? season.name() : "SUMMER"), k -> buildCachedTreeMat(leafCol, leafCol.mult(0.6f)));
 
         if (speciesType == 4) { // Pine
             Cylinder trunkMesh = new Cylinder(8, 12, 0.25f, 0.35f, 5.5f, true, false);

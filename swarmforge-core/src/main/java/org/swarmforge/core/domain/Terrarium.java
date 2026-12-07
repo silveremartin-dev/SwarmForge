@@ -19,10 +19,14 @@ import java.util.concurrent.ConcurrentHashMap;
 @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 public class Terrarium {
 
+    private static final TerrariumCell.Material[] MATERIAL_VALUES = TerrariumCell.Material.values();
+    private static final int MAX_FLAT_VOXELS = 16_777_216;
+
     private int width;
     private int height;
     private int depth;
     private ConcurrentHashMap<Long, TerrariumCell> cells;
+    private transient byte[] flatMaterials;
     private transient float[] surfaceHeightMap;
     private transient boolean heightMapDirty = true;
 
@@ -53,6 +57,11 @@ public class Terrarium {
         this.height = height;
         this.depth = depth;
         this.surfaceHeightMap = (width > 0 && height > 0) ? new float[width * height] : null;
+        long totalVoxels = (long) width * (long) height * (long) depth;
+        if (totalVoxels > 0 && totalVoxels <= MAX_FLAT_VOXELS) {
+            this.flatMaterials = new byte[(int) totalVoxels];
+            java.util.Arrays.fill(this.flatMaterials, (byte) TerrariumCell.Material.AIR.ordinal());
+        }
         this.heightMapDirty = true;
         this.ambientTemperature = 20f;
         this.ambientHumidity = 50f;
@@ -83,12 +92,45 @@ public class Terrarium {
     }
 
     /**
+     * Zero-allocation O(1) material lookup backed by a flat primitive {@code byte[]} grid
+     * (zero Morton hashing, zero {@code Long} boxing, zero {@link TerrariumCell} allocation).
+     */
+    public TerrariumCell.Material getMaterial(int x, int y, int z) {
+        if (!inBounds(x, y, z)) {
+            return TerrariumCell.Material.EARTH;
+        }
+        if (flatMaterials != null) {
+            int ord = flatMaterials[(z * height + y) * width + x] & 0xFF;
+            if (ord < MATERIAL_VALUES.length) {
+                return MATERIAL_VALUES[ord];
+            }
+        }
+        TerrariumCell cell = cells.get(Morton3D.encode(x, y, z));
+        return cell != null ? cell.material() : TerrariumCell.Material.AIR;
+    }
+
+    /**
+     * Returns the stored cell at (x, y, z) if present, or {@code null} for implicit air voxels.
+     * Prevents callers like pheromone sync from polluting the sparse map with empty AIR cells.
+     */
+    public TerrariumCell getExistingCell(int x, int y, int z) {
+        if (!inBounds(x, y, z)) {
+            return null;
+        }
+        return cells.get(Morton3D.encode(x, y, z));
+    }
+
+    /**
      * Set cell at the specified coordinates.
      */
     public void setCell(TerrariumCell cell) {
-        long key = Morton3D.encode(cell.x(), cell.y(), cell.z());
+        int x = cell.x(), y = cell.y(), z = cell.z();
+        long key = Morton3D.encode(x, y, z);
         cells.put(key, cell);
-        updateHeightMapColumn(cell.x(), cell.y(), cell.z(), cell.material());
+        if (flatMaterials != null && inBounds(x, y, z)) {
+            flatMaterials[(z * height + y) * width + x] = (byte) cell.material().ordinal();
+        }
+        updateHeightMapColumn(x, y, z, cell.material());
     }
 
     private void updateHeightMapColumn(int x, int y, int z, TerrariumCell.Material mat) {
@@ -106,8 +148,7 @@ public class Terrarium {
             // Recompute only this single column when its topmost solid voxel is carved
             float newSurf = 0.0f;
             for (int cz = z - 1; cz >= 0; cz--) {
-                TerrariumCell c = cells.get(Morton3D.encode(x, y, cz));
-                if (c != null && c.material() != TerrariumCell.Material.AIR) {
+                if (getMaterial(x, y, cz) != TerrariumCell.Material.AIR) {
                     newSurf = cz + 0.5f;
                     break;
                 }
@@ -151,6 +192,9 @@ public class Terrarium {
     public void clear() {
         cells.clear();
         colonies.clear();
+        if (flatMaterials != null) {
+            java.util.Arrays.fill(flatMaterials, (byte) TerrariumCell.Material.AIR.ordinal());
+        }
         if (surfaceHeightMap != null) {
             java.util.Arrays.fill(surfaceHeightMap, 0.0f);
         }
