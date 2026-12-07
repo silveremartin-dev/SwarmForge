@@ -137,8 +137,8 @@ public record EntityRef(Colony colony, int entityId) implements AgentView {
     @Override public boolean isNurse() { return getCaste() == Caste.NURSE || getJob() == Job.NURSE; }
     @Override public boolean isDrone() { return getCaste() == Caste.MALE; }
     @Override public boolean isAtNest() {
-        float dx = getX() - getHomeX(), dy = getY() - getHomeY(), dz = getZ() - getHomeZ();
-        return (dx * dx + dy * dy + dz * dz) < 25.0f;
+        float dx = getX() - getHomeX(), dy = getY() - getHomeY();
+        return (dx * dx + dy * dy) < 25.0f;
     }
 
     @Override public Species getSpecies() { int s = slot(); return s >= 0 ? meta().species[s] : (colony != null ? colony.getSpecies() : null); }

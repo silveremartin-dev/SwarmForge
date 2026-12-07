@@ -110,32 +110,35 @@ public class NestStructure3DVisualizer {
         float worldScale = (activeTerrarium != null && activeTerrarium.getWidth() > 0)
                 ? Math.max(0.5f, Math.min(2.5f, activeTerrarium.getWidth() / 64.0f))
                 : 1.0f;
+        // Translate to exact world (x, surfY, y) BEFORE scaling so worldScale scales geometry around the nest, not the origin
+        nestNode.setLocalTranslation(x, surfY, y);
         nestNode.setLocalScale(worldScale);
 
+        float relZ = Math.max(0f, z - surfY);
         if (arch.contains("WOODEN_BEEHIVE") || spName.contains("bee") || spName.contains("abeille")) {
-            buildWoodenBeehive(nestNode, x, surfY, y, mode);
+            buildWoodenBeehive(nestNode, 0f, 0f, 0f, mode);
         } else if (arch.contains("PAPER_PEDUNCULATE") || spName.contains("wasp") || spName.contains("guêpe")) {
-            buildPaperPedunculateNest(nestNode, x, Math.max(surfY + 2.5f, z), y, mode);
+            buildPaperPedunculateNest(nestNode, 0f, Math.max(2.5f, relZ), 0f, mode);
         } else if (arch.contains("CATHEDRAL_MOUND") || spName.contains("termite")) {
-            buildCathedralTermiteMound(nestNode, x, surfY, y, mode);
+            buildCathedralTermiteMound(nestNode, 0f, 0f, 0f, mode);
         } else if ((arch.equals("MOUND") || arch.contains("SOLAR_PINE_NEEDLE_MOUND")) && colony.getTunnelNetwork() == null) {
-            buildFormicaThatchedMound(nestNode, x, surfY, y, mode, 180.0f);
+            buildFormicaThatchedMound(nestNode, 0f, 0f, 0f, mode, 180.0f);
         } else if (arch.contains("ARBOREAL_SILK_LEAF") || spName.contains("weaver") || spName.contains("tisserande")) {
-            buildArborealSilkLeafNest(nestNode, x, Math.max(surfY + 3.0f, z), y, mode);
+            buildArborealSilkLeafNest(nestNode, 0f, Math.max(3.0f, relZ), 0f, mode);
         } else if (arch.contains("WAX_POTS_CLUSTER") || spName.contains("bourdon") || spName.contains("bombus")) {
-            buildWaxPotsCluster(nestNode, x, surfY + 0.1f, y, mode);
+            buildWaxPotsCluster(nestNode, 0f, 0.1f, 0f, mode);
         } else if (arch.contains("BIVOUAC_LIVING_NEST") || spName.contains("army") || spName.contains("légionnaire")) {
-            buildLivingBivouac(nestNode, x, Math.max(surfY + 1.8f, z), y, mode);
+            buildLivingBivouac(nestNode, 0f, Math.max(1.8f, relZ), 0f, mode);
         } else if (arch.contains("CARTON_NEST") || spName.contains("carton") || spName.contains("crematogaster")) {
-            buildCartonNest(nestNode, x, Math.max(surfY + 2.2f, z), y, mode);
+            buildCartonNest(nestNode, 0f, Math.max(2.2f, relZ), 0f, mode);
         } else if (arch.contains("BAMBOO_STEM_NEST") || spName.contains("gall") || spName.contains("galle")) {
-            buildBambooStemNest(nestNode, x, Math.max(surfY + 1.2f, z), y, mode);
+            buildBambooStemNest(nestNode, 0f, Math.max(1.2f, relZ), 0f, mode);
         } else if (arch.contains("HOLLOW_TRUNK_NEST") || spName.contains("camponotus") || spName.contains("charpentière")) {
-            buildHollowTrunkNest(nestNode, x, surfY, y, mode);
+            buildHollowTrunkNest(nestNode, 0f, 0f, 0f, mode);
         } else if (arch.contains("WAX_COMB_HEXAGONAL")) {
-            buildHexagonalWaxComb(nestNode, x, Math.max(surfY + 2.0f, z), y, mode);
+            buildHexagonalWaxComb(nestNode, 0f, Math.max(2.0f, relZ), 0f, mode);
         } else {
-            buildSubterraneanEntranceCollar(nestNode, x, surfY, y, mode);
+            buildSubterraneanEntranceCollar(nestNode, 0f, 0f, 0f, mode);
         }
 
         nestArchitectureNode.attachChild(nestNode);

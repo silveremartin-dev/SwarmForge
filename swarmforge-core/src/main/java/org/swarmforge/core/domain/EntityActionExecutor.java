@@ -89,7 +89,32 @@ public final class EntityActionExecutor {
 
                     if (isWaterHazard(self, colony, nextX, nextY)) {
                         self.setHeading(self.getHeading() + (float) (Math.PI * 0.75f));
+                        self.setCachedAction(null);
                         return ActionResult.failure("Water hazard avoided");
+                    }
+
+                    if (colony != null && colony.getTerrarium() != null) {
+                        Terrarium terr = colony.getTerrarium();
+                        float minX = terr.getWidth() > 3 ? 0.5f : 0.0f;
+                        float minY = terr.getHeight() > 3 ? 0.5f : 0.0f;
+                        float maxX = Math.max(minX, terr.getWidth() - 1.5f);
+                        float maxY = Math.max(minY, terr.getHeight() - 1.5f);
+                        if (nextX < minX || nextX > maxX || nextY < minY || nextY > maxY) {
+                            self.setHeading((float) Math.atan2((terr.getHeight() * 0.5f) - self.getY(), (terr.getWidth() * 0.5f) - self.getX()));
+                            self.setCachedAction(null);
+                            return ActionResult.failure("Terrarium boundary avoided");
+                        }
+                        float surfZ = terr.getSurfaceElevation(nextX, nextY);
+                        if (self.getZ() < surfZ - 0.25f) {
+                            int ix = Math.max(0, Math.min(terr.getWidth() - 1, Math.round(nextX)));
+                            int iy = Math.max(0, Math.min(terr.getHeight() - 1, Math.round(nextY)));
+                            int iz = Math.max(0, Math.min(terr.getDepth() - 1, Math.round(self.getZ())));
+                            if (!terr.getCell(ix, iy, iz).isPassable()) {
+                                self.setHeading(self.getHeading() + (float) Math.PI);
+                                self.setCachedAction(null);
+                                return ActionResult.failure("Solid soil wall avoided");
+                            }
+                        }
                     }
 
                     self.integrateDisplacement(nextX - self.getX(), nextY - self.getY());
@@ -124,9 +149,20 @@ public final class EntityActionExecutor {
                 return ActionResult.ok();
             }
             case RETURN_HOME, ABORT_AND_RETURN -> {
-                float dx = self.getHomeX() - self.getX();
-                float dy = self.getHomeY() - self.getY();
-                self.turnTowards((float) Math.atan2(dy, dx), 0.1f);
+                float targetX = self.getHomeX();
+                float targetY = self.getHomeY();
+                if (colony != null && colony.getTunnelNetwork() != null) {
+                    for (var node : colony.getTunnelNetwork().getNodes()) {
+                        if (node.type() == org.swarmforge.core.simulation.TunnelNetwork.ChamberType.ENTRANCE) {
+                            targetX = node.x();
+                            targetY = node.y();
+                            break;
+                        }
+                    }
+                }
+                float dx = targetX - self.getX();
+                float dy = targetY - self.getY();
+                self.turnTowards((float) Math.atan2(dy, dx), 0.45f);
                 self.move(1.0f);
                 if (self.isAtNest() && colony != null) {
                     self.resetPathIntegration();
@@ -134,8 +170,16 @@ public final class EntityActionExecutor {
                         self.depositEarthMound(colony);
                     }
                     float surfaceZ = self.getSurfaceElevation();
-                    float targetNestZ = colony.getNestZ() < surfaceZ ? colony.getNestZ() : surfaceZ - 1.5f;
-                    self.setZ(self.getZ() + (targetNestZ - self.getZ()) * 0.12f);
+                    float targetNestZ = colony.getNestZ() < surfaceZ ? colony.getNestZ() : Math.max(0.5f, surfaceZ - 1.5f);
+                    if (colony.getTunnelNetwork() != null && !colony.getTunnelNetwork().getNodes().isEmpty()) {
+                        for (var node : colony.getTunnelNetwork().getNodes()) {
+                            if (node.type() != org.swarmforge.core.simulation.TunnelNetwork.ChamberType.ENTRANCE) {
+                                targetNestZ = node.z();
+                                break;
+                            }
+                        }
+                    }
+                    self.setZ(self.getZ() + (targetNestZ - self.getZ()) * 0.15f);
                     if (colony.getFoodStored() > 0.1f) {
                         if (colony.getCarbohydrateStored() > 0.05f) {
                             colony.setCarbohydrateStored(colony.getCarbohydrateStored() - 0.05f);
@@ -205,7 +249,32 @@ public final class EntityActionExecutor {
 
                     if (isWaterHazard(self, colony, nextX, nextY)) {
                         self.setHeading(self.getHeading() + (float) (Math.PI * 0.75f));
+                        self.setCachedAction(null);
                         return ActionResult.failure("Water hazard avoided");
+                    }
+
+                    if (colony != null && colony.getTerrarium() != null) {
+                        Terrarium terr = colony.getTerrarium();
+                        float minX = terr.getWidth() > 3 ? 0.5f : 0.0f;
+                        float minY = terr.getHeight() > 3 ? 0.5f : 0.0f;
+                        float maxX = Math.max(minX, terr.getWidth() - 1.5f);
+                        float maxY = Math.max(minY, terr.getHeight() - 1.5f);
+                        if (nextX < minX || nextX > maxX || nextY < minY || nextY > maxY) {
+                            self.setHeading((float) Math.atan2((terr.getHeight() * 0.5f) - self.getY(), (terr.getWidth() * 0.5f) - self.getX()));
+                            self.setCachedAction(null);
+                            return ActionResult.failure("Terrarium boundary avoided");
+                        }
+                        float surfZ = terr.getSurfaceElevation(nextX, nextY);
+                        if (self.getZ() < surfZ - 0.25f) {
+                            int ix = Math.max(0, Math.min(terr.getWidth() - 1, Math.round(nextX)));
+                            int iy = Math.max(0, Math.min(terr.getHeight() - 1, Math.round(nextY)));
+                            int iz = Math.max(0, Math.min(terr.getDepth() - 1, Math.round(self.getZ())));
+                            if (!terr.getCell(ix, iy, iz).isPassable()) {
+                                self.setHeading(self.getHeading() + (float) Math.PI);
+                                self.setCachedAction(null);
+                                return ActionResult.failure("Solid soil wall avoided");
+                            }
+                        }
                     }
 
                     self.setX(nextX);

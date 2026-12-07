@@ -229,7 +229,7 @@ public class ClientViewportSidebarBuilder {
         if (client.simControlPanel == null) return;
         client.simControlPanel.setOnPlay(v -> {
             if (client.simulationInactiveOverlay != null) client.simulationInactiveOverlay.setVisible(false);
-            if (client.localSimulation != null) client.localSimulation.start();
+            // Local simulation ticks are driven exclusively by ClientSimulationLoopRunner (avoid dual concurrent tick loops)
             if (client.simWorldViewer != null && client.simWorldViewer.getGameView() != null && client.simWorldViewer.getGameView().getGameApp() != null) {
                 client.simWorldViewer.getGameView().getGameApp().setSimulationPaused(false);
             }

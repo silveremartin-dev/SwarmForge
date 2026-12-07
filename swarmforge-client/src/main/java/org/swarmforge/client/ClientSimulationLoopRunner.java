@@ -27,7 +27,6 @@ public class ClientSimulationLoopRunner {
         client.simLoopActive = true;
         final java.util.concurrent.atomic.AtomicBoolean stopNotified = new java.util.concurrent.atomic.AtomicBoolean(false);
         client.simLoopExecutor.submit(() -> {
-            long lastTime = System.nanoTime();
             while (client.simLoopActive) {
                 boolean isConnected = client.networkClient != null && client.networkClient.isConnected();
                 boolean isPlaying = client.simControlPanel != null && client.simControlPanel.isPlaying();
@@ -57,17 +56,16 @@ public class ClientSimulationLoopRunner {
                         });
                     }
                     float speed = client.simControlPanel != null ? client.simControlPanel.getSpeedMultiplier() : 1.0f;
+                    long tickStart = System.nanoTime();
                     client.localSimulation.tick();
 
                     if (speed >= 100.0f) {
                         Thread.onSpinWait();
-                        lastTime = System.nanoTime();
                     } else {
-                        double targetFps = 60.0 * Math.max(0.1, Math.min(20.0, speed));
-                        long targetNanos = (long) (1_000_000_000L / targetFps);
-
-                        long elapsed = System.nanoTime() - lastTime;
-                        lastTime = System.nanoTime();
+                        // True 1:1 real-time pacing: 1 simulated second per wall-clock second at speed == 1.0x
+                        double stepSec = Math.max(0.001, client.localSimulation.getSimulationStepSeconds());
+                        long targetNanos = (long) ((stepSec * 1_000_000_000.0) / Math.max(0.1, Math.min(20.0, speed)));
+                        long elapsed = System.nanoTime() - tickStart;
                         long sleepNanos = targetNanos - elapsed;
                         if (sleepNanos > 0) {
                             try {
@@ -131,7 +129,6 @@ public class ClientSimulationLoopRunner {
                         Thread.currentThread().interrupt();
                         break;
                     }
-                    lastTime = System.nanoTime();
                 }
             }
         });

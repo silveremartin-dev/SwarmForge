@@ -106,14 +106,14 @@ public final class WorldEditorWeatherOverlayHelper {
     }
 
     static void updateWeatherOverlay(WorldEditorPane pane) {
-        if (pane.weatherOverlayPane == null || !pane.isSimulationMode || !pane.isWeatherOverlayVisible) return;
-        if (pane.activeSimulation == null || pane.activeSimulation.getWeather() == null) {
-            pane.weatherOverlayPane.setVisible(false);
-            pane.weatherOverlayPane.setManaged(false);
-            return;
-        }
-        pane.weatherOverlayPane.setVisible(pane.isWeatherOverlayVisible);
-        pane.weatherOverlayPane.setManaged(pane.isWeatherOverlayVisible);
+        if (pane.weatherOverlayPane == null) return;
+        boolean shouldShow = pane.isSimulationMode
+                && pane.isWeatherOverlayVisible
+                && pane.activeSimulation != null
+                && pane.activeSimulation.getWeather() != null;
+        pane.weatherOverlayPane.setVisible(shouldShow);
+        pane.weatherOverlayPane.setManaged(shouldShow);
+        if (!shouldShow) return;
 
         org.swarmforge.core.world.WeatherSystem w = pane.activeSimulation.getWeather();
         double lat = w.getLatitude();

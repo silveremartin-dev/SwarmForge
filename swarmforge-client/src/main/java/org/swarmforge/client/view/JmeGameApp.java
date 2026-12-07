@@ -36,10 +36,10 @@ public class JmeGameApp extends SimpleApplication {
     final int height;
     private final ConcurrentLinkedQueue<Runnable> taskQueue = new ConcurrentLinkedQueue<>();
 
-    // Zero-copy JavaFX PixelBuffer transfer
+    // Double-buffered JavaFX PixelBuffer transfer (JME reads+swizzles into private readbackBuffer; FX copies inside updateBuffer)
     private PixelBuffer<ByteBuffer> fxPixelBuffer;
-    private ByteBuffer pixelBuffer;
-    private IntBuffer pixelIntView;
+    private ByteBuffer readbackBuffer;
+    private IntBuffer readbackIntView;
     private final java.util.concurrent.atomic.AtomicBoolean isTransferring = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean isStopped = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean isRenderingActive = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -158,11 +158,11 @@ public class JmeGameApp extends SimpleApplication {
     public void setTargetPixelBuffer(PixelBuffer<ByteBuffer> fxPixelBuffer) {
         this.fxPixelBuffer = fxPixelBuffer;
         if (fxPixelBuffer != null) {
-            this.pixelBuffer = fxPixelBuffer.getBuffer();
-            this.pixelIntView = this.pixelBuffer.asIntBuffer();
+            this.readbackBuffer = ByteBuffer.allocateDirect(width * height * 4).order(java.nio.ByteOrder.nativeOrder());
+            this.readbackIntView = this.readbackBuffer.asIntBuffer();
         } else {
-            this.pixelBuffer = null;
-            this.pixelIntView = null;
+            this.readbackBuffer = null;
+            this.readbackIntView = null;
         }
     }
 
@@ -228,9 +228,9 @@ public class JmeGameApp extends SimpleApplication {
 
             this.selectionReticleNode = interactionController.createSelectionReticle();
 
-            if (pixelBuffer == null) {
-                pixelBuffer = BufferUtils.createByteBuffer(width * height * 4);
-                pixelIntView = pixelBuffer.asIntBuffer();
+            if (readbackBuffer == null) {
+                readbackBuffer = BufferUtils.createByteBuffer(width * height * 4);
+                readbackIntView = readbackBuffer.asIntBuffer();
             }
 
             if (inputManager != null) {
@@ -421,26 +421,35 @@ public class JmeGameApp extends SimpleApplication {
     public void simpleRender(com.jme3.renderer.RenderManager rm) {
         if (isStopped.get() || !isRenderingActive.get()) return;
         PixelBuffer<ByteBuffer> targetBuf = this.fxPixelBuffer;
-        if (targetBuf != null && pixelBuffer != null) {
+        ByteBuffer srcBuf = this.readbackBuffer;
+        if (targetBuf != null && srcBuf != null) {
             if (isTransferring.compareAndSet(false, true)) {
                 try {
-                    pixelBuffer.clear();
-                    renderer.readFrameBuffer(null, pixelBuffer);
-                    // In-place RGBA -> BGRA swizzle via 32-bit IntBuffer (zero heap copy)
-                    IntBuffer ints = this.pixelIntView;
+                    srcBuf.clear();
+                    renderer.readFrameBuffer(null, srcBuf);
+                    // RGBA -> BGRA swizzle in private staging buffer (never races with JavaFX Prism upload)
+                    IntBuffer ints = this.readbackIntView;
                     int count = width * height;
                     for (int i = 0; i < count; i++) {
                         int p = ints.get(i);
                         ints.put(i, (p & 0xFF00FF00) | ((p & 0x00FF0000) >>> 16) | ((p & 0x000000FF) << 16));
                     }
-                    pixelBuffer.rewind();
+                    srcBuf.rewind();
                     if (timelapseRecorder.isRecording()) {
-                        timelapseRecorder.onRenderFrame(pixelBuffer, width, height);
+                        timelapseRecorder.onRenderFrame(srcBuf, width, height);
+                        srcBuf.rewind();
                     }
                     Platform.runLater(() -> {
                         try {
                             if (isRenderingActive.get() && this.fxPixelBuffer != null) {
-                                this.fxPixelBuffer.updateBuffer(b -> null);
+                                this.fxPixelBuffer.updateBuffer(pb -> {
+                                    ByteBuffer dst = pb.getBuffer();
+                                    dst.clear();
+                                    srcBuf.rewind();
+                                    dst.put(srcBuf);
+                                    dst.rewind();
+                                    return null;
+                                });
                             }
                         } finally { isTransferring.set(false); }
                     });

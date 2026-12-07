@@ -130,16 +130,16 @@ public final class ColonySpawnPositionLocator {
     }
 
     private static float[] sampleChamberPos(Chamber ch, float capMaxR, Random rng) {
-        float maxR = Math.min(capMaxR, Math.max(0.3f, (float) Math.cbrt(ch.getCapacity()) * 0.3f));
+        float maxR = Math.min(Math.min(capMaxR, 0.25f), Math.max(0.08f, (float) Math.cbrt(ch.getCapacity()) * 0.12f));
         double rAngle = rng.nextDouble(0, Math.PI * 2);
-        double rDist = rng.nextDouble(0.05, maxR * 0.7);
+        double rDist = rng.nextDouble(0.02, Math.max(0.04, maxR));
         return new float[]{(float) (ch.getX() + Math.cos(rAngle) * rDist), (float) (ch.getY() + Math.sin(rAngle) * rDist), (float) ch.getZ()};
     }
 
     private static float[] sampleNodePos(TunnelNetwork.TunnelNode node, Random rng) {
-        float maxR = Math.min(1.0f, Math.max(0.2f, node.radiusX() * 0.7f));
+        float maxR = Math.min(0.25f, Math.max(0.06f, node.radiusX() * 0.6f));
         double rAngle = rng.nextDouble(0, Math.PI * 2);
-        double rDist = rng.nextDouble(0.05, maxR);
+        double rDist = rng.nextDouble(0.02, Math.max(0.04, maxR));
         return new float[]{(float) (node.x() + Math.cos(rAngle) * rDist), (float) (node.y() + Math.sin(rAngle) * rDist), node.z()};
     }
 

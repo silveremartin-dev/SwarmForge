@@ -271,15 +271,19 @@ public class SimulationEntityUpdater {
 
     private void clampPosition(EntityRef individual, Terrarium terrarium) {
         if (terrarium == null) return;
-        float maxX = Math.max(1.0f, terrarium.getWidth() - 1.0f);
-        float maxY = Math.max(1.0f, terrarium.getHeight() - 1.0f);
+        float minX = terrarium.getWidth() > 3 ? 0.5f : 0.0f;
+        float minY = terrarium.getHeight() > 3 ? 0.5f : 0.0f;
+        float maxX = Math.max(minX, terrarium.getWidth() - 1.5f);
+        float maxY = Math.max(minY, terrarium.getHeight() - 1.5f);
         float maxDepth = Math.max(1.0f, (float) terrarium.getDepth() - 1.0f);
-        float cx = Math.max(0.0f, Math.min(maxX, individual.getX()));
-        float cy = Math.max(0.0f, Math.min(maxY, individual.getY()));
+        float cx = Math.max(minX, Math.min(maxX, individual.getX()));
+        float cy = Math.max(minY, Math.min(maxY, individual.getY()));
         float cz = Math.max(0.0f, Math.min(maxDepth, individual.getZ()));
         if (cx != individual.getX() || cy != individual.getY() || cz != individual.getZ()) {
             individual.setPosition(cx, cy, cz);
-            individual.setHeading(individual.getHeading() + (float) Math.PI);
+            float inwardAngle = (float) Math.atan2((terrarium.getHeight() * 0.5f) - cy, (terrarium.getWidth() * 0.5f) - cx);
+            individual.setHeading(inwardAngle);
+            individual.setCachedAction(null);
         }
     }
 

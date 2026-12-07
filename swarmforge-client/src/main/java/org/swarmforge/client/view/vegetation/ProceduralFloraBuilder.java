@@ -92,15 +92,14 @@ public class ProceduralFloraBuilder {
         com.jme3.bounding.BoundingVolume bv = spatial.getWorldBound();
 
         float modelHeight = 2.0f;
-        float baseYOffset = 0.0f;
+        float minY = 0.0f;
         float centerX = 0.0f;
         float centerZ = 0.0f;
 
         if (bv instanceof BoundingBox bbox) {
             modelHeight = Math.max(0.1f, bbox.getYExtent() * 2.0f);
             float scale = targetHeight / modelHeight;
-            float minY = bbox.getCenter().y - bbox.getYExtent();
-            baseYOffset = -minY * scale;
+            minY = bbox.getCenter().y - bbox.getYExtent();
             centerX = bbox.getCenter().x;
             centerZ = bbox.getCenter().z;
             spatial.setLocalScale(scale);
@@ -118,8 +117,9 @@ public class ProceduralFloraBuilder {
         Node pivotNode = new Node("VegPivot");
         pivotNode.setShadowMode(RenderQueue.ShadowMode.CastAndReceive);
 
-        float scale = spatial.getLocalScale().x;
-        spatial.setLocalTranslation(-centerX * scale, baseYOffset - 0.08f, -centerZ * scale);
+        // Apply per-axis final scale so asymmetric Blender OBJ origins center cleanly on VegetationSystem coordinates
+        var finalScale = spatial.getLocalScale();
+        spatial.setLocalTranslation(-centerX * finalScale.x, -minY * finalScale.y - 0.08f, -centerZ * finalScale.z);
         pivotNode.attachChild(spatial);
 
         float rotY;

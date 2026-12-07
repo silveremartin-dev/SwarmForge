@@ -251,6 +251,10 @@ public final class ClientScenarioExecutionCoordinator {
             client.localSimulation = new Simulation(client.lastGeneratedTerrarium);
             client.localSimulation.reset(0);
             client.localSimulation.setMasterSeed(seed);
+            if (client.simControlPanel != null) {
+                client.localSimulation.setSimulationStepSeconds((float) client.simControlPanel.getSimulationStepSeconds());
+                client.localSimulation.setSpeedMultiplier(client.simControlPanel.getSpeedMultiplier());
+            }
             if (client.simWorldViewer != null) {
                 client.simWorldViewer.setSimulation(client.localSimulation);
             }
@@ -388,10 +392,10 @@ public final class ClientScenarioExecutionCoordinator {
             Platform.runLater(() -> {
                 try {
                     if (client.gameView != null && client.gameView.getGameApp() != null) {
+                        client.gameView.getGameApp().setSimulation(client.localSimulation);
                         if (client.localSimulation != null && client.localSimulation.getTerrarium() != null) {
                             client.gameView.getGameApp().renderTerrarium(client.localSimulation.getTerrarium());
                         }
-                        client.gameView.getGameApp().setSimulation(client.localSimulation);
                     }
 
                     client.simControlPanel.updateCheckpoints(client.localSimulation.getCheckpoints());

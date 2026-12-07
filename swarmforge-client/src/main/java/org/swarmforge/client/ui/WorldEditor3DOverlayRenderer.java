@@ -49,7 +49,8 @@ public final class WorldEditor3DOverlayRenderer {
                             boolean isAntExposed = !pane.isTerrainVisible || !isSubterranean || igx >= cutXLimit || isTranslucent || pane.isGalleriesVisible;
                             if (!isAntExposed) continue;
 
-                            double gz = pane.heightGrid[igx][igy] * 40.0 + Math.max(-40.0, Math.min(60.0, az - surfaceZ)) * 2.0 + 1.5;
+                            int tDepth = Math.max(1, pane.activeSimulation.getTerrarium().getDepth());
+                            double gz = pane.heightGrid[igx][igy] * 40.0 + ((az - surfaceZ) / (double) tDepth) * 40.0;
 
                             double[] p = pane.project3DPoint(gx, gy, gz, cx, cy, scale, radAz, radEl);
                             double sideM = pane.surfaceSizeSlider != null ? pane.surfaceSizeSlider.getValue() : 25.0;
@@ -214,12 +215,16 @@ public final class WorldEditor3DOverlayRenderer {
         double gx = pane.followedAnt.getX();
         double gy = pane.followedAnt.getY();
         double gz = pane.followedAnt.getZ();
-        if (pane.activeSimulation != null) {
-            gx = (gx / (float) Math.max(1, pane.activeSimulation.getTerrarium().getWidth())) * WorldEditorPane.GRID_SIZE;
-            gy = (gy / (float) Math.max(1, pane.activeSimulation.getTerrarium().getHeight())) * WorldEditorPane.GRID_SIZE;
+        if (pane.activeSimulation != null && pane.activeSimulation.getTerrarium() != null) {
+            var terr = pane.activeSimulation.getTerrarium();
+            float rawX = (float) gx;
+            float rawY = (float) gy;
+            gx = Math.max(0.0, Math.min(WorldEditorPane.GRID_SIZE - 1.0, (gx / (float) Math.max(1, terr.getWidth())) * WorldEditorPane.GRID_SIZE));
+            gy = Math.max(0.0, Math.min(WorldEditorPane.GRID_SIZE - 1.0, (gy / (float) Math.max(1, terr.getHeight())) * WorldEditorPane.GRID_SIZE));
             int igx = Math.max(0, Math.min(WorldEditorPane.GRID_SIZE - 1, (int) gx));
             int igy = Math.max(0, Math.min(WorldEditorPane.GRID_SIZE - 1, (int) gy));
-            gz = pane.heightGrid[igx][igy] * 40.0 + gz * 2.0 + 1.5;
+            float surfaceZ = terr.getSurfaceElevation(rawX, rawY);
+            gz = pane.heightGrid[igx][igy] * 40.0 + ((gz - surfaceZ) / (double) Math.max(1, terr.getDepth())) * 40.0;
         } else {
             gx = WorldEditorPane.GRID_SIZE / 2.0; gy = WorldEditorPane.GRID_SIZE / 2.0; gz = 20.0;
         }

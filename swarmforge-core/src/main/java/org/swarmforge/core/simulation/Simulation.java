@@ -439,8 +439,8 @@ public class Simulation {
     public long getHighestRecordedTick() { return timeMachine.getHighestRecordedTick(); }
 
     public void setSpeedMultiplier(float multiplier) {
-        this.speedMultiplier = Math.max(0.1f, Math.min(10.0f, multiplier));
-        this.tickDurationNanos = (long) (1_000_000_000L / (ticksPerSecond * speedMultiplier));
+        this.speedMultiplier = Math.max(0.1f, Math.min(20.0f, multiplier));
+        this.tickDurationNanos = (long) ((this.simulationStepSeconds * 1_000_000_000.0) / this.speedMultiplier);
     }
 
     public float getSpeedMultiplier() { return speedMultiplier; }
@@ -468,6 +468,7 @@ public class Simulation {
 
     public void setSimulationStepSeconds(float stepSeconds) {
         this.simulationStepSeconds = Math.max(0.001f, stepSeconds);
+        this.tickDurationNanos = (long) ((this.simulationStepSeconds * 1_000_000_000.0) / Math.max(0.1f, this.speedMultiplier));
         if (this.pheromoneGrid != null) {
             this.pheromoneGrid.setSimulationStepSeconds(this.simulationStepSeconds);
         }

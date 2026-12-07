@@ -181,7 +181,20 @@ public class JmeAntVisualsUpdater {
 
         boolean isUnderground = false;
         if (app.simulation != null && app.simulation.getTerrarium() != null) {
-            float surfaceElevation = app.simulation.getTerrarium().getSurfaceElevation(x, z);
+            var terr = app.simulation.getTerrarium();
+            float maxX = Math.max(0f, terr.getWidth() - 1f);
+            float maxZ = Math.max(0f, terr.getHeight() - 1f);
+            x = Math.max(0f, Math.min(maxX, x));
+            z = Math.max(0f, Math.min(maxZ, z));
+
+            if (app.slicePlaneRatio < 0.999f) {
+                float cutX = (float) Math.ceil(terr.getWidth() * app.slicePlaneRatio) - 1.0f;
+                antGeom.setCullHint(x > cutX ? Spatial.CullHint.Always : Spatial.CullHint.Inherit);
+            } else {
+                antGeom.setCullHint(Spatial.CullHint.Inherit);
+            }
+
+            float surfaceElevation = terr.getSurfaceElevation(x, z);
             if (y < 0f) {
                 y = surfaceElevation + y;
             }
