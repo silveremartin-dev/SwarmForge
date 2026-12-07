@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export MAVEN_OPTS="${MAVEN_OPTS:--Xmx4g -XX:+UseG1GC --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED}"
 # ==============================================================================
 # SwarmForge Client Launcher (Linux / macOS)
 # ==============================================================================
@@ -34,7 +35,7 @@ for arg in "$@"; do
 done
 
 echo "[1/2] Compiling and installing SwarmForge Core & Client..."
-mvn install -pl swarmforge-client -am -DskipTests -q
+mvn install -pl swarmforge-client -am -DskipTests -Dmaven.shade.skip=true -Dmdep.skip=true -q
 if [ $? -ne 0 ]; then
     echo "ERROR: Compilation failed."
     exit 1

@@ -11,7 +11,7 @@ cd /d "%~dp0..\.."
 set DEBUG_OPT=
 set HEADLESS_OPT=
 set PASSED_ARGS=
-if "%MAVEN_OPTS%"=="" set "MAVEN_OPTS=-Xmx4g -XX:+UseG1GC"
+if "%MAVEN_OPTS%"=="" set "MAVEN_OPTS=-Xmx4g -XX:+UseG1GC --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED"
 
 :parse_args
 if "%~1"=="" goto run_compute
@@ -34,7 +34,7 @@ goto parse_args
 
 :run_compute
 echo [1/2] Compiling and installing SwarmForge Core ^& Compute Node...
-call mvn install -pl swarmforge-compute -am -DskipTests -q
+call mvn install -pl swarmforge-compute -am -DskipTests -Dmaven.shade.skip=true -Dmdep.skip=true -q
 if errorlevel 1 (
     echo ERROR: Compilation failed.
     pause

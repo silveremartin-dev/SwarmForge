@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export MAVEN_OPTS="${MAVEN_OPTS:--Xmx4g -XX:+UseG1GC --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED}"
 # ==============================================================================
 # SwarmForge - Lanceur Combiné Serveur Java & Client Web (Linux / macOS)
 # ==============================================================================

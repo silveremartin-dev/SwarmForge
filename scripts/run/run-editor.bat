@@ -14,7 +14,7 @@ cd /d "%~dp0..\.."
 set "DEBUG_OPT="
 set "HEADLESS_OPT="
 set "PASSED_ARGS="
-if "%MAVEN_OPTS%"=="" set "MAVEN_OPTS=-Xmx4g -XX:+UseG1GC"
+if "%MAVEN_OPTS%"=="" set "MAVEN_OPTS=-Xmx4g -XX:+UseG1GC --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED"
 
 :parse_args
 if "%~1"=="" goto run_editor
@@ -37,7 +37,7 @@ goto parse_args
 
 :run_editor
 echo [1/2] Compilation et installation des modules Core ^& Editor...
-call mvn install -pl swarmforge-editor -am -DskipTests -q
+call mvn install -pl swarmforge-editor -am -DskipTests -Dmaven.shade.skip=true -Dmdep.skip=true -q
 if errorlevel 1 (
     echo [ERREUR] Echec de la compilation de l'Editeur.
     pause

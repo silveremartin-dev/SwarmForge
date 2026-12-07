@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export MAVEN_OPTS="${MAVEN_OPTS:--Xmx4g -XX:+UseG1GC --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED}"
 # ==============================================================================
 # SwarmForge Client + Server Launcher (Linux / macOS)
 # ==============================================================================
@@ -34,7 +35,7 @@ for arg in "$@"; do
 done
 
 echo "[1/3] Compiling and installing Server & Client..."
-mvn install -pl swarmforge-server,swarmforge-client -am -DskipTests -q
+mvn install -pl swarmforge-server,swarmforge-client -am -DskipTests -Dmaven.shade.skip=true -Dmdep.skip=true -q
 
 echo "[2/3] Starting SwarmForge Server in background..."
 mvn exec:java -pl swarmforge-server -Dexec.args="--local" &

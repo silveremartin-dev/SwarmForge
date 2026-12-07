@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export MAVEN_OPTS="${MAVEN_OPTS:--Xmx4g -XX:+UseG1GC --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED}"
 # SwarmForge Editor (Studio) Launcher (Linux/Mac)
 
 echo "========================================"
@@ -30,6 +31,6 @@ for arg in "$@"; do
 done
 
 echo "Compiling and installing SwarmForge Core & Editor..."
-mvn install -pl swarmforge-editor -am -DskipTests -q
+mvn install -pl swarmforge-editor -am -DskipTests -Dmaven.shade.skip=true -Dmdep.skip=true -q
 echo "Launching SwarmForge Editor..."
 mvn exec:java -pl swarmforge-editor -q $DEBUG_OPT $HEADLESS_OPT -Dexec.args="$PASSED_ARGS"

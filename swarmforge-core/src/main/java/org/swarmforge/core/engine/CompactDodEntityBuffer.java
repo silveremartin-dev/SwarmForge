@@ -2,8 +2,6 @@ package org.swarmforge.core.engine;
 import org.swarmforge.core.domain.Caste;
 import org.swarmforge.core.domain.Job;
 
-import jdk.incubator.vector.FloatVector;
-import jdk.incubator.vector.VectorSpecies;
 import org.swarmforge.core.domain.Vector3f;
 import org.swarmforge.core.spatial.Morton3D;
 
@@ -246,7 +244,16 @@ public final class CompactDodEntityBuffer {
         });
     }
 
-    private static final VectorSpecies<Float> SPECIES = FloatVector.SPECIES_PREFERRED;
+    private static final boolean SIMD_AVAILABLE = probeSimdModule();
+
+    private static boolean probeSimdModule() {
+        try {
+            Class.forName("jdk.incubator.vector.FloatVector");
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     private void stepChunk(int start, int end, float dt, float boundX, float boundY, float boundZ) {
         final float[] px = posX;
@@ -256,37 +263,18 @@ public final class CompactDodEntityBuffer {
         final float[] vy = velY;
         final float[] vz = velZ;
         final float[] e = energy;
-        final long[] m = mortonCodes;
 
         final float energyDecay = 0.01f * dt;
 
-        // Hardware-accelerated SIMD vectorization across AVX2 / AVX-512 registers
-        final int vectorBound = SPECIES.loopBound(end - start);
-        final int limit = start + vectorBound;
-
-        for (int i = start; i < limit; i += SPECIES.length()) {
-            FloatVector pxVec = FloatVector.fromArray(SPECIES, px, i);
-            FloatVector vxVec = FloatVector.fromArray(SPECIES, vx, i);
-            pxVec.add(vxVec.mul(dt)).intoArray(px, i);
-
-            FloatVector pyVec = FloatVector.fromArray(SPECIES, py, i);
-            FloatVector vyVec = FloatVector.fromArray(SPECIES, vy, i);
-            pyVec.add(vyVec.mul(dt)).intoArray(py, i);
-
-            FloatVector pzVec = FloatVector.fromArray(SPECIES, pz, i);
-            FloatVector vzVec = FloatVector.fromArray(SPECIES, vz, i);
-            pzVec.add(vzVec.mul(dt)).intoArray(pz, i);
-
-            FloatVector eVec = FloatVector.fromArray(SPECIES, e, i);
-            eVec.sub(energyDecay).max(0.0f).intoArray(e, i);
-        }
-
-        // Tail processing for remaining boundary elements
-        for (int i = limit; i < end; i++) {
-            px[i] += vx[i] * dt;
-            py[i] += vy[i] * dt;
-            pz[i] += vz[i] * dt;
-            e[i] = Math.max(0.0f, e[i] - energyDecay);
+        if (SIMD_AVAILABLE) {
+            DodSimdStepHelper.integrateSimd(px, py, pz, vx, vy, vz, e, start, end, dt, energyDecay);
+        } else {
+            for (int i = start; i < end; i++) {
+                px[i] += vx[i] * dt;
+                py[i] += vy[i] * dt;
+                pz[i] += vz[i] * dt;
+                e[i] = Math.max(0.0f, e[i] - energyDecay);
+            }
         }
 
         // Boundary reflection constraints, starvation parity with Rust, and Morton 3D spatial indexing
