@@ -67,101 +67,79 @@ public class NestTaxonomyConfigPane extends VBox {
         buildUI();
     }
 
+    private Label createTaxonomyLabel(I18nManager i18n, String key, String glossaryTopic) {
+        Label lbl = new Label();
+        lbl.textProperty().bind(i18n.createStringBinding(key));
+        lbl.getStyleClass().add("card-subtitle");
+        lbl.setStyle(glossaryTopic != null ? "-fx-font-weight:bold;-fx-font-size:11px;-fx-underline:true;-fx-cursor:hand;" : "-fx-font-weight:bold;-fx-font-size:11px;");
+        if (glossaryTopic != null) lbl.setOnMouseClicked(e -> GlossaryDialog.show(glossaryTopic));
+        return lbl;
+    }
+
+    private ComboBox<String> createTaxonomyCombo(I18nManager i18n, String tooltipKey, Runnable populator, Runnable onAction) {
+        ComboBox<String> combo = new ComboBox<>();
+        combo.tooltipProperty().bind(i18n.createTooltipBinding(tooltipKey));
+        combo.setPrefWidth(270);
+        populator.run();
+        combo.setOnAction(e -> onAction.run());
+        return combo;
+    }
+
     private void buildUI() {
         I18nManager i18n = I18nManager.getInstance();
 
         Label mainSpecsTitle = new Label();
         mainSpecsTitle.textProperty().bind(i18n.createStringBinding("nest.morphology.section_title"));
-        mainSpecsTitle.setStyle("-fx-font-size:13;-fx-font-weight:bold;-fx-padding:2 0 2 0;-fx-text-fill:#38bdf8;-fx-cursor:hand;");
+        mainSpecsTitle.getStyleClass().add("card-title");
+        mainSpecsTitle.setStyle("-fx-font-size:13;-fx-font-weight:bold;-fx-padding:2 0 2 0;-fx-cursor:hand;");
         mainSpecsTitle.setOnMouseClicked(e -> GlossaryDialog.show("nest"));
 
-        // 1. Insect Category / Family
-        Label lblCat = new Label();
-        lblCat.textProperty().bind(i18n.createStringBinding("nest.arch.category"));
-        lblCat.setStyle("-fx-font-weight:bold;-fx-font-size:11px;-fx-text-fill:#a78bfa;-fx-underline:true;-fx-cursor:hand;");
-        lblCat.setOnMouseClicked(e -> GlossaryDialog.show("nest"));
-        categorySelect = new ComboBox<>();
-        categorySelect.tooltipProperty().bind(i18n.createTooltipBinding("nest.category.select.tt"));
-        populateCategorySelect();
-        categorySelect.setPrefWidth(270);
-        categorySelect.setOnAction(e -> {
+        Label lblCat = createTaxonomyLabel(i18n, "nest.arch.category", "nest");
+        categorySelect = createTaxonomyCombo(i18n, "nest.category.select.tt", () -> {}, () -> {
             populateGenusCombo();
             filterSpeciesModelComboByCategory(categorySelect.getValue());
             onCategoryChanged();
             if (onManualParamChanged != null) onManualParamChanged.run();
         });
+        populateCategorySelect();
 
-        // 2. Insect Genus (Taxonomy filter)
-        Label lblGenus = new Label();
-        lblGenus.textProperty().bind(i18n.createStringBinding("nest.genus.label"));
-        lblGenus.setStyle("-fx-font-weight:bold;-fx-font-size:11px;-fx-text-fill:#c084fc;");
-        genusSelect = new ComboBox<>();
-        genusSelect.tooltipProperty().bind(i18n.createTooltipBinding("nest.genus.select.tt"));
-        populateGenusCombo();
-        genusSelect.setPrefWidth(270);
-        genusSelect.setOnAction(e -> {
+        Label lblGenus = createTaxonomyLabel(i18n, "nest.genus.label", null);
+        genusSelect = createTaxonomyCombo(i18n, "nest.genus.select.tt", () -> {}, () -> {
             filterSpeciesModelComboByCategory(categorySelect.getValue());
             if (onManualParamChanged != null) onManualParamChanged.run();
         });
+        populateGenusCombo();
 
-        // 3. Species Reference Model
-        Label lblSpecies = new Label();
-        lblSpecies.textProperty().bind(i18n.createStringBinding("nest.arch.species_ref"));
-        lblSpecies.setStyle("-fx-font-weight:bold;-fx-font-size:11px;-fx-text-fill:#38bdf8;");
-        speciesModelCombo = new ComboBox<>();
-        speciesModelCombo.tooltipProperty().bind(i18n.createTooltipBinding("nest.species.ref.tt"));
+        Label lblSpecies = createTaxonomyLabel(i18n, "nest.arch.species_ref", null);
+        speciesModelCombo = createTaxonomyCombo(i18n, "nest.species.ref.tt", () -> {}, () -> {
+            if (!isUpdatingSpeciesCombo) handleSpeciesModelSelected();
+        });
         populateSpeciesModelCombo();
-        speciesModelCombo.setPrefWidth(270);
-        speciesModelCombo.setOnAction(e -> {
-            if (!isUpdatingSpeciesCombo) {
-                handleSpeciesModelSelected();
-            }
-        });
 
-        // 4. Nest Architecture Type
-        Label lblArch = new Label();
-        lblArch.textProperty().bind(i18n.createStringBinding("nest.arch.type"));
-        lblArch.setStyle("-fx-font-weight:bold;-fx-font-size:11px;-fx-text-fill:#eab308;-fx-underline:true;-fx-cursor:hand;");
-        lblArch.setOnMouseClicked(e -> GlossaryDialog.show("nest"));
-        archSelect = new ComboBox<>();
-        archSelect.tooltipProperty().bind(i18n.createTooltipBinding("nest.arch.type.tt"));
+        Label lblArch = createTaxonomyLabel(i18n, "nest.arch.type", "nest");
+        archSelect = createTaxonomyCombo(i18n, "nest.arch.type.tt", () -> {}, () -> {
+            if (onManualParamChanged != null) onManualParamChanged.run();
+            if (onRegenAndRepaint != null) onRegenAndRepaint.run();
+        });
         populateArchSelect();
-        archSelect.setPrefWidth(270);
-        archSelect.setOnAction(e -> {
+
+        Label lblMat = createTaxonomyLabel(i18n, "nest.arch.material", "materials");
+        matSelect = createTaxonomyCombo(i18n, "nest.arch.material.tt", () -> {}, () -> {
             if (onManualParamChanged != null) onManualParamChanged.run();
             if (onRegenAndRepaint != null) onRegenAndRepaint.run();
         });
-
-        // 5. Construction Material
-        Label lblMat = new Label();
-        lblMat.textProperty().bind(i18n.createStringBinding("nest.arch.material"));
-        lblMat.setStyle("-fx-font-weight:bold;-fx-font-size:11px;-fx-text-fill:#22c55e;-fx-underline:true;-fx-cursor:hand;");
-        lblMat.setOnMouseClicked(e -> GlossaryDialog.show("materials"));
-        matSelect = new ComboBox<>();
-        matSelect.tooltipProperty().bind(i18n.createTooltipBinding("nest.arch.material.tt"));
         populateMatSelect();
-        matSelect.setPrefWidth(270);
-        matSelect.setOnAction(e -> {
-            if (onManualParamChanged != null) onManualParamChanged.run();
-            if (onRegenAndRepaint != null) onRegenAndRepaint.run();
-        });
 
-        // 6. Nest Development Stage / Maturity
-        Label lblStage = new Label();
-        lblStage.textProperty().bind(i18n.createStringBinding("nest.species.age"));
-        lblStage.setStyle("-fx-font-weight:bold;-fx-font-size:11px;-fx-text-fill:#ec4899;");
-        nestStageCombo = new ComboBox<>();
-        nestStageCombo.tooltipProperty().bind(i18n.createTooltipBinding("nest.species.age.tt"));
-        populateStageSelect();
-        nestStageCombo.setPrefWidth(270);
-        nestStageCombo.setOnAction(e -> {
+        Label lblStage = createTaxonomyLabel(i18n, "nest.species.age", null);
+        nestStageCombo = createTaxonomyCombo(i18n, "nest.species.age.tt", () -> {}, () -> {
             if (!isUpdatingSpeciesCombo && onNestStageChanged != null) {
                 onNestStageChanged.accept(nestStageCombo.getSelectionModel().getSelectedIndex());
             }
         });
+        populateStageSelect();
 
         speciesStatusLabel = new Label(i18n.get("nest.species.status_synced"));
-        speciesStatusLabel.setStyle("-fx-font-size:10;-fx-text-fill:#94a3b8;-fx-wrap-text:true;");
+        speciesStatusLabel.setStyle("-fx-font-size:10;-fx-wrap-text:true;");
 
         getChildren().addAll(
                 mainSpecsTitle,

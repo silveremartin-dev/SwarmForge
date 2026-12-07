@@ -27,7 +27,6 @@ Write-Host "====================================================================
 
 $languages = @('en', 'fr', 'de', 'es', 'zh')
 $modules = @(
-    @{ Name = "swarmforge-editor"; Path = "swarmforge-editor\src\main\resources\i18n" },
     @{ Name = "swarmforge-client"; Path = "swarmforge-client\src\main\resources\i18n" },
     @{ Name = "swarmforge-core";   Path = "swarmforge-core\src\main\resources\i18n" }
 )
@@ -101,16 +100,16 @@ foreach ($mod in $modules) {
 }
 
 # ------------------------------------------------------------------------------
-# [I2] EDITOR <-> CLIENT BUNDLE SYNCHRONIZATION
+# [I2] SINGLE CANONICAL CLIENT/EDITOR BUNDLE OWNERSHIP (NO DUPLICATE SHADOWING)
 # ------------------------------------------------------------------------------
-Write-Host "`n[I2] EDITOR <-> CLIENT BUNDLE MIRROR SYNCHRONIZATION" -ForegroundColor Yellow
-$edCount = $moduleKeySets["swarmforge-editor"].Count
+Write-Host "`n[I2] SINGLE CANONICAL UI BUNDLE OWNERSHIP (swarmforge-editor -> swarmforge-client)" -ForegroundColor Yellow
 $clCount = $moduleKeySets["swarmforge-client"].Count
-if ($edCount -eq $clCount -and $edCount -gt 0) {
-    Write-Host ("  STATUS: PASS (swarmforge-editor and swarmforge-client share {0} identical keys)" -f $edCount) -ForegroundColor Green
+$edShadowDir = Join-Path $rootPath "swarmforge-editor\src\main\resources\i18n"
+if (-not (Test-Path $edShadowDir) -and $clCount -gt 0) {
+    Write-Host ("  STATUS: PASS (swarmforge-client owns single canonical bundle of {0} keys inherited by swarmforge-editor)" -f $clCount) -ForegroundColor Green
 } else {
-    $totalMissingKeys += [Math]::Abs($edCount - $clCount)
-    Write-Host ("  STATUS: FAIL (Key count divergence: Editor={0} vs Client={1})" -f $edCount, $clCount) -ForegroundColor Red
+    $totalMissingKeys++
+    Write-Host "  STATUS: FAIL (Duplicate/shadowing i18n directory detected in swarmforge-editor)" -ForegroundColor Red
 }
 
 # ------------------------------------------------------------------------------
@@ -262,7 +261,7 @@ Write-Host "`n==================================================================
 Write-Host " I18N & UI AUDIT SUMMARY" -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ("  I1. Missing/empty bundle keys (Java)  : {0}" -f $totalMissingKeys)
-Write-Host ("  I2. Editor/Client key count parity    : {0} / {1}" -f $edCount, $clCount)
+Write-Host ("  I2. Canonical UI bundle (client->ed)  : {0} keys (zero duplication)" -f $clCount)
 Write-Host ("  I3. Web locales key parity (5 langs)  : {0} missing (624 keys/lang)" -f $webMissing)
 Write-Host ("  I4. Candidate UI string literals      : {0}" -f $hardcodedHits.Count)
 Write-Host "================================================================================" -ForegroundColor Cyan

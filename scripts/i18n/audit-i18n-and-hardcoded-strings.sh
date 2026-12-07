@@ -20,7 +20,7 @@ echo " Reference: AGENTS.md (§ 4) & docs/CODE_EXCELLENCE_AND_ZERO_DEFECT_DIRECT
 echo "================================================================================"
 
 BUNDLES=("messages.properties" "messages_en.properties" "messages_fr.properties" "messages_de.properties" "messages_es.properties" "messages_zh.properties")
-MODULES=("swarmforge-editor/src/main/resources/i18n" "swarmforge-client/src/main/resources/i18n" "swarmforge-core/src/main/resources/i18n")
+MODULES=("swarmforge-client/src/main/resources/i18n" "swarmforge-core/src/main/resources/i18n")
 
 MISMATCH=0
 

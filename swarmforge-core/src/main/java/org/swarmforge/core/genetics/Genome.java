@@ -60,6 +60,15 @@ public class Genome {
                 RANDOM.nextBoolean() ? p1.aggressionLevel : p2.aggressionLevel);
     }
 
+    public static Genome fromHaplodiploid(HaplodiploidGenome hg) {
+        if (hg == null) return new Genome();
+        return new Genome(
+                Math.max(0.5f, hg.getForagingEfficiency()),
+                Math.max(0.5f, hg.getAggression()),
+                Math.max(0.5f, 2.0f - hg.getHeatTolerance() * 0.5f),
+                Math.max(0.1f, Math.min(1.0f, hg.getAggression() * 0.5f)));
+    }
+
     public float getSpeedMultiplier() {
         return speedMultiplier;
     }

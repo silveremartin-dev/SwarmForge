@@ -8,7 +8,7 @@ package org.swarmforge.client;
 
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
-import org.swarmforge.client.network.LocalServerManager;
+import org.swarmforge.client.network.ClientServerConnectionHandler;
 import org.swarmforge.client.ui.NestAlgorithm;
 import org.swarmforge.client.ui.NestGeneratorPane;
 import org.swarmforge.client.ui.NestPresetManager;
@@ -90,7 +90,7 @@ public final class ClientScenarioExecutionCoordinator {
         client.simControlPanel.setOnServerConnect(() -> {
             String host = client.simControlPanel.getServerHost();
             int port = client.simControlPanel.getServerPort();
-            boolean isOpen = LocalServerManager.isPortOpen(host, port);
+            boolean isOpen = ClientServerConnectionHandler.isPortOpen(host, port);
             if (!isOpen) {
                 String hLower = host != null ? host.toLowerCase().trim() : "";
                 if (hLower.equals("localhost") || hLower.equals("127.0.0.1") || hLower.equals("0.0.0.0") || hLower.isEmpty()) {
@@ -137,9 +137,9 @@ public final class ClientScenarioExecutionCoordinator {
                 try {
                     String host = client.simControlPanel.getServerHost();
                     int port = client.simControlPanel.getServerPort();
-                    boolean open = LocalServerManager.isPortOpen(host, port);
+                    boolean open = ClientServerConnectionHandler.isPortOpen(host, port);
                     if (!open && (!"localhost".equalsIgnoreCase(host) && !"127.0.0.1".equals(host))) {
-                        if (LocalServerManager.isPortOpen("localhost", 50051)) {
+                        if (ClientServerConnectionHandler.isPortOpen("localhost", 50051)) {
                             host = "localhost";
                             port = 50051;
                             open = true;
@@ -204,7 +204,7 @@ public final class ClientScenarioExecutionCoordinator {
                 int port = client.simControlPanel.getServerPort();
                 LOG.info("[SwarmForge Engine] Mode d'exécution Serveur SwarmForge ({}:{}) activé.", host, port);
                 if (client.networkClient != null && !client.networkClient.isConnected()) {
-                    boolean isOpen = LocalServerManager.isPortOpen(host, port);
+                    boolean isOpen = ClientServerConnectionHandler.isPortOpen(host, port);
                     if (!isOpen) {
                         String hLower = host != null ? host.toLowerCase().trim() : "";
                         if (hLower.equals("localhost") || hLower.equals("127.0.0.1") || hLower.equals("0.0.0.0") || hLower.isEmpty()) {

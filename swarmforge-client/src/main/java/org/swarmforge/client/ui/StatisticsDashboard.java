@@ -62,11 +62,7 @@ public class StatisticsDashboard extends VBox {
     public void updateIndividualTelemetryFromEntity(org.swarmforge.core.domain.Individual ant) { trackedAntCard.updateIndividualTelemetryFromEntity(ant); }
     private final VBox chartsContainer = new VBox(14);
     private final ComboBox<String> comboGraphView = new ComboBox<>(), comboTimeWindow = new ComboBox<>();
-    private final CheckBox chkTotalPop = new CheckBox(), chkWorkers = new CheckBox(), chkSoldiers = new CheckBox(), chkQueens = new CheckBox(), chkMales = new CheckBox();
-    private final CheckBox chkFood = new CheckBox(), chkWater = new CheckBox(), chkProtein = new CheckBox(), chkBirths = new CheckBox(), chkDeaths = new CheckBox();
-    private final CheckBox chkTemp = new CheckBox(), chkRain = new CheckBox(), chkPhero = new CheckBox(), chkTps = new CheckBox();
-    private final CheckBox chkForaging = new CheckBox(), chkDigging = new CheckBox(), chkNursing = new CheckBox(), chkGuarding = new CheckBox(), chkRoyalCare = new CheckBox(), chkResting = new CheckBox();
-    private final CheckBox chkAntHealth = new CheckBox(), chkAntEnergy = new CheckBox(), chkAntDistance = new CheckBox();
+    private record SeriesSpec(String labelKey, String ttKey, LineChart<Number, Number> chart, XYChart.Series<Number, Number> series) {}
     private final List<ColonyStats> historyList = new ArrayList<>();
     private final Label lblPopulation = new Label("0"), lblColoniesCount = new Label("0"), lblQueens = new Label("0"), lblWorkers = new Label("0"), lblSoldiers = new Label("0");
     private final Label lblFood = new Label("0.0"), lblWater = new Label("0.0"), lblTickRate = new Label("0 tps"), lblSimTime = new Label("00:00:00 (0.0 s)");
@@ -202,39 +198,37 @@ public class StatisticsDashboard extends VBox {
         chartPerformance = createChart("stats.chart.performance.title", "stats.chart.performance.y");
         chartIndividualAnt = createChart("stats.chart.individual.title", "stats.chart.individual.y");
 
-        bindSeriesCheckbox(chkTotalPop, "stats.population_total", "stats.chk.total_pop.tt", chartCastes, totalPopSeries);
-        bindSeriesCheckbox(chkWorkers, "stats.workers", "stats.chk.workers.tt", chartCastes, workersSeries);
-        bindSeriesCheckbox(chkSoldiers, "stats.soldiers", "stats.chk.soldiers.tt", chartCastes, soldiersSeries);
-        bindSeriesCheckbox(chkQueens, "stats.queens", "stats.chk.queens.tt", chartCastes, queensSeries);
-        bindSeriesCheckbox(chkMales, "stats.chk.males", null, chartCastes, malesSeries);
-
-        bindSeriesCheckbox(chkForaging, "stats.behavior.foraging", null, chartBehaviors, behaviorForagingSeries);
-        bindSeriesCheckbox(chkDigging, "stats.behavior.digging", null, chartBehaviors, behaviorDiggingSeries);
-        bindSeriesCheckbox(chkNursing, "stats.behavior.nursing", null, chartBehaviors, behaviorNursingSeries);
-        bindSeriesCheckbox(chkGuarding, "stats.behavior.guarding", null, chartBehaviors, behaviorGuardingSeries);
-        bindSeriesCheckbox(chkRoyalCare, "stats.behavior.royal_care", null, chartBehaviors, behaviorRoyalCareSeries);
-        bindSeriesCheckbox(chkResting, "stats.behavior.resting", null, chartBehaviors, behaviorRestingSeries);
-
-        bindSeriesCheckbox(chkFood, "stats.food", "stats.chk.food.tt", chartResources, foodSeries);
-        bindSeriesCheckbox(chkWater, "stats.water", "stats.chk.water.tt", chartResources, waterSeries);
-        bindSeriesCheckbox(chkProtein, "stats.chk.protein", null, chartResources, proteinSeries);
-        bindSeriesCheckbox(chkBirths, "stats.births", "stats.chk.births.tt", chartResources, birthsSeries);
-        bindSeriesCheckbox(chkDeaths, "stats.deaths", "stats.chk.deaths.tt", chartResources, deathsSeries);
-        bindSeriesCheckbox(chkTemp, "stats.chk.temp", null, chartWeather, tempSeries);
-        bindSeriesCheckbox(chkRain, "stats.chk.rain", null, chartWeather, rainSeries);
-        bindSeriesCheckbox(chkPhero, "stats.chk.phero", null, chartWeather, pheroSeries);
-        bindSeriesCheckbox(chkTps, "stats.tps", "stats.chk.tps.tt", chartPerformance, tpsSeries);
-        bindSeriesCheckbox(chkAntHealth, "stats.chk.ant_health", null, chartIndividualAnt, antHealthSeries);
-        bindSeriesCheckbox(chkAntEnergy, "stats.chk.ant_energy", null, chartIndividualAnt, antEnergySeries);
-        bindSeriesCheckbox(chkAntDistance, "stats.chk.ant_distance", null, chartIndividualAnt, antDistanceSeries);
-
-        FlowPane checkFlow = new FlowPane(12, 6,
-                chkTotalPop, chkWorkers, chkSoldiers, chkQueens, chkMales,
-                chkForaging, chkDigging, chkNursing, chkGuarding, chkRoyalCare, chkResting,
-                chkFood, chkWater, chkProtein, chkBirths, chkDeaths,
-                chkTemp, chkRain, chkPhero, chkTps,
-                chkAntHealth, chkAntEnergy, chkAntDistance
+        List<SeriesSpec> specs = List.of(
+                new SeriesSpec("stats.population_total", "stats.chk.total_pop.tt", chartCastes, totalPopSeries),
+                new SeriesSpec("stats.workers", "stats.chk.workers.tt", chartCastes, workersSeries),
+                new SeriesSpec("stats.soldiers", "stats.chk.soldiers.tt", chartCastes, soldiersSeries),
+                new SeriesSpec("stats.queens", "stats.chk.queens.tt", chartCastes, queensSeries),
+                new SeriesSpec("stats.chk.males", null, chartCastes, malesSeries),
+                new SeriesSpec("stats.behavior.foraging", null, chartBehaviors, behaviorForagingSeries),
+                new SeriesSpec("stats.behavior.digging", null, chartBehaviors, behaviorDiggingSeries),
+                new SeriesSpec("stats.behavior.nursing", null, chartBehaviors, behaviorNursingSeries),
+                new SeriesSpec("stats.behavior.guarding", null, chartBehaviors, behaviorGuardingSeries),
+                new SeriesSpec("stats.behavior.royal_care", null, chartBehaviors, behaviorRoyalCareSeries),
+                new SeriesSpec("stats.behavior.resting", null, chartBehaviors, behaviorRestingSeries),
+                new SeriesSpec("stats.food", "stats.chk.food.tt", chartResources, foodSeries),
+                new SeriesSpec("stats.water", "stats.chk.water.tt", chartResources, waterSeries),
+                new SeriesSpec("stats.chk.protein", null, chartResources, proteinSeries),
+                new SeriesSpec("stats.births", "stats.chk.births.tt", chartResources, birthsSeries),
+                new SeriesSpec("stats.deaths", "stats.chk.deaths.tt", chartResources, deathsSeries),
+                new SeriesSpec("stats.chk.temp", null, chartWeather, tempSeries),
+                new SeriesSpec("stats.chk.rain", null, chartWeather, rainSeries),
+                new SeriesSpec("stats.chk.phero", null, chartWeather, pheroSeries),
+                new SeriesSpec("stats.tps", "stats.chk.tps.tt", chartPerformance, tpsSeries),
+                new SeriesSpec("stats.chk.ant_health", null, chartIndividualAnt, antHealthSeries),
+                new SeriesSpec("stats.chk.ant_energy", null, chartIndividualAnt, antEnergySeries),
+                new SeriesSpec("stats.chk.ant_distance", null, chartIndividualAnt, antDistanceSeries)
         );
+        FlowPane checkFlow = new FlowPane(12, 6);
+        for (SeriesSpec spec : specs) {
+            CheckBox chk = new CheckBox();
+            bindSeriesCheckbox(chk, spec.labelKey(), spec.ttKey(), spec.chart(), spec.series());
+            checkFlow.getChildren().add(chk);
+        }
         selectorBox.getChildren().addAll(lblSelect, checkFlow);
 
         updateSeriesNames();

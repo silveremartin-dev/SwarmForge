@@ -63,68 +63,11 @@ public class JmeViewportInteractionController {
                     CollisionResult closes = results.getClosestCollision();
                     Geometry geom = closes.getGeometry();
 
-                    if (app.isIndividualTrackingEnabled) {
-                        for (int i = 0; i < results.size(); i++) {
-                            Geometry hitGeom = results.getCollision(i).getGeometry();
-                            Spatial antSpatial = hitGeom;
-                            while (antSpatial != null && antSpatial.getUserData("ID") == null) {
-                                antSpatial = antSpatial.getParent();
-                            }
-                            if (antSpatial != null && antSpatial.getUserData("ID") != null) {
-                                selectAndFollowAnt((String) antSpatial.getUserData("ID"), (String) antSpatial.getUserData("LifeStage"));
-                                return;
-                            }
-                        }
-
-                        String bestAntId = null;
-                        String bestAntStage = null;
-                        float bestDistSq = Float.MAX_VALUE;
-                        boolean bestIsAdult = false;
-                        float maxClickRadiusSq = 28.0f * 28.0f;
-
-                        for (Map.Entry<String, Spatial> entry : app.antVisuals.entrySet()) {
-                            Spatial antSpatial = entry.getValue();
-                            if (antSpatial != null && antSpatial.getCullHint() != Spatial.CullHint.Always) {
-                                Vector3f antPos = antSpatial.getWorldTranslation();
-                                Vector3f screenPos = cam.getScreenCoordinates(antPos);
-                                if (screenPos.z >= 0f && screenPos.z <= 1.0f) {
-                                    float dx = screenPos.x - click2d.x;
-                                    float dy = screenPos.y - click2d.y;
-                                    float distSq = dx * dx + dy * dy;
-                                    if (distSq <= maxClickRadiusSq) {
-                                        String stage = antSpatial.getUserData("LifeStage") != null ? (String) antSpatial.getUserData("LifeStage") : "ADULT";
-                                        boolean isAdult = "ADULT".equalsIgnoreCase(stage);
-                                        if (bestAntId == null || (isAdult && !bestIsAdult) || (isAdult == bestIsAdult && distSq < bestDistSq)) {
-                                            bestAntId = entry.getKey();
-                                            bestAntStage = stage;
-                                            bestDistSq = distSq;
-                                            bestIsAdult = isAdult;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (bestAntId != null) {
-                            selectAndFollowAnt(bestAntId, bestAntStage);
-                            return;
-                        }
+                    if (app.isIndividualTrackingEnabled && tryPickAnt(results, cam, click2d.x, click2d.y)) {
+                        return;
                     }
-
-                    Spatial chamberSpatial = geom;
-                    while (chamberSpatial != null && chamberSpatial.getUserData("ChamberID") == null && (chamberSpatial.getName() == null || !chamberSpatial.getName().startsWith("Node_"))) {
-                        chamberSpatial = chamberSpatial.getParent();
-                    }
-                    if (chamberSpatial != null) {
-                        String chamberIdStr = (String) chamberSpatial.getUserData("ChamberID");
-                        if (chamberIdStr == null && chamberSpatial.getName() != null && chamberSpatial.getName().startsWith("Node_")) {
-                            chamberIdStr = chamberSpatial.getName().substring(5);
-                        }
-                        if (chamberIdStr != null && app.selectionListener != null) {
-                            final String fChamberId = chamberIdStr;
-                            Platform.runLater(() -> app.selectionListener.onChamberSelected(fChamberId));
-                            return;
-                        }
+                    if (tryPickChamber(geom)) {
+                        return;
                     }
 
                     String[] parts = geom.getName().split("_");
@@ -247,6 +190,64 @@ public class JmeViewportInteractionController {
         }
     }
 
+    private boolean tryPickAnt(CollisionResults results, Camera cam, float screenX, float screenY) {
+        for (int i = 0; i < results.size(); i++) {
+            Spatial antSpatial = results.getCollision(i).getGeometry();
+            while (antSpatial != null && antSpatial.getUserData("ID") == null) {
+                antSpatial = antSpatial.getParent();
+            }
+            if (antSpatial != null && antSpatial.getUserData("ID") != null) {
+                String stage = antSpatial.getUserData("LifeStage") != null ? (String) antSpatial.getUserData("LifeStage") : "ADULT";
+                selectAndFollowAnt((String) antSpatial.getUserData("ID"), stage);
+                return true;
+            }
+        }
+        String bestAntId = null, bestAntStage = null;
+        float bestDistSq = Float.MAX_VALUE;
+        boolean bestIsAdult = false;
+        float maxClickRadiusSq = 28.0f * 28.0f;
+        for (Map.Entry<String, Spatial> entry : app.antVisuals.entrySet()) {
+            Spatial antSpatial = entry.getValue();
+            if (antSpatial != null && antSpatial.getCullHint() != Spatial.CullHint.Always) {
+                Vector3f screenPos = cam.getScreenCoordinates(antSpatial.getWorldTranslation());
+                if (screenPos.z >= 0f && screenPos.z <= 1.0f) {
+                    float dx = screenPos.x - screenX, dy = screenPos.y - screenY;
+                    float distSq = dx * dx + dy * dy;
+                    if (distSq <= maxClickRadiusSq) {
+                        String stage = antSpatial.getUserData("LifeStage") != null ? (String) antSpatial.getUserData("LifeStage") : "ADULT";
+                        boolean isAdult = "ADULT".equalsIgnoreCase(stage);
+                        if (bestAntId == null || (isAdult && !bestIsAdult) || (isAdult == bestIsAdult && distSq < bestDistSq)) {
+                            bestAntId = entry.getKey(); bestAntStage = stage; bestDistSq = distSq; bestIsAdult = isAdult;
+                        }
+                    }
+                }
+            }
+        }
+        if (bestAntId != null) {
+            selectAndFollowAnt(bestAntId, bestAntStage);
+            return true;
+        }
+        return false;
+    }
+
+    private boolean tryPickChamber(Spatial startSpatial) {
+        Spatial chamberSpatial = startSpatial;
+        while (chamberSpatial != null && chamberSpatial.getUserData("ChamberID") == null && (chamberSpatial.getName() == null || !chamberSpatial.getName().startsWith("Node_"))) {
+            chamberSpatial = chamberSpatial.getParent();
+        }
+        if (chamberSpatial == null) return false;
+        String chamberIdStr = (String) chamberSpatial.getUserData("ChamberID");
+        if (chamberIdStr == null && chamberSpatial.getName() != null && chamberSpatial.getName().startsWith("Node_")) {
+            chamberIdStr = chamberSpatial.getName().substring(5);
+        }
+        if (chamberIdStr != null && app.selectionListener != null) {
+            final String fChamberId = chamberIdStr;
+            Platform.runLater(() -> app.selectionListener.onChamberSelected(fChamberId));
+            return true;
+        }
+        return false;
+    }
+
     void pick(double fxX, double fxY, double paneW, double paneH) {
         app.enqueueTask(() -> {
             Camera cam = app.getCamera();
@@ -262,51 +263,7 @@ public class JmeViewportInteractionController {
             CollisionResults results = new CollisionResults();
             app.getRootNode().collideWith(ray, results);
 
-            for (int i = 0; i < results.size(); i++) {
-                Geometry hitGeom = results.getCollision(i).getGeometry();
-                Spatial antSpatial = hitGeom;
-                while (antSpatial != null && antSpatial.getUserData("ID") == null) {
-                    antSpatial = antSpatial.getParent();
-                }
-                if (antSpatial != null && antSpatial.getUserData("ID") != null) {
-                    String antId = (String) antSpatial.getUserData("ID");
-                    String stage = antSpatial.getUserData("LifeStage") != null ? (String) antSpatial.getUserData("LifeStage") : "ADULT";
-                    selectAndFollowAnt(antId, stage);
-                    return;
-                }
-            }
-
-            String bestAntId = null;
-            String bestAntStage = null;
-            float bestDistSq = Float.MAX_VALUE;
-            boolean bestIsAdult = false;
-            float maxClickRadiusSq = 28.0f * 28.0f;
-
-            for (Map.Entry<String, Spatial> entry : app.antVisuals.entrySet()) {
-                Spatial antSpatial = entry.getValue();
-                if (antSpatial != null && antSpatial.getCullHint() != Spatial.CullHint.Always) {
-                    Vector3f antPos = antSpatial.getWorldTranslation();
-                    Vector3f screenPos = cam.getScreenCoordinates(antPos);
-                    if (screenPos.z >= 0f && screenPos.z <= 1.0f) {
-                        float dx = screenPos.x - jmeX;
-                        float dy = screenPos.y - jmeY;
-                        float distSq = dx * dx + dy * dy;
-                        if (distSq <= maxClickRadiusSq) {
-                            String stage = antSpatial.getUserData("LifeStage") != null ? (String) antSpatial.getUserData("LifeStage") : "ADULT";
-                            boolean isAdult = "ADULT".equalsIgnoreCase(stage);
-                            if (bestAntId == null || (isAdult && !bestIsAdult) || (isAdult == bestIsAdult && distSq < bestDistSq)) {
-                                bestAntId = entry.getKey();
-                                bestAntStage = stage;
-                                bestDistSq = distSq;
-                                bestIsAdult = isAdult;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (bestAntId != null) {
-                selectAndFollowAnt(bestAntId, bestAntStage);
+            if (tryPickAnt(results, cam, jmeX, jmeY)) {
                 return;
             }
 
@@ -314,20 +271,8 @@ public class JmeViewportInteractionController {
                 CollisionResult closes = results.getClosestCollision();
 
                 for (int i = 0; i < results.size(); i++) {
-                    Spatial chamberSpatial = results.getCollision(i).getGeometry();
-                    while (chamberSpatial != null && chamberSpatial.getUserData("ChamberID") == null && (chamberSpatial.getName() == null || !chamberSpatial.getName().startsWith("Node_"))) {
-                        chamberSpatial = chamberSpatial.getParent();
-                    }
-                    if (chamberSpatial != null) {
-                        String chamberIdStr = (String) chamberSpatial.getUserData("ChamberID");
-                        if (chamberIdStr == null && chamberSpatial.getName() != null && chamberSpatial.getName().startsWith("Node_")) {
-                            chamberIdStr = chamberSpatial.getName().substring(5);
-                        }
-                        if (chamberIdStr != null && app.selectionListener != null) {
-                            final String fChamberId = chamberIdStr;
-                            Platform.runLater(() -> app.selectionListener.onChamberSelected(fChamberId));
-                            return;
-                        }
+                    if (tryPickChamber(results.getCollision(i).getGeometry())) {
+                        return;
                     }
                 }
 

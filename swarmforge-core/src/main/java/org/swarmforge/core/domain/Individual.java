@@ -433,7 +433,7 @@ public class Individual implements java.io.Serializable, AgentView, IndividualCo
 
     public Personality getPersonality() { return personality; }
     public void setPersonality(Personality p) { this.personality = p; }
-    public Genome getGenome() { return genome; }
+    public Genome getGenome() { return genome != null ? genome : (haplodiploidGenome != null ? Genome.fromHaplodiploid(haplodiploidGenome) : null); }
     public void setGenome(Genome g) { this.genome = g; }
     public org.swarmforge.core.genetics.HaplodiploidGenome getHaplodiploidGenome() { return haplodiploidGenome; }
     public void setHaplodiploidGenome(org.swarmforge.core.genetics.HaplodiploidGenome g) { this.haplodiploidGenome = g; }

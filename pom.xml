@@ -45,8 +45,8 @@
     <modules>
         <module>swarmforge-core</module>
         <module>swarmforge-server</module>
-        <module>swarmforge-editor</module>        <!-- Asset Editor & Simulation Studio -->
         <module>swarmforge-client</module>        <!-- Dedicated Viewer & Simulator Client -->
+        <module>swarmforge-editor</module>        <!-- Asset Editor & Simulation Studio -->
         <module>swarmforge-compute</module>       <!-- Distributed Compute Node -->
         <module>swarmforge-plugins</module>
         <module>swarmforge-benchmarks</module>

@@ -62,17 +62,18 @@ public class SimulationConfigGridBuilder {
         lbl1World.textProperty().bind(i18n.createStringBinding("sim.step1.world"));
         lbl1World.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
         lbl1World.getStyleClass().add("accent-title");
-        lbl1World.setTooltip(new Tooltip("3D biotope and terrain relief type loaded from WorldPresetManager."));
+        lbl1World.tooltipProperty().bind(i18n.createTooltipBinding("sim.config.world.tt"));
 
         Label lbl2Weather = new Label();
         lbl2Weather.textProperty().bind(i18n.createStringBinding("sim.step2.weather"));
         lbl2Weather.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
         lbl2Weather.getStyleClass().add("accent-title");
-        lbl2Weather.setTooltip(new Tooltip("Climate profile and seasonal weather from WeatherPresetManager."));
+        lbl2Weather.tooltipProperty().bind(i18n.createTooltipBinding("sim.config.weather.tt"));
 
         Button btnAlignWeather = new Button();
         btnAlignWeather.textProperty().bind(i18n.createStringBinding("sim.btn.align_weather"));
-        btnAlignWeather.setStyle("-fx-background-color: #334155; -fx-text-fill: #e2e8f0; -fx-font-size: 10px;");
+        btnAlignWeather.getStyleClass().add("btn-secondary");
+        btnAlignWeather.setStyle("-fx-font-size: 10px;");
         btnAlignWeather.tooltipProperty().bind(i18n.createTooltipBinding("sim.btn.align_weather.tt"));
         btnAlignWeather.setOnAction(e -> panel.alignWeatherWithWorld(true));
 
@@ -100,20 +101,23 @@ public class SimulationConfigGridBuilder {
         TextField txtRealCity = new TextField("Paris");
         txtRealCity.setPrefWidth(125);
         txtRealCity.setStyle("-fx-font-size: 10px;");
-        txtRealCity.setPromptText("Ville ou Lat, Lon...");
-        Button btnFetchReal = new Button("Obtenir");
-        btnFetchReal.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: bold;");
+        txtRealCity.promptTextProperty().bind(i18n.createStringBinding("sim.config.city.prompt"));
+        Button btnFetchReal = new Button();
+        btnFetchReal.textProperty().bind(i18n.createStringBinding("sim.config.weather.fetch"));
+        btnFetchReal.getStyleClass().add("btn-primary");
+        btnFetchReal.setStyle("-fx-font-size: 10px; -fx-font-weight: bold;");
         btnFetchReal.setOnAction(e -> panel.fetchRealWeather(txtRealCity.getText()));
         txtRealCity.setOnAction(e -> panel.fetchRealWeather(txtRealCity.getText()));
 
         Button btnSyncFromWorld = new Button();
         btnSyncFromWorld.setGraphic(new FontIcon(Feather.MAP_PIN));
-        btnSyncFromWorld.setStyle("-fx-background-color: #334155; -fx-text-fill: #38bdf8; -fx-font-size: 10px;");
-        btnSyncFromWorld.setTooltip(new Tooltip("Synchroniser avec les coordonnées (Lat/Lon/Alt) du Monde actuel"));
+        btnSyncFromWorld.getStyleClass().add("btn-secondary");
+        btnSyncFromWorld.setStyle("-fx-font-size: 10px;");
+        btnSyncFromWorld.tooltipProperty().bind(i18n.createTooltipBinding("sim.config.sync_world.tt"));
         btnSyncFromWorld.setOnAction(e -> panel.fetchRealWeatherFromWorld(txtRealCity));
 
-        panel.lblRealWeatherStatus.setStyle("-fx-font-size: 10px; -fx-text-fill: #94a3b8;");
-        panel.lblRealWeatherStatus.setText("Cliquez pour charger Open-Meteo");
+        panel.lblRealWeatherStatus.setStyle("-fx-font-size: 10px;");
+        panel.lblRealWeatherStatus.setText(i18n.get("sim.config.openmeteo.prompt", "Click to load Open-Meteo"));
 
         HBox realWeatherRow = new HBox(5, txtRealCity, btnFetchReal, btnSyncFromWorld, panel.lblRealWeatherStatus);
         realWeatherRow.setAlignment(Pos.CENTER_LEFT);
@@ -166,15 +170,16 @@ public class SimulationConfigGridBuilder {
         lblSeedTitle.textProperty().bind(i18n.createStringBinding("sim.step4.seed"));
         lblSeedTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
         lblSeedTitle.getStyleClass().add("accent-title");
-        lblSeedTitle.setTooltip(new Tooltip("Master random seed controlling exact scenario determinism and reproducibility."));
+        lblSeedTitle.tooltipProperty().bind(i18n.createTooltipBinding("sim.config.seed.tt"));
 
         panel.txtSeed.setPrefWidth(110);
         panel.txtSeed.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
-        panel.txtSeed.setTooltip(new Tooltip("Numerical value of the random seed."));
+        panel.txtSeed.tooltipProperty().bind(i18n.createTooltipBinding("sim.config.seed_val.tt"));
 
         Button btnRandSeed = new Button();
         btnRandSeed.textProperty().bind(i18n.createStringBinding("sim.btn.rand_seed"));
-        btnRandSeed.setStyle("-fx-background-color: #334155; -fx-text-fill: white; -fx-font-size: 10px;");
+        btnRandSeed.getStyleClass().add("btn-secondary");
+        btnRandSeed.setStyle("-fx-font-size: 10px;");
         btnRandSeed.tooltipProperty().bind(i18n.createTooltipBinding("sim.btn.rand_seed.tt"));
         btnRandSeed.disableProperty().bind(panel.txtSeed.disabledProperty());
         btnRandSeed.setOnAction(e -> {
@@ -201,7 +206,7 @@ public class SimulationConfigGridBuilder {
         lbl4Step.textProperty().bind(i18n.createStringBinding("sim.step5.step"));
         lbl4Step.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
         lbl4Step.getStyleClass().add("accent-title");
-        lbl4Step.setTooltip(new Tooltip("Defines the Δt numerical integration fidelity for physics and ethology equations."));
+        lbl4Step.tooltipProperty().bind(i18n.createTooltipBinding("sim.config.dt.tt"));
 
         panel.scenarioStepCombo.getItems().setAll(
                 "16.6 ms (60 Hz - Max Physics Fidelity / Default)",
@@ -213,7 +218,7 @@ public class SimulationConfigGridBuilder {
         panel.scenarioStepCombo.getSelectionModel().selectFirst();
         panel.scenarioStepCombo.setPrefWidth(160);
         panel.scenarioStepCombo.setStyle("-fx-font-size: 11px;");
-        panel.scenarioStepCombo.setTooltip(new Tooltip("Fixed Δt calculation step persisted in scenario (guaranteeing perfect seed-based determinism)."));
+        panel.scenarioStepCombo.tooltipProperty().bind(i18n.createTooltipBinding("sim.config.dt_combo.tt"));
         panel.scenarioStepCombo.setOnAction(e -> {
             int idx = panel.scenarioStepCombo.getSelectionModel().getSelectedIndex();
             switch (idx) {

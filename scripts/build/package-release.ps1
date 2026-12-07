@@ -95,9 +95,9 @@ Copy-Item "$RepoRoot\scripts\run\*.bat" "$StagingDir\scripts\run\" -Force -Error
 Copy-Item "$RepoRoot\scripts\run\*.sh" "$StagingDir\scripts\run\" -Force -ErrorAction SilentlyContinue
 
 # Root launchers for convenience
-Set-Content -Path "$StagingDir\run-editor.bat" -Value "@echo off`r`ntitle SwarmForge Studio Editor`r`ncd /d `"%~dp0`"`r`njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp `"swarmforge-editor.jar;swarmforge-core.jar;swarmforge-server.jar;lib/*`" org.swarmforge.client.Launcher %*`r`npause`r`n"
+Set-Content -Path "$StagingDir\run-editor.bat" -Value "@echo off`r`ntitle SwarmForge Studio Editor`r`ncd /d `"%~dp0`"`r`njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp `"swarmforge-editor.jar;swarmforge-client.jar;swarmforge-server.jar;swarmforge-core.jar;lib/*`" org.swarmforge.client.Launcher %*`r`npause`r`n"
 Set-Content -Path "$StagingDir\run-server.bat" -Value "@echo off`r`ntitle SwarmForge Dedicated Server`r`ncd /d `"%~dp0`"`r`njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp `"swarmforge-server.jar;swarmforge-core.jar;lib/*`" org.swarmforge.server.SwarmForgeServer %*`r`npause`r`n"
-Set-Content -Path "$StagingDir\run-client.bat" -Value "@echo off`r`ntitle SwarmForge 3D Client Viewer`r`ncd /d `"%~dp0`"`r`njava -Xmx2g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp `"swarmforge-client.jar;swarmforge-editor.jar;swarmforge-server.jar;swarmforge-core.jar;lib/*`" org.swarmforge.client.ClientApp %*`r`npause`r`n"
+Set-Content -Path "$StagingDir\run-client.bat" -Value "@echo off`r`ntitle SwarmForge 3D Client Viewer`r`ncd /d `"%~dp0`"`r`njava -Xmx2g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp `"swarmforge-client.jar;swarmforge-core.jar;lib/*`" org.swarmforge.client.ClientApp %*`r`npause`r`n"
 Set-Content -Path "$StagingDir\run-computenode.bat" -Value "@echo off`r`ntitle SwarmForge Compute Node`r`ncd /d `"%~dp0`"`r`njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp `"swarmforge-compute.jar;swarmforge-core.jar;lib/*`" org.swarmforge.compute.ComputeNodeApp %*`r`npause`r`n"
 
 Write-Host "`n[4/4] Creating zip release archive..." -ForegroundColor Yellow

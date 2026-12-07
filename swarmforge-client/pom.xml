@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   SwarmForge - Eusocial Insect Simulation
-  Client (Viewer) - Connects to server and visualizes running simulations
-  
+  Client (Viewer) - Standalone desktop 3D simulation client & shared UI/3D runtime (zero server dependency)
+
   MIT License
   Copyright (c) 2022-2026 Silvère Martin-Michiellot
   AI Assistant: Gemini (Google DeepMind)
@@ -20,29 +20,22 @@
 
     <artifactId>swarmforge-client</artifactId>
     <name>SwarmForge Client</name>
-    <description>Simulation viewer client - connects to server, displays running simulations with God Mode</description>
+    <description>Standalone 3D simulation viewer client and shared UI/rendering runtime (depends only on swarmforge-core)</description>
 
     <dependencies>
         <dependency>
             <groupId>org.swarmforge</groupId>
             <artifactId>swarmforge-core</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.swarmforge</groupId>
-            <artifactId>swarmforge-editor</artifactId>
-            <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.swarmforge</groupId>
-                    <artifactId>swarmforge-server</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        
+
         <!-- jMonkeyEngine for 3D -->
         <dependency>
             <groupId>org.jmonkeyengine</groupId>
             <artifactId>jme3-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jmonkeyengine</groupId>
+            <artifactId>jme3-terrain</artifactId>
         </dependency>
         <dependency>
             <groupId>org.jmonkeyengine</groupId>
@@ -52,8 +45,16 @@
             <groupId>org.jmonkeyengine</groupId>
             <artifactId>jme3-lwjgl3</artifactId>
         </dependency>
-        
-        <!-- JavaFX for UI -->
+        <dependency>
+            <groupId>org.jmonkeyengine</groupId>
+            <artifactId>jme3-plugins</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jmonkeyengine</groupId>
+            <artifactId>jme3-jogg</artifactId>
+        </dependency>
+
+        <!-- JavaFX for UI & Media -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
@@ -62,8 +63,12 @@
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
         </dependency>
-        
-        <!-- gRPC for server communication (aligned with core/editor grpc-netty) -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-media</artifactId>
+        </dependency>
+
+        <!-- gRPC for remote server communication -->
         <dependency>
             <groupId>io.grpc</groupId>
             <artifactId>grpc-netty</artifactId>
@@ -73,6 +78,58 @@
             <artifactId>grpc-stub</artifactId>
         </dependency>
 
+        <!-- Video Encoding (JCodec pure Java MP4 encoder) -->
+        <dependency>
+            <groupId>org.jcodec</groupId>
+            <artifactId>jcodec</artifactId>
+            <version>0.2.5</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jcodec</groupId>
+            <artifactId>jcodec-javase</artifactId>
+            <version>0.2.5</version>
+        </dependency>
+
+        <!-- Icons (Ikonli Feather) -->
+        <dependency>
+            <groupId>org.kordamp.ikonli</groupId>
+            <artifactId>ikonli-javafx</artifactId>
+            <version>12.3.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kordamp.ikonli</groupId>
+            <artifactId>ikonli-feather-pack</artifactId>
+            <version>12.3.1</version>
+        </dependency>
+
+        <!-- Native Windows Taskbar Integration -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+        </dependency>
+
+        <!-- Testing -->
+        <dependency>
+            <groupId>org.testfx</groupId>
+            <artifactId>testfx-core</artifactId>
+            <version>4.0.18</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testfx</groupId>
+            <artifactId>testfx-junit5</artifactId>
+            <version>4.0.18</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -86,7 +143,6 @@
                 </configuration>
             </plugin>
 
-            <!-- Exec Plugin for running via exec:java -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
