@@ -6,7 +6,12 @@
 
 set -euo pipefail
 
-VERSION="1.0.0-beta.3"
+SCRIPT_DIR_INIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VERSION="$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$SCRIPT_DIR_INIT/../../pom.xml" | head -n 1)"
+if [[ -z "$VERSION" ]]; then
+  echo "ERROR: Could not resolve project version from pom.xml. Pass --version explicitly." >&2
+  exit 1
+fi
 SKIP_BUILD=false
 PUBLISH_GH=false
 

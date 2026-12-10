@@ -9,7 +9,7 @@ param(
     [string]$Platform = "windows",
 
     [Parameter()]
-    [string]$Version = "1.0.0-beta.4",
+    [string]$Version,
 
     [Parameter()]
     [switch]$SkipBuild,
@@ -23,6 +23,18 @@ $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = (Resolve-Path "$ScriptDir\..\..").Path
 Set-Location $RepoRoot
+
+if (-not $Version) {
+    $PomPath = Join-Path $RepoRoot "pom.xml"
+    if (Test-Path $PomPath) {
+        [xml]$PomXml = Get-Content $PomPath
+        $Version = $PomXml.project.version
+    }
+    if (-not $Version) {
+        Write-Error "Could not resolve project version from $PomPath. Pass -Version explicitly."
+        exit 1
+    }
+}
 
 Write-Host "==============================================================================" -ForegroundColor Cyan
 Write-Host "   SwarmForge v$Version - Release Packager (Platform: $Platform)" -ForegroundColor Cyan
