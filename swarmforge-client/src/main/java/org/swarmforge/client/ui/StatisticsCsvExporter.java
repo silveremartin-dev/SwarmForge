@@ -45,12 +45,13 @@ public final class StatisticsCsvExporter {
                     String timeFormatted = formatTime(s.simTicks, s.stepTimeSeconds);
                     String localTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
 
-                    writer.printf("%s;%.2f;%s;%d;%.4f;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%.2f;%.2f;%.2f;%.1f;%.1f;%.2f;%d;%d;%s%n",
+                    String safeEvent = s.activeEvent != null ? s.activeEvent.replace(";", ",").replace("\n", " ").replace("\r", "") : "";
+                    writer.printf(java.util.Locale.ROOT, "%s;%.2f;%s;%d;%.4f;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%.2f;%.2f;%.2f;%.1f;%.1f;%.2f;%d;%d;%s%n",
                             localTime, timeSec, timeFormatted, s.simTicks, s.stepTimeSeconds,
                             s.population, s.queens, s.workers, s.soldiers,
                             s.stateForaging, s.stateDigging, s.stateNursing, s.stateGuarding, s.stateRoyalCare, s.stateResting,
                             s.food, s.water, s.protein, s.temperature, s.rainfall,
-                            s.tickRate, s.births, s.deaths, s.activeEvent);
+                            s.tickRate, s.births, s.deaths, safeEvent);
                 }
                 ThemeManager.createAlert(Alert.AlertType.INFORMATION, i18n.get("stats.export.success", file.getAbsolutePath())).show();
             } catch (Exception ex) {
@@ -61,8 +62,8 @@ public final class StatisticsCsvExporter {
 
     public static String formatTime(long ticks, double stepSeconds) {
         double totalSeconds = ticks * stepSeconds;
-        long wholeSec = (long) totalSeconds;
-        long hours = wholeSec / 3600;
+        long wholeSec = Math.max(0L, (long) totalSeconds);
+        long hours = (wholeSec % 86400) / 3600;
         long minutes = (wholeSec % 3600) / 60;
         long seconds = wholeSec % 60;
         long cs = (long) Math.round((totalSeconds - Math.floor(totalSeconds)) * 100);

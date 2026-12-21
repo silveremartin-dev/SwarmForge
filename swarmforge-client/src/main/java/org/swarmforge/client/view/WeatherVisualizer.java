@@ -98,9 +98,11 @@ public class WeatherVisualizer {
             precipitationRenderer.setWorldDimensions(this.worldWidth, this.worldHeight);
             if (mistNode != null) mistNode.removeFromParent();
             if (fireNode != null) fireNode.removeFromParent();
+            if (groundCoverRenderer != null) groundCoverRenderer.detach();
             groundCoverRenderer = new WeatherGroundCoverRenderer(rootNode, assetManager, this.worldWidth, this.worldHeight);
             rebuildClouds();
             initMistAndFire();
+            initGodRays();
             initGroundSnowAndIceCover();
         }
     }
@@ -140,6 +142,7 @@ public class WeatherVisualizer {
             Material cloudMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
             cloudMat.setColor("Color", new ColorRGBA(0.96f, 0.97f, 1.0f, 0.55f));
             cloudMat.getAdditionalRenderState().setBlendMode(com.jme3.material.RenderState.BlendMode.Alpha);
+            cloudMat.getAdditionalRenderState().setDepthWrite(false);
 
             Sphere cloudPuff = new Sphere(12, 12, 6.5f);
             for (int cluster = 0; cluster < 6; cluster++) {
@@ -150,6 +153,7 @@ public class WeatherVisualizer {
                 for (int p = 0; p < 4; p++) {
                     Geometry puff = new Geometry("CloudPuff_" + cluster + "_" + p, cloudPuff);
                     puff.setMaterial(cloudMat);
+                    puff.setQueueBucket(com.jme3.renderer.queue.RenderQueue.Bucket.Transparent);
                     puff.setLocalTranslation(
                             cx + (float) ((Math.random() - 0.5) * 8.0),
                             cy + (float) ((Math.random() - 0.5) * 3.0),
@@ -204,11 +208,13 @@ public class WeatherVisualizer {
         Material mistMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
         mistMat.setColor("Color", new ColorRGBA(0.92f, 0.96f, 1.0f, 0.18f));
         mistMat.getAdditionalRenderState().setBlendMode(com.jme3.material.RenderState.BlendMode.Alpha);
+        mistMat.getAdditionalRenderState().setDepthWrite(false);
 
         Sphere mistPuff = new Sphere(8, 8, 4.0f);
         for (int i = 0; i < 12; i++) {
             Geometry g = new Geometry("GroundMistPuff_" + i, mistPuff);
             g.setMaterial(mistMat);
+            g.setQueueBucket(com.jme3.renderer.queue.RenderQueue.Bucket.Transparent);
             float mx = 4f + (float) (Math.random() * Math.max(1.0, worldWidth - 8.0));
             float mz = 4f + (float) (Math.random() * Math.max(1.0, worldHeight - 8.0));
             float my = 0.8f + (float) (Math.random() * 2.2f);
@@ -240,12 +246,14 @@ public class WeatherVisualizer {
         Material rayMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
         rayMat.setColor("Color", new ColorRGBA(1.0f, 0.96f, 0.82f, 0.08f));
         rayMat.getAdditionalRenderState().setBlendMode(com.jme3.material.RenderState.BlendMode.Alpha);
+        rayMat.getAdditionalRenderState().setDepthWrite(false);
         rayMat.getAdditionalRenderState().setFaceCullMode(com.jme3.material.RenderState.FaceCullMode.Off);
 
         Cylinder shaft = new Cylinder(6, 6, 1.2f, 3.8f, 50.0f, true, false);
         for (int i = 0; i < 5; i++) {
             Geometry g = new Geometry("Sunbeam_" + i, shaft);
             g.setMaterial(rayMat);
+            g.setQueueBucket(com.jme3.renderer.queue.RenderQueue.Bucket.Transparent);
             float rx = (worldWidth * 0.25f) + i * (worldWidth * 0.12f) + (float) ((Math.random() - 0.5) * 4.0);
             float rz = (worldHeight * 0.25f) + (i % 3) * (worldHeight * 0.16f) + (float) ((Math.random() - 0.5) * 4.0);
             g.setLocalTranslation(rx, 25.0f, rz);
@@ -307,10 +315,12 @@ public class WeatherVisualizer {
                 Vector3f pos = puff.getLocalTranslation();
                 pos.x += windDx * 0.12f * tpf;
                 pos.z += windDz * 0.12f * tpf;
-                if (pos.x < 2.0f) pos.x = 62.0f;
-                if (pos.x > 62.0f) pos.x = 2.0f;
-                if (pos.z < 2.0f) pos.z = 62.0f;
-                if (pos.z > 62.0f) pos.z = 2.0f;
+                float maxX = Math.max(4.0f, worldWidth - 2.0f);
+                float maxZ = Math.max(4.0f, worldHeight - 2.0f);
+                if (pos.x < 2.0f) pos.x = maxX;
+                if (pos.x > maxX) pos.x = 2.0f;
+                if (pos.z < 2.0f) pos.z = maxZ;
+                if (pos.z > maxZ) pos.z = 2.0f;
                 puff.setLocalTranslation(pos);
             }
         }
@@ -348,7 +358,8 @@ public class WeatherVisualizer {
             if (lightningFlashTime <= 0) {
                 lightningNode.detachAllChildren();
                 if (activeFlashLight != null) {
-                    rootNode.removeLight(activeFlashLight);
+                    Node lightHost = rootNode.getParent() != null ? rootNode.getParent() : rootNode;
+                    lightHost.removeLight(activeFlashLight);
                     activeFlashLight = null;
                 }
             }
@@ -366,17 +377,18 @@ public class WeatherVisualizer {
         if (!showLightning) return;
         lightningFlashTime = 0.22f;
 
+        Node lightHost = rootNode.getParent() != null ? rootNode.getParent() : rootNode;
         if (activeFlashLight != null) {
-            rootNode.removeLight(activeFlashLight);
+            lightHost.removeLight(activeFlashLight);
             activeFlashLight = null;
         }
         com.jme3.light.PointLight flash = new com.jme3.light.PointLight();
         flash.setColor(ColorRGBA.White.mult(6.0f));
-        flash.setPosition(new Vector3f((float) (Math.random() - 0.5) * 50 + 32f, 38, (float) (Math.random() - 0.5) * 50 + 32f));
+        flash.setPosition(new Vector3f((float) (Math.random() - 0.5) * worldWidth * 0.8f + worldWidth * 0.5f, 38, (float) (Math.random() - 0.5) * worldHeight * 0.8f + worldHeight * 0.5f));
         flash.setRadius(220f);
 
         activeFlashLight = flash;
-        rootNode.addLight(flash);
+        lightHost.addLight(flash);
     }
 
     public void setShowSun(boolean showSun) { this.showSun = showSun; }

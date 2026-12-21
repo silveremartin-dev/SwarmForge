@@ -85,11 +85,13 @@ public class WeatherPrecipitationRenderer {
         Material rainMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
         rainMat.setColor("Color", new ColorRGBA(0.4f, 0.75f, 1.0f, 0.75f));
         rainMat.getAdditionalRenderState().setBlendMode(com.jme3.material.RenderState.BlendMode.Alpha);
+        rainMat.getAdditionalRenderState().setDepthWrite(false);
         Cylinder dropShape = new Cylinder(4, 4, 0.04f, 0.9f, true);
 
         for (int i = 0; i < 140; i++) {
             Geometry drop = new Geometry("RainDrop_" + i, dropShape);
             drop.setMaterial(rainMat);
+            drop.setQueueBucket(com.jme3.renderer.queue.RenderQueue.Bucket.Transparent);
             resetParticlePos(drop, 35.0f);
             rainDrops.add(drop);
             precipitationNode.attachChild(drop);

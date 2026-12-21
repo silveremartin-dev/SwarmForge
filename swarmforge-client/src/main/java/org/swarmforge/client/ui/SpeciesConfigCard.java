@@ -200,12 +200,12 @@ public class SpeciesConfigCard {
 
             relationRow.getChildren().addAll(lblRelation, nestRelationCombo);
 
-            CheckBox chkSupercolonyMember = new CheckBox();
             chkSupercolonyMember.textProperty().bind(I18nManager.getInstance().createStringBinding("sim.card.supercolony"));
             chkSupercolonyMember.setSelected(false);
             chkSupercolonyMember.setStyle("-fx-font-size: 10px; -fx-font-weight: bold;");
             chkSupercolonyMember.getStyleClass().add("accent-title");
             chkSupercolonyMember.setTooltip(new Tooltip("Check to integrate this colony into the cooperative supercolony network. Unchecked nests remain independent colonies in competition or warfare."));
+            chkSupercolonyMember.selectedProperty().addListener((o, oldV, newV) -> triggerChange());
 
             relationBox.getChildren().addAll(relationRow, chkSupercolonyMember);
 
@@ -411,7 +411,9 @@ public class SpeciesConfigCard {
         }
 
         public boolean hasActivePredatorAccessory() {
-            for (SpeciesConfigCardAccessoryHelper.AccessoryRowControls ctrl : accessoryControlsList) if (ctrl.role != null && ctrl.role.contains("PR") && ctrl.chk.isSelected()) return true;
+            for (SpeciesConfigCardAccessoryHelper.AccessoryRowControls ctrl : accessoryControlsList) {
+                if (ctrl.role != null && (ctrl.role.startsWith("PRÉD") || ctrl.role.startsWith("PRED")) && ctrl.chk.isSelected()) return true;
+            }
             return false;
         }
 
@@ -421,6 +423,8 @@ public class SpeciesConfigCard {
         }
 
         public String getNestPlacement() { return nestPlacementCombo.getValue(); }
+        public boolean isSupercolonyMember() { return chkSupercolonyMember.isSelected(); }
+        private final CheckBox chkSupercolonyMember = new CheckBox();
         public void setNestPlacement(String placement) {
             selectComboIfPresent(nestPlacementCombo, placement);
             boolean manual = nestPlacementCombo.getSelectionModel().getSelectedIndex() == 1;
@@ -436,7 +440,7 @@ public class SpeciesConfigCard {
 
         public SpeciesConfigSnapshot getSnapshot() {
             return new SpeciesConfigSnapshot(speciesName, getNestType(), getQueenCount(), getWorkerCount(), getSoldierCount(), getBroodCount(),
-                getInitialFood(), getWorkerEngine(), getSoldierEngine(), getQueenEngine(), getAccessorySnapshots(), getNestPlacement(), getCustomX(), getCustomZ(), getNestRelation());
+                getInitialFood(), getWorkerEngine(), getSoldierEngine(), getQueenEngine(), getAccessorySnapshots(), getNestPlacement(), getCustomX(), getCustomZ(), getNestRelation(), isSupercolonyMember());
         }
 
     public static int estimateNestCapacity(String nestType) { return SpeciesCompatibilityRegistry.estimateNestCapacity(nestType); }

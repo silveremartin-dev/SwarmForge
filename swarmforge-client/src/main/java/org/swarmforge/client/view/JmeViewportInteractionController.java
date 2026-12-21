@@ -170,11 +170,16 @@ public class JmeViewportInteractionController {
             float health = 95.0f, energy = 88.0f, hydration = 80.0f, distanceTravelled = 450.0f;
             if (app.simulation != null && !app.simulation.getColonies().isEmpty()) {
                 for (Colony colony : app.simulation.getColonies()) {
+                    String prefix = colony.getId() + "_";
                     for (EntityRef ind : colony.getLivingIndividuals()) {
-                        if (ind.getId().toString().equals(antId)) {
-                            health = (float) ind.getEnergy();
-                            energy = (float) ind.getEnergy();
+                        String idStr = ind.getId().toString();
+                        if (idStr.equals(antId) || (prefix + idStr).equals(antId)
+                                || (antId != null && antId.equals(prefix + ind.getAgentId()))) {
+                            health = ind.getHealth();
+                            energy = ind.getEnergy();
+                            hydration = Math.max(0.0f, 100.0f - ind.getThirst());
                             if (ind.getCaste() != null) roleName = ind.getCaste().name();
+                            if (ind.getJob() != null) taskName = ind.getJob().name();
                             break;
                         }
                     }
@@ -263,7 +268,7 @@ public class JmeViewportInteractionController {
             CollisionResults results = new CollisionResults();
             app.getRootNode().collideWith(ray, results);
 
-            if (tryPickAnt(results, cam, jmeX, jmeY)) {
+            if (app.isIndividualTrackingEnabled && tryPickAnt(results, cam, jmeX, jmeY)) {
                 return;
             }
 

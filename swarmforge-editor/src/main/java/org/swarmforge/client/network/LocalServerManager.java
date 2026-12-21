@@ -35,6 +35,7 @@ public final class LocalServerManager {
     private Thread serverThread;
     private ServerConfig activeConfig;
     private final AtomicBoolean isRunning = new AtomicBoolean(false);
+    private final AtomicBoolean stopRequested = new AtomicBoolean(false);
 
     private LocalServerManager() {
     }
@@ -63,6 +64,7 @@ public final class LocalServerManager {
         }
 
         this.activeConfig = config;
+        stopRequested.set(false);
         this.serverThread = new Thread(() -> {
             try {
                 LOG.info("Starting in-process SwarmForgeServer on gRPC port {}...", config.grpcPort());
@@ -77,9 +79,15 @@ public final class LocalServerManager {
 
                 // Keep thread alive while server is running
                 while (isRunning.get()) {
-                    Thread.sleep(1000);
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        if (!isRunning.get()) break;
+                    }
                 }
             } catch (Throwable t) {
+                if (stopRequested.get()) return;
                 LOG.error("Failed to start SwarmForgeServer: {}", t.getMessage(), t);
                 isRunning.set(false);
                 serverInstance = null;
@@ -97,6 +105,7 @@ public final class LocalServerManager {
      * Stops the local server instance.
      */
     public synchronized void stopServer() {
+        stopRequested.set(true);
         if (!isRunning.get()) return;
         LOG.info("Stopping in-process SwarmForgeServer...");
         isRunning.set(false);

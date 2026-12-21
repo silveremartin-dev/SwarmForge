@@ -34,43 +34,58 @@ public class ClientInterventionBridge implements InterventionPanel.InterventionC
     @Override
     public void spawnAnts(String colonyId, String caste, int count, float x, float y, float z) {
         if (client.localSimulation != null) {
-            Colony targetColony = null;
-            for (Colony c : client.localSimulation.getColonies()) {
-                String name = c.getSpeciesName();
-                if (colonyId != null && (name.contains(colonyId) || colonyId.contains(name))) {
-                    targetColony = c;
-                    break;
-                }
-            }
-            if (targetColony == null && !client.localSimulation.getColonies().isEmpty()) {
-                targetColony = client.localSimulation.getColonies().get(0);
-            }
+            Colony targetColony = resolveColony(colonyId);
             if (targetColony != null) {
                 for (int i = 0; i < count; i++) {
+                    EntityRef spawned;
                     if (caste != null && (caste.contains("Reine") || caste.contains("Queen"))) {
-                        targetColony.createQueen();
+                        spawned = targetColony.createQueen();
                     } else if (caste != null && (caste.contains("Soldat") || caste.contains("Soldier"))) {
-                        targetColony.createSoldier();
+                        spawned = targetColony.createSoldier();
                     } else if (caste != null && (caste.contains("Mâle") || caste.contains("Male"))) {
-                        targetColony.createMale();
+                        spawned = targetColony.createMale();
                     } else {
-                        targetColony.createWorker();
+                        spawned = targetColony.createWorker();
+                    }
+                    if (spawned != null) {
+                        spawned.setPosition(x, y, z);
                     }
                 }
             }
         }
-        if (client.networkClient != null && client.networkClient.isConnected()) {
-            client.networkClient.spawnFood(x, y, z, count);
+    }
+
+    private Colony resolveColony(String colonyId) {
+        if (client.localSimulation == null || client.localSimulation.getColonies().isEmpty()) return null;
+        if (colonyId != null && !colonyId.isBlank()) {
+            for (Colony c : client.localSimulation.getColonies()) {
+                String name = c.getSpeciesName();
+                if (c.getId().toString().equals(colonyId) || (name != null && (name.contains(colonyId) || colonyId.contains(name)))) {
+                    return c;
+                }
+            }
         }
+        return client.localSimulation.getColonies().get(0);
     }
 
     @Override
     public void killAnts(String colonyId, String caste, int count) {
-        if (client.localSimulation != null && !client.localSimulation.getColonies().isEmpty()) {
-            Colony colony = client.localSimulation.getColonies().get(0);
+        Colony colony = resolveColony(colonyId);
+        if (colony != null) {
+            String lowerCaste = caste != null ? caste.toLowerCase(java.util.Locale.ROOT) : "";
+            boolean filterCaste = !lowerCaste.isBlank() && !lowerCaste.contains("all") && !lowerCaste.contains("tous");
             int killed = 0;
             for (EntityRef ind : colony.getLivingIndividuals()) {
                 if (killed >= count) break;
+                if (filterCaste && ind.getCaste() != null) {
+                    String cName = ind.getCaste().name().toLowerCase(java.util.Locale.ROOT);
+                    boolean match = lowerCaste.contains(cName)
+                            || (cName.equals("queen") && lowerCaste.contains("reine"))
+                            || (cName.equals("soldier") && lowerCaste.contains("soldat"))
+                            || (cName.equals("worker") && lowerCaste.contains("ouvri"))
+                            || (cName.equals("male") && lowerCaste.contains("mâle"));
+                    if (!match) continue;
+                }
                 ind.die();
                 killed++;
             }
@@ -80,20 +95,44 @@ public class ClientInterventionBridge implements InterventionPanel.InterventionC
 
     @Override
     public void spawnFood(float x, float y, float z, float amount) {
+        spawnFood(x, y, z, amount, null, null);
+    }
+
+    @Override
+    public void spawnFood(float x, float y, float z, float amount, String resourceType, String foodNature) {
         if (client.localSimulation != null) {
-            client.localSimulation.spawnFood(x, y, z, amount, ResourceType.SUGAR);
+            ResourceType rType = resolveResourceType(resourceType, foodNature);
+            client.localSimulation.spawnFood(x, y, z, amount, rType);
         }
         if (client.networkClient != null && client.networkClient.isConnected()) {
             client.networkClient.spawnFood(x, y, z, amount);
         }
     }
 
+    private static ResourceType resolveResourceType(String resourceType, String foodNature) {
+        String combined = ((resourceType != null ? resourceType : "") + " " + (foodNature != null ? foodNature : "")).toUpperCase(java.util.Locale.ROOT);
+        if (combined.contains("WATER") || combined.contains("EAU")) return ResourceType.WATER;
+        if (combined.contains("PROTEIN") || combined.contains("MEAT") || combined.contains("INSECT") || combined.contains("PROIE")) return ResourceType.PROTEIN;
+        if (combined.contains("SEED") || combined.contains("GRAINE")) return ResourceType.SEED;
+        if (combined.contains("LEAF") || combined.contains("FEUILLE")) return ResourceType.LEAF;
+        if (combined.contains("FUNGUS") || combined.contains("CHAMPIGNON")) return ResourceType.FUNGUS;
+        if (combined.contains("NECTAR") || combined.contains("HONEY") || combined.contains("MIEL")) return ResourceType.NECTAR;
+        return ResourceType.SUGAR;
+    }
+
     @Override
     public void triggerDisaster(String type, float intensity) {
+        triggerDisaster(type, intensity, 10.0f);
+    }
+
+    @Override
+    public void triggerDisaster(String type, float intensity, float durationMinutes) {
         if (client.networkClient != null && client.networkClient.isConnected()) {
             client.networkClient.triggerDisaster(type, intensity);
         }
-        if (client.localSimulation != null && client.lastGeneratedTerrarium != null) {
+        if (client.localSimulation != null && client.localSimulation.getTerrarium() != null) {
+            double stepSec = Math.max(0.001, client.localSimulation.getSimulationStepSeconds());
+            int durationTicks = Math.max(20, (int) Math.round((Math.max(1.0f, durationMinutes) * 60.0) / stepSec));
             DisasterEvent event;
             String upper = type != null ? type.toUpperCase() : "FIRE";
             if (upper.contains("FIRE") || upper.contains("INCENDIE")) {
@@ -102,19 +141,19 @@ public class ClientInterventionBridge implements InterventionPanel.InterventionC
                     client.worldEditorPane.triggerWildfire(32, 16, (int)(10 + intensity * 15));
                 }
             } else if (upper.contains("FLOOD") || upper.contains("INONDATION")) {
-                event = new FloodDisaster(intensity, (int)(intensity * 50));
+                event = new FloodDisaster(intensity, durationTicks);
                 if (client.worldEditorPane != null) {
                     client.worldEditorPane.triggerFlood(32, 16, (int)(12 + intensity * 15));
                 }
             } else if (upper.contains("DROUGHT") || upper.contains("SECHERESSE")) {
-                event = new DroughtDisaster(intensity);
+                event = new DroughtDisaster(intensity, durationTicks);
                 if (client.worldEditorPane != null) {
                     client.worldEditorPane.triggerDrought();
                 }
             } else if (upper.contains("HEAT") || upper.contains("CHALEUR")) {
-                event = new HeatwaveDisaster(intensity, (int)(intensity * 100));
+                event = new HeatwaveDisaster(intensity, durationTicks);
             } else {
-                event = new StormDisaster();
+                event = new StormDisaster(intensity, durationTicks);
             }
             client.localSimulation.triggerDisaster(event);
             if (client.simWorldViewer != null) {
@@ -125,6 +164,9 @@ public class ClientInterventionBridge implements InterventionPanel.InterventionC
 
     @Override
     public void stopDisasters() {
+        if (client.localSimulation != null) {
+            client.localSimulation.getActiveDisasters().clear();
+        }
     }
 
     @Override
@@ -132,7 +174,12 @@ public class ClientInterventionBridge implements InterventionPanel.InterventionC
         if (client.localSimulation != null && value instanceof Number val) {
             float fVal = val.floatValue();
             if ("foodRate".equals(param)) {
-                client.localSimulation.setDiffusionInterval(Math.max(1, (int) (10 * fVal)));
+                var terr = client.localSimulation.getTerrarium();
+                if (terr != null && fVal > 0f) {
+                    client.localSimulation.spawnFood(terr.getWidth() / 2f, terr.getHeight() / 2f,
+                            terr.getSurfaceElevation(terr.getWidth() / 2f, terr.getHeight() / 2f),
+                            fVal * 25.0f, ResourceType.SUGAR);
+                }
             } else if ("temperatureCelsius".equals(param) || "temperature".equals(param)) {
                 if (client.localSimulation.getWeather() != null) client.localSimulation.getWeather().setTemperature(fVal);
             } else if ("humidityPercent".equals(param) || "humidity".equals(param)) {
@@ -150,7 +197,8 @@ public class ClientInterventionBridge implements InterventionPanel.InterventionC
         if (client.localSimulation != null && client.localSimulation.getPredatorManager() != null) {
             boolean isSuppression = count == 0 || (type != null && (type.contains("Protection") || type.contains("Absence") || type.contains("Sanctuary")));
             if (isSuppression) {
-                int durationTicks = (int) (durationMinutes * 60.0 * 60.0);
+                double stepSec = Math.max(0.001, client.localSimulation.getSimulationStepSeconds());
+                int durationTicks = Math.max(1, (int) Math.round((durationMinutes * 60.0) / stepSec));
                 client.localSimulation.getPredatorManager().suppressPredators(durationTicks);
             } else {
                 PredatorType pType = PredatorType.AARDVARK_MOUND_BREAKER;
@@ -203,6 +251,27 @@ public class ClientInterventionBridge implements InterventionPanel.InterventionC
                     }
                 }
             }
+        }
+    }
+
+    @Override
+    public void applyGeneticBoost(String colonyId, String boostType, float intensity, float durationMinutes, String caste) {
+        Colony colony = resolveColony(colonyId);
+        if (colony == null) return;
+        String lowerCaste = caste != null ? caste.toLowerCase(java.util.Locale.ROOT) : "";
+        boolean filterCaste = !lowerCaste.isBlank() && !lowerCaste.contains("all") && !lowerCaste.contains("tous");
+        float bonus = Math.max(5.0f, intensity * 25.0f);
+        for (EntityRef ind : colony.getLivingIndividuals()) {
+            if (filterCaste && ind.getCaste() != null) {
+                String cName = ind.getCaste().name().toLowerCase(java.util.Locale.ROOT);
+                boolean match = lowerCaste.contains(cName)
+                        || (cName.equals("queen") && lowerCaste.contains("reine"))
+                        || (cName.equals("soldier") && lowerCaste.contains("soldat"))
+                        || (cName.equals("worker") && lowerCaste.contains("ouvri"));
+                if (!match) continue;
+            }
+            ind.setHealth(Math.min(ind.getMaxHealth(), ind.getHealth() + bonus));
+            ind.setEnergy(Math.min(ind.getMaxEnergy(), ind.getEnergy() + bonus));
         }
     }
 }

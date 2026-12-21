@@ -148,7 +148,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>org.swarmforge.client.ClientApp</mainClass>
+                    <mainClass>org.swarmforge.client.ClientLauncher</mainClass>
                 </configuration>
             </plugin>
         </plugins>

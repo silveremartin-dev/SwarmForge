@@ -45,7 +45,7 @@ public class ClientServerConnectionHandler {
         }
     }
 
-    public static void autoConnectStandalone(SimulationClient networkClient, SimulationControlPanel simControlPanel) {
+    public static void autoConnectStandalone(SimulationClient networkClient, SimulationControlPanel simControlPanel, GameViewPane gameView) {
         Thread.ofVirtual().start(() -> {
             if (isPortOpen("localhost", 50051)) {
                 try {
@@ -53,6 +53,9 @@ public class ClientServerConnectionHandler {
                     networkClient.startStreaming();
                     LOG.info("Auto-connected to SwarmForge server at localhost:50051");
                     Platform.runLater(() -> {
+                        if (gameView != null && gameView.getGameApp() != null) {
+                            gameView.getGameApp().setNetworkClient(networkClient);
+                        }
                         if (simControlPanel != null) {
                             simControlPanel.setServerConnectionStatus(true, "localhost:50051");
                         }

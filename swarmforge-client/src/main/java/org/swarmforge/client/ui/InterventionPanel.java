@@ -91,13 +91,22 @@ public class InterventionPanel extends BorderPane {
         void spawnAnts(String colonyId, String caste, int count, float x, float y, float z);
         void killAnts(String colonyId, String caste, int count);
         void spawnFood(float x, float y, float z, float amount);
+        default void spawnFood(float x, float y, float z, float amount, String resourceType, String foodNature) {
+            spawnFood(x, y, z, amount);
+        }
         void triggerDisaster(String type, float intensity);
+        default void triggerDisaster(String type, float intensity, float durationMinutes) {
+            triggerDisaster(type, intensity);
+        }
         void stopDisasters();
         void modifyParameter(String param, Object value);
 
         default void triggerPheromoneEvent(String type, float x, float y, float z, float intensity, float radius, float durationMinutes) {}
         default void triggerInvasionEvent(String type, float x, float y, float z, int count, float durationMinutes) {}
         default void applyGeneticBoost(String colonyId, String boostType, float intensity, float durationMinutes) {}
+        default void applyGeneticBoost(String colonyId, String boostType, float intensity, float durationMinutes, String caste) {
+            applyGeneticBoost(colonyId, boostType, intensity, durationMinutes);
+        }
         default void modifyAbioticClimate(boolean relative, float temp, float hum, float wind, float solar, float durationMinutes) {}
         default void manageBrood(String colonyId, String broodType, String action, int count) {}
     }
@@ -352,7 +361,11 @@ public class InterventionPanel extends BorderPane {
     public void processScheduledEvents(long currentTick) {
         this.currentSimulationTick = currentTick;
         boolean needsRefresh = false;
-        for (ScheduledEvent ev : scheduledEventsList) {
+        java.util.List<ScheduledEvent> snapshot;
+        synchronized (scheduledEventsList) {
+            snapshot = new java.util.ArrayList<>(scheduledEventsList);
+        }
+        for (ScheduledEvent ev : snapshot) {
             if (ev.executed && currentTick < ev.targetTick) {
                 ev.executed = false;
                 needsRefresh = true;
@@ -364,7 +377,9 @@ public class InterventionPanel extends BorderPane {
         }
         if (needsRefresh && scheduledEventsListView != null) {
             javafx.application.Platform.runLater(() -> {
-                sortScheduledEvents();
+                synchronized (scheduledEventsList) {
+                    sortScheduledEvents();
+                }
                 scheduledEventsListView.refresh();
             });
         }

@@ -361,7 +361,8 @@ public class TerrainMeshGenerator {
                 for (int k = kStart; k <= kEnd; k++) {
                     float isoLevel = k * step;
                     if ((e00 - isoLevel) * (e10 - isoLevel) <= 0) {
-                        float t = (isoLevel - e00) / Math.max(0.001f, (e10 - e00));
+                        float diffX = e10 - e00;
+                        float t = Math.abs(diffX) < 1e-5f ? 0.5f : Math.max(0.0f, Math.min(1.0f, (isoLevel - e00) / diffX));
                         float lx1 = x + t;
                         float ly1 = y;
                         float lz1 = isoLevel + 0.08f;
@@ -376,7 +377,8 @@ public class TerrainMeshGenerator {
                         indices.add(idx++);
                     }
                     if ((e00 - isoLevel) * (e01 - isoLevel) <= 0) {
-                        float t = (isoLevel - e00) / Math.max(0.001f, (e01 - e00));
+                        float diffY = e01 - e00;
+                        float t = Math.abs(diffY) < 1e-5f ? 0.5f : Math.max(0.0f, Math.min(1.0f, (isoLevel - e00) / diffY));
                         float lx1 = x;
                         float ly1 = y + t;
                         float lz1 = isoLevel + 0.08f;

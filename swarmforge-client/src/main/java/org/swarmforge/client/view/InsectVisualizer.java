@@ -399,12 +399,12 @@ public class InsectVisualizer {
                 int second = first + lons + 1;
 
                 idx.add(first);
-                idx.add(second);
                 idx.add(first + 1);
+                idx.add(second);
 
                 idx.add(second);
-                idx.add(second + 1);
                 idx.add(first + 1);
+                idx.add(second + 1);
             }
         }
 

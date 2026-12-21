@@ -94,7 +94,7 @@ public final class ClientNestGenerationHelper {
             NestGenerator generator = new NestGenerator(client.lastGeneratedTerrarium, System.currentTimeMillis());
 
             if (config.containsKey("depth"))
-                generator.maxDepth((int) config.get("depth"));
+                generator.maxDepth(((Number) config.get("depth")).intValue());
             if (config.containsKey("tunnelWidth"))
                 generator.tunnelRadius(((Number) config.get("tunnelWidth")).floatValue());
             if (config.containsKey("branching"))

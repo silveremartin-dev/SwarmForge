@@ -37,9 +37,10 @@ public class InterventionEventScheduler {
         ev.caste = caste;
         ev.count = count;
         ev.posX = x; ev.posY = y; ev.posZ = z;
-        ev.entityAction = actionStr.contains("Injection") || actionStr.contains("Apparition") ? "SPAWN" :
-                          actionStr.contains("Couvain") ? "BROOD_KILL" :
-                          actionStr.contains("Extinction") ? "EXTINCT" : "KILL";
+        String lowerAction = actionStr != null ? actionStr.toLowerCase(java.util.Locale.ROOT) : "";
+        ev.entityAction = (lowerAction.contains("spawn") || lowerAction.contains("inject") || lowerAction.contains("apparition")) ? "SPAWN" :
+                          (lowerAction.contains("brood") || lowerAction.contains("couvain")) ? "BROOD_KILL" :
+                          lowerAction.contains("extinct") ? "EXTINCT" : "KILL";
 
         panel.addAndSortScheduledEvent(ev);
     }
@@ -185,8 +186,8 @@ public class InterventionEventScheduler {
                         panel.callback.spawnAnts(colStr, ev.caste, ev.count, ev.posX, ev.posY, ev.posZ);
                     }
                 }
-                case RESOURCE -> panel.callback.spawnFood(ev.posX, ev.posY, ev.posZ, ev.amount);
-                case DISASTER -> panel.callback.triggerDisaster(ev.disasterType, ev.intensity);
+                case RESOURCE -> panel.callback.spawnFood(ev.posX, ev.posY, ev.posZ, ev.amount, ev.resourceType, ev.foodNature);
+                case DISASTER -> panel.callback.triggerDisaster(ev.disasterType, ev.intensity, ev.durationMinutes);
                 case ABIOTIC -> {
                     if (ev.isRelativeAbiotic) {
                         panel.callback.modifyAbioticClimate(true, ev.deltaTempCelsius, ev.deltaHumidityPercent, ev.deltaWindMetersPerSec, ev.deltaSolarWattsPerM2, ev.durationMinutes);
@@ -200,7 +201,7 @@ public class InterventionEventScheduler {
                 }
                 case PHEROMONE -> panel.callback.triggerPheromoneEvent(ev.eventType, ev.posX, ev.posY, ev.posZ, ev.intensity, ev.radius, ev.durationMinutes);
                 case INVASION -> panel.callback.triggerInvasionEvent(ev.eventType, ev.posX, ev.posY, ev.posZ, ev.count, ev.durationMinutes);
-                case MUTATION -> panel.callback.applyGeneticBoost(colStr, ev.eventType, ev.intensity, ev.durationMinutes);
+                case MUTATION -> panel.callback.applyGeneticBoost(colStr, ev.eventType, ev.intensity, ev.durationMinutes, ev.caste);
             }
         }
     }

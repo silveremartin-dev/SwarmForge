@@ -140,6 +140,7 @@ public class PheromoneVisualizer {
         mat.getAdditionalRenderState().setFaceCullMode(FaceCullMode.Off); // Visible from all overhead camera angles
 
         this.overlayGeom.setMaterial(mat);
+        this.overlayGeom.setQueueBucket(com.jme3.renderer.queue.RenderQueue.Bucket.Transparent);
         // Position slightly above terrain surface to eliminate z-fighting
         this.overlayGeom.setLocalTranslation(0, groundY + 0.08f, 0);
 
@@ -163,8 +164,10 @@ public class PheromoneVisualizer {
 
         // Iterate active chemical grid entries
         Map<Long, float[]> entries = grid.getAllEntries();
-        if (entries == null || entries.isEmpty())
+        if (entries == null || entries.isEmpty()) {
+            texture.getImage().setData(imageBuffer);
             return;
+        }
 
         for (Map.Entry<Long, float[]> entry : entries.entrySet()) {
             if (entry == null) continue;
@@ -250,7 +253,7 @@ public class PheromoneVisualizer {
 
     private void setPixel(int x, int y, float r, float g, float b, float a) {
         int index = (y * width + x) * 4;
-        if (index < 0 || index >= imageBuffer.capacity() - 4)
+        if (index < 0 || index > imageBuffer.capacity() - 4)
             return;
 
         int existingR = imageBuffer.get(index) & 0xFF;

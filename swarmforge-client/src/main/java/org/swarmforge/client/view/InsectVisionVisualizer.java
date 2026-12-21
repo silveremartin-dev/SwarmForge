@@ -82,16 +82,10 @@ public class InsectVisionVisualizer {
                     boolean hasColor = mat.getMaterialDef().getMaterialParam("Color") != null;
 
                     if (uv) {
-                        if (hasDiffuse && mat.getParam("Diffuse") != null && geom.getUserData("origDiffuse") == null) {
-                            geom.setUserData("origDiffuse", mat.getParam("Diffuse").getValue());
+                        if (geom.getUserData("origMaterial") == null) {
+                            geom.setUserData("origMaterial", mat);
                         }
-                        if (hasAmbient && mat.getParam("Ambient") != null && geom.getUserData("origAmbient") == null) {
-                            geom.setUserData("origAmbient", mat.getParam("Ambient").getValue());
-                        }
-                        if (hasColor && mat.getParam("Color") != null && geom.getUserData("origColor") == null) {
-                            geom.setUserData("origColor", mat.getParam("Color").getValue());
-                        }
-
+                        Material uvMat = mat.clone();
                         String gName = geom.getName() != null ? geom.getName().toLowerCase() : "";
                         ColorRGBA uvDiffuse;
                         ColorRGBA uvAmbient;
@@ -110,19 +104,12 @@ public class InsectVisionVisualizer {
                             uvAmbient = new ColorRGBA(0.20f, 0.15f, 0.35f, 1.0f);
                         }
 
-                        if (hasDiffuse) mat.setColor("Diffuse", uvDiffuse);
-                        if (hasAmbient) mat.setColor("Ambient", uvAmbient);
-                        if (hasColor) mat.setColor("Color", uvDiffuse);
-                    } else {
-                        if (hasDiffuse && geom.getUserData("origDiffuse") instanceof ColorRGBA origD) {
-                            mat.setColor("Diffuse", origD);
-                        }
-                        if (hasAmbient && geom.getUserData("origAmbient") instanceof ColorRGBA origA) {
-                            mat.setColor("Ambient", origA);
-                        }
-                        if (hasColor && geom.getUserData("origColor") instanceof ColorRGBA origC) {
-                            mat.setColor("Color", origC);
-                        }
+                        if (hasDiffuse) uvMat.setColor("Diffuse", uvDiffuse);
+                        if (hasAmbient) uvMat.setColor("Ambient", uvAmbient);
+                        if (hasColor) uvMat.setColor("Color", uvDiffuse);
+                        geom.setMaterial(uvMat);
+                    } else if (geom.getUserData("origMaterial") instanceof Material origMat) {
+                        geom.setMaterial(origMat);
                     }
                 } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("InsectVisionVisualizer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
             }

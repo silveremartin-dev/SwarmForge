@@ -30,10 +30,10 @@ public class SpeciesDevelopmentStagesPane {
     ));
     public final TextField pupaDurationField = new TextField("500");
 
-    public final TextField proteinMinorField = new TextField("0.35");
-    public final TextField proteinMajorField = new TextField("0.70");
-    public final TextField proteinSoldierField = new TextField("0.85");
-    public final TextField proteinQueenField = new TextField("0.95");
+    public final TextField proteinMinorField = new TextField("35.0");
+    public final TextField proteinMajorField = new TextField("70.0");
+    public final TextField proteinSoldierField = new TextField("85.0");
+    public final TextField proteinQueenField = new TextField("95.0");
     public final Slider pheroInhibSlider = new Slider(0.0, 1.0, 0.8);
     public final CheckBox haplodiploidyCheckBox = new CheckBox("Arrhenotoky / Haplodiploidy (Unfertilized egg = Male)");
 
@@ -76,10 +76,10 @@ public class SpeciesDevelopmentStagesPane {
         );
         larvaDietCombo.getSelectionModel().select("HIGH_PROTEIN_MEAT");
 
-        gridDurations.addRow(0, SpeciesUIHelper.createTooltipLabel("Egg Stage Duration (days):", "Incubation period required before first larval instar.", eggDurationField), eggDurationField);
-        gridDurations.addRow(1, SpeciesUIHelper.createTooltipLabel("Larval Stage Duration (days):", "Period of intensive larval growth and feeding.", larvaDurationField), larvaDurationField);
+        gridDurations.addRow(0, SpeciesUIHelper.createTooltipLabel("Egg Stage Duration (s):", "Incubation period in seconds required before first larval instar.", eggDurationField), eggDurationField);
+        gridDurations.addRow(1, SpeciesUIHelper.createTooltipLabel("Larval Stage Duration (s):", "Period in seconds of intensive larval growth and feeding.", larvaDurationField), larvaDurationField);
         gridDurations.addRow(2, SpeciesUIHelper.createTooltipLabel("Larval Diet Requirement:", "Specific food provided by nurse workers to developing larvae.", larvaDietCombo), larvaDietCombo);
-        gridDurations.addRow(3, SpeciesUIHelper.createTooltipLabel("Pupal Stage / Cocoon Duration (days):", "Metamorphosis duration required to form adult imago.", pupaDurationField), pupaDurationField);
+        gridDurations.addRow(3, SpeciesUIHelper.createTooltipLabel("Pupal Stage / Cocoon Duration (s):", "Metamorphosis duration in seconds required to form adult imago.", pupaDurationField), pupaDurationField);
         cardDurations.getChildren().addAll(titleDurations, gridDurations);
 
         // Caste determination matrix card
@@ -147,10 +147,10 @@ public class SpeciesDevelopmentStagesPane {
         if (s.getLarvaDietRequirement() != null) larvaDietCombo.getSelectionModel().select(s.getLarvaDietRequirement());
         pupaDurationField.setText(String.valueOf(s.getPupaStageDuration()));
 
-        proteinMinorField.setText(String.format(Locale.US, "%.2f", s.getProteinThresholdMinor()));
-        proteinMajorField.setText(String.format(Locale.US, "%.2f", s.getProteinThresholdMajor()));
-        proteinSoldierField.setText(String.format(Locale.US, "%.2f", s.getProteinThresholdSoldier()));
-        proteinQueenField.setText(String.format(Locale.US, "%.2f", s.getProteinThresholdQueen()));
+        proteinMinorField.setText(String.format(Locale.US, "%.1f", s.getProteinThresholdMinor() * 100.0f));
+        proteinMajorField.setText(String.format(Locale.US, "%.1f", s.getProteinThresholdMajor() * 100.0f));
+        proteinSoldierField.setText(String.format(Locale.US, "%.1f", s.getProteinThresholdSoldier() * 100.0f));
+        proteinQueenField.setText(String.format(Locale.US, "%.1f", s.getProteinThresholdQueen() * 100.0f));
         pheroInhibSlider.setValue(s.getQueenPheromoneInhibitionFactor());
         haplodiploidyCheckBox.setSelected(s.isHaplodiploidyEnabled());
         pathogenResistanceSlider.setValue(s.getPathogenResistance());
@@ -164,10 +164,10 @@ public class SpeciesDevelopmentStagesPane {
         s.setLarvaDietRequirement(larvaDietCombo.getValue());
         s.setPupaStageDuration(SpeciesUIHelper.parseInt(pupaDurationField.getText(), 500));
 
-        s.setProteinThresholdMinor(SpeciesUIHelper.parseFloat(proteinMinorField.getText(), 0.35f));
-        s.setProteinThresholdMajor(SpeciesUIHelper.parseFloat(proteinMajorField.getText(), 0.70f));
-        s.setProteinThresholdSoldier(SpeciesUIHelper.parseFloat(proteinSoldierField.getText(), 0.85f));
-        s.setProteinThresholdQueen(SpeciesUIHelper.parseFloat(proteinQueenField.getText(), 0.95f));
+        s.setProteinThresholdMinor(Math.max(0f, Math.min(1f, SpeciesUIHelper.parseFloat(proteinMinorField.getText(), 35.0f) / 100.0f)));
+        s.setProteinThresholdMajor(Math.max(0f, Math.min(1f, SpeciesUIHelper.parseFloat(proteinMajorField.getText(), 70.0f) / 100.0f)));
+        s.setProteinThresholdSoldier(Math.max(0f, Math.min(1f, SpeciesUIHelper.parseFloat(proteinSoldierField.getText(), 85.0f) / 100.0f)));
+        s.setProteinThresholdQueen(Math.max(0f, Math.min(1f, SpeciesUIHelper.parseFloat(proteinQueenField.getText(), 95.0f) / 100.0f)));
         s.setQueenPheromoneInhibitionFactor((float) pheroInhibSlider.getValue());
         s.setHaplodiploidyEnabled(haplodiploidyCheckBox.isSelected());
         s.setPathogenResistance((float) pathogenResistanceSlider.getValue());

@@ -101,7 +101,7 @@ public final class JmeCameraNavigationController {
                 }
             } else {
                 if (dist + Math.abs(move) > 350.0f) {
-                    move = -(350.0f - dist);
+                    move = -Math.max(0f, 350.0f - dist);
                 }
                 Vector3f zoomDir = toTarget.normalize();
                 cam.setLocation(cam.getLocation().add(zoomDir.mult(move)));
@@ -141,15 +141,17 @@ public final class JmeCameraNavigationController {
 
     static void setTopDownView(JmeGameApp app) {
         app.enqueueTask(() -> {
+            app.followedAntId = null;
             int w = 64, d = 32, h = 64;
             if (app.simulation != null && app.simulation.getTerrarium() != null) {
                 w = app.simulation.getTerrarium().getWidth();
                 d = app.simulation.getTerrarium().getDepth();
                 h = app.simulation.getTerrarium().getHeight();
             }
+            app.cameraTarget.set(w / 2f, 0, h / 2f);
             Camera cam = app.getCamera();
             cam.setLocation(new Vector3f(w / 2f, d + 45, h / 2f));
-            cam.lookAt(new Vector3f(w / 2f, 0, h / 2f), Vector3f.UNIT_Z);
+            cam.lookAt(app.cameraTarget, Vector3f.UNIT_Z);
         });
     }
 

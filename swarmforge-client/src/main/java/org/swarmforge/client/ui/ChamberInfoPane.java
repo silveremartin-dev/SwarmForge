@@ -330,28 +330,32 @@ public class ChamberInfoPane extends VBox {
         float tempC = 20.0f;
         float humPct = 65.0f;
 
+        boolean hasCellGas = false;
         if (colony != null && colony.getTerrarium() != null) {
             int tw = Math.max(1, colony.getTerrarium().getWidth());
             int th = Math.max(1, colony.getTerrarium().getHeight());
-            int gx = (int) Math.max(0, Math.min(127, (node.x() / (double) tw) * 128));
-            int gy = (int) Math.max(0, Math.min(127, (node.y() / (double) th) * 128));
-            int gz = (int) Math.max(0, Math.min(31, (-node.z() / 3.0) * 31));
+            int td = Math.max(1, colony.getTerrarium().getDepth());
+            int gx = Math.max(0, Math.min(tw - 1, Math.round(node.x())));
+            int gy = Math.max(0, Math.min(th - 1, Math.round(node.y())));
+            int gz = Math.max(0, Math.min(td - 1, Math.round(node.z())));
             var cell = colony.getTerrarium().getCell(gx, gy, gz);
             if (cell != null) {
-                if (cell.co2() > 0) co2Ppm = cell.co2();
+                if (cell.co2() > 0) { co2Ppm = cell.co2(); hasCellGas = true; }
                 if (cell.o2() > 0) o2Pct = cell.o2();
                 if (cell.temperature() != 0) tempC = cell.temperature();
                 if (cell.humidity() > 0) humPct = cell.humidity() <= 1.0f ? cell.humidity() * 100.0f : cell.humidity();
             }
         }
 
-        // Subterranean depth accumulation & biological respiration
+        // Subterranean depth accumulation & biological respiration (only when cell has no live gas reading)
         double depthM = Math.abs(node.z());
-        co2Ppm += (float) (depthM * 140.0 + occupants * 50.0);
+        if (!hasCellGas) {
+            co2Ppm += (float) (depthM * 140.0 + occupants * 50.0);
+        }
         float airFlowSpeed = 0.08f;
         int hygieneScore = 98;
         if (node.type() == TunnelNetwork.ChamberType.FUNGUS_GARDEN) {
-            co2Ppm += 750.0f; // High fungus respiration
+            if (!hasCellGas) co2Ppm += 750.0f; // High fungus respiration
             humPct = Math.max(humPct, 88.0f);
             airFlowSpeed = 0.14f;
             hygieneScore = 95;
@@ -359,13 +363,15 @@ public class ChamberInfoPane extends VBox {
             humPct = Math.max(humPct, 80.0f);
             hygieneScore = 99; // intensive nursing hygiene
         } else if (node.type() == TunnelNetwork.ChamberType.VENTILATION_CHIMNEY) {
-            co2Ppm = Math.max(420.0f, co2Ppm * 0.45f); // High convective ventilation
+            if (!hasCellGas) co2Ppm = Math.max(420.0f, co2Ppm * 0.45f); // High convective ventilation
             airFlowSpeed = 0.35f;
         } else if (node.type() == TunnelNetwork.ChamberType.WASTE_DUMP) {
             hygieneScore = 45; // contaminated waste area
         }
 
-        o2Pct = Math.max(12.0f, 20.95f - (co2Ppm - 400.0f) * 0.0006f);
+        if (!hasCellGas) {
+            o2Pct = Math.max(12.0f, 20.95f - (co2Ppm - 400.0f) * 0.0006f);
+        }
         float co2Pct = co2Ppm / 10000.0f;
 
         boolean isDark = org.swarmforge.client.util.ThemeManager.getInstance().isDarkMode();
@@ -413,9 +419,9 @@ public class ChamberInfoPane extends VBox {
         }
 
         lblArchitecture.setText("🏛️ Architecture : " + formatChamberTypeName(node.type()));
-        double rxMm = (node.radiusX() > 1.0f) ? node.radiusX() * 10.0 : node.radiusX() * 100.0;
-        double ryMm = (node.radiusY() > 1.0f) ? node.radiusY() * 10.0 : node.radiusY() * 100.0;
-        double rzMm = (node.radiusZ() > 1.0f) ? node.radiusZ() * 10.0 : node.radiusZ() * 100.0;
+        double rxMm = Math.max(0.0, node.radiusX()) * 1000.0;
+        double ryMm = Math.max(0.0, node.radiusY()) * 1000.0;
+        double rzMm = Math.max(0.0, node.radiusZ()) * 1000.0;
         double volCm3 = (4.0 / 3.0) * Math.PI * (rxMm / 10.0) * (ryMm / 10.0) * (rzMm / 10.0);
         double volL = volCm3 / 1000.0;
 

@@ -90,7 +90,7 @@ public final class SpeciesConfigCardAccessoryHelper {
             ComboBox<String> strategyCombo = new ComboBox<>();
             strategyCombo.getItems().addAll(
                 "🔄 Dynamic Equilibrium (Auto-maintained < 30% Pop)",
-                "⚡ Episodic Incursions (Pop-in Waves every 500 Ticks)",
+                "⚡ Episodic Incursions (Pop-in Waves every 50 s)",
                 "⏳ Finite Depletion (Limited Resource / Prey Reserves)",
                 "🌿 Seasonal Logistic Regeneration (10-50%/day)"
             );

@@ -102,7 +102,7 @@ public class MultiplayerServerCard {
         btnServerDiscover.setStyle("-fx-font-size: 11px;");
         btnServerDiscover.tooltipProperty().bind(i18n.createTooltipBinding("sim.server.btn.discover.tt"));
         btnServerConnect.setOnAction(e -> {
-            if (btnServerConnect.getText().contains("Déconnecter") || btnServerConnect.getText().contains("Disconnect")) {
+            if (isServerConnected) {
                 if (onServerDisconnectAction != null) onServerDisconnectAction.run();
             } else {
                 if (onServerConnectAction != null) onServerConnectAction.run();

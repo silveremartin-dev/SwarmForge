@@ -71,12 +71,12 @@ public final class JmeFollowModeController {
                     cam.lookAt(scratchLook, Vector3f.UNIT_Y);
                 } else if (app.getCameraFollowMode() == JmeGameApp.CameraFollowMode.TPS) {
                     scratchPos.set(scratchFwd).multLocal(-5.0f).addLocal(target).addLocal(0f, 2.8f, 0f);
-                    cam.setLocation(cam.getLocation().interpolateLocal(scratchPos, tpf * 7.0f));
+                    cam.setLocation(cam.getLocation().interpolateLocal(scratchPos, Math.min(1.0f, tpf * 7.0f)));
                     scratchLook.set(target).addLocal(0f, 0.4f, 0f);
                     cam.lookAt(scratchLook, Vector3f.UNIT_Y);
                 } else {
                     scratchPos.set(target).addLocal(overheadOffset);
-                    cam.setLocation(cam.getLocation().interpolateLocal(scratchPos, tpf * 5.0f));
+                    cam.setLocation(cam.getLocation().interpolateLocal(scratchPos, Math.min(1.0f, tpf * 5.0f)));
                     cam.lookAt(target, Vector3f.UNIT_Y);
                 }
             } else {

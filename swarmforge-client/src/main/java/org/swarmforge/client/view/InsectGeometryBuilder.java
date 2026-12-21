@@ -120,8 +120,8 @@ public final class InsectGeometryBuilder {
             int v2 = startOffset + next * 2;
             int v3 = startOffset + next * 2 + 1;
 
-            idx.add(v0); idx.add(v1); idx.add(v2);
-            idx.add(v2); idx.add(v1); idx.add(v3);
+            idx.add(v0); idx.add(v2); idx.add(v1);
+            idx.add(v2); idx.add(v3); idx.add(v1);
         }
 
         return offset;
@@ -145,7 +145,7 @@ public final class InsectGeometryBuilder {
         pos.add(unitBox[v1].mult(e).add(c)); pos.add(unitBox[v2].mult(e).add(c));
         pos.add(unitBox[v3].mult(e).add(c)); pos.add(unitBox[v4].mult(e).add(c));
         for (int i = 0; i < 4; i++) norm.add(n);
-        idx.add(offset); idx.add(offset + 1); idx.add(offset + 2);
-        idx.add(offset + 1); idx.add(offset + 3); idx.add(offset + 2);
+        idx.add(offset); idx.add(offset + 2); idx.add(offset + 1);
+        idx.add(offset + 1); idx.add(offset + 2); idx.add(offset + 3);
     }
 }

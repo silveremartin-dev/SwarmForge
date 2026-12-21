@@ -227,7 +227,6 @@ public class SimulationControlPanel extends VBox {
         Collections.sort(sortedWorldNames);
         comboWorld.getItems().setAll(sortedWorldNames);
         if (!comboWorld.getItems().isEmpty()) comboWorld.getSelectionModel().selectFirst();
-        comboWorld.setOnAction(e -> alignWeatherWithWorld(false));
 
         List<String> sortedWeatherNames = new ArrayList<>(weatherPresetManager.names());
         Collections.sort(sortedWeatherNames);
@@ -262,7 +261,7 @@ public class SimulationControlPanel extends VBox {
             }
             updateValidationPanel();
         };
-        comboWorld.setOnAction(e -> interruptIfRunning.run());
+        comboWorld.setOnAction(e -> { alignWeatherWithWorld(false); interruptIfRunning.run(); });
         comboWeather.setOnAction(e -> interruptIfRunning.run());
         txtSeed.textProperty().addListener((o, oldV, newV) -> updateValidationPanel());
 

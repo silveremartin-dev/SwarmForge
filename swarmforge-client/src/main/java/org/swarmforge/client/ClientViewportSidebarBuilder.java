@@ -230,13 +230,14 @@ public class ClientViewportSidebarBuilder {
         client.simControlPanel.setOnPlay(v -> {
             if (client.simulationInactiveOverlay != null) client.simulationInactiveOverlay.setVisible(false);
             // Local simulation ticks are driven exclusively by ClientSimulationLoopRunner (avoid dual concurrent tick loops)
+            if (client.localSimulation != null) client.localSimulation.setExternalRunning(true);
             if (client.simWorldViewer != null && client.simWorldViewer.getGameView() != null && client.simWorldViewer.getGameView().getGameApp() != null) {
                 client.simWorldViewer.getGameView().getGameApp().setSimulationPaused(false);
             }
             mediaCaptureController.onSimulationPlay();
         });
         client.simControlPanel.setOnPause(v -> {
-            if (client.localSimulation != null) client.localSimulation.pause();
+            if (client.localSimulation != null) client.localSimulation.setExternalRunning(false);
             if (client.simWorldViewer != null && client.simWorldViewer.getGameView() != null && client.simWorldViewer.getGameView().getGameApp() != null) {
                 client.simWorldViewer.getGameView().getGameApp().setSimulationPaused(true);
             }

@@ -75,8 +75,8 @@ public class SwarmForgeClient extends Application {
     GameViewPane gameView;
     DefaultSpecies currentSpecies = new DefaultSpecies();
     SimulationClient networkClient = new SimulationClient();
-    Terrarium lastGeneratedTerrarium;
-    Simulation localSimulation;
+    volatile Terrarium lastGeneratedTerrarium;
+    volatile Simulation localSimulation;
     MinimapOverlay minimapOverlay;
     PheromoneOverlay pheromoneOverlay;
     StatisticsDashboard statisticsDashboard;
@@ -174,16 +174,17 @@ public class SwarmForgeClient extends Application {
         this.mainTabs = new TabPane();
         this.mainTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
+        javafx.scene.Node simManagerNode = createSimulationManager();
         this.simTab = new Tab();
         simTab.textProperty().bind(i18n.createStringBinding("tab.simulation"));
         simTab.setGraphic(new FontIcon(Feather.SLIDERS));
-        simTab.setContent(createSimulationManager());
 
         if (clientOnlyMode) {
-            root.setCenter(createSimulationManager());
+            root.setCenter(simManagerNode);
             primaryStage.setMaximized(true);
             update3DRenderingState();
         } else {
+            simTab.setContent(simManagerNode);
             Tab settingsTab = new Tab();
             settingsTab.textProperty().bind(i18n.createStringBinding("tab.settings"));
             settingsTab.setGraphic(new FontIcon(Feather.SETTINGS));
@@ -314,7 +315,7 @@ public class SwarmForgeClient extends Application {
 
         if (!isTestMode) {
             if (clientOnlyMode) {
-                ClientServerConnectionHandler.autoConnectStandalone(networkClient, simControlPanel);
+                ClientServerConnectionHandler.autoConnectStandalone(networkClient, simControlPanel, gameView);
             } else {
                 Platform.runLater(() -> {
                     if (simControlPanel != null) {
@@ -437,6 +438,7 @@ public class SwarmForgeClient extends Application {
             return;
         }
         simLoopActive = false;
+        if (hudUpdater != null) hudUpdater.stopTimers();
         try {
             simLoopExecutor.shutdownNow();
             simLoopExecutor.awaitTermination(300, TimeUnit.MILLISECONDS);

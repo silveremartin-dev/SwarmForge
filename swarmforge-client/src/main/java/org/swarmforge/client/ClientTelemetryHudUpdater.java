@@ -41,7 +41,10 @@ public class ClientTelemetryHudUpdater {
         this.client = client;
     }
 
+    private AnimationTimer mainHudTimer;
+
     void startMainHudTimer() {
+        if (mainHudTimer != null) mainHudTimer.stop();
         AnimationTimer timer = new AnimationTimer() {
             private long lastSimRenderNano = 0L;
             private long lastCpuSampleNano = 0L;
@@ -81,7 +84,7 @@ public class ClientTelemetryHudUpdater {
                     long curTick = client.localSimulation.getTickCount();
                     if (isPlaying && client.simControlPanel != null) {
                         long maxTicks = client.simControlPanel.getMaxSimulationTicks();
-                        if (curTick >= maxTicks) {
+                        if (maxTicks > 0 && curTick >= maxTicks) {
                             client.simControlPanel.pauseSimulation();
                             if (client.localSimulation.isRunning()) {
                                 client.localSimulation.pause();
@@ -168,6 +171,7 @@ public class ClientTelemetryHudUpdater {
                 }
             }
         };
+        this.mainHudTimer = timer;
         timer.start();
     }
 
@@ -276,10 +280,12 @@ public class ClientTelemetryHudUpdater {
         double currentDepth = (client.simWorldViewer != null && client.simWorldViewer.isSubterraneanExposed()) ? 1.0
                 : (client.gameView != null && client.gameView.getGameApp() != null ? client.gameView.getGameApp().getCameraDepth() : 0.0);
         SimulationAudioManager.getInstance().setCameraDepth(currentDepth);
+        String seasonName = (client.localSimulation != null && client.localSimulation.getSeasonManager() != null && client.localSimulation.getSeasonManager().getCurrentSeason() != null)
+                ? client.localSimulation.getSeasonManager().getCurrentSeason().name() : "SUMMER";
         SimulationAudioManager.getInstance().updateState(
                 client.simControlPanel.getSelectedWorld(),
                 weatherStr,
-                "SUMMER",
+                seasonName,
                 hasRiverInWorld,
                 popCount,
                 currentZoom,
@@ -299,6 +305,9 @@ public class ClientTelemetryHudUpdater {
         int males = 0;
         float foodAmt = 0;
         float waterAmt = 0;
+        float proteinAmt = 0;
+        int totalBirths = 0;
+        int totalDeaths = 0;
         int foraging = 0;
         int digging = 0;
         int nursing = 0;
@@ -323,6 +332,9 @@ public class ClientTelemetryHudUpdater {
                 males += cM;
                 foodAmt += cFood;
                 waterAmt += cWater;
+                proteinAmt += col.getProteinStored();
+                totalBirths += col.getTotalBorn();
+                totalDeaths += col.getTotalDied();
 
                 var dod = col.getDodBuffer();
                 var cog = col.getCognitiveBuffer();
@@ -341,7 +353,8 @@ public class ClientTelemetryHudUpdater {
                 byte foodItem = (byte) CarriedItem.FOOD.ordinal();
                 byte earthItem = (byte) CarriedItem.EARTH.ordinal();
                 byte broodItem = (byte) CarriedItem.BROOD.ordinal();
-                for (int s = 0, n = dod.getCount(); s < n; s++) {
+                int n = Math.min(dod.getCount(), Math.min(dod.alive.length, Math.min(meta.aiState.length, cog.carriedItem.length)));
+                for (int s = 0; s < n; s++) {
                     if (dod.alive[s] == 0) continue;
                     byte c = dod.caste[s];
                     byte j = dod.job[s];
@@ -363,9 +376,10 @@ public class ClientTelemetryHudUpdater {
                 casteMap.put("Total", cPop);
 
                 String speciesName = col.getSpeciesName();
+                String shortId = col.getId().toString().substring(0, 5);
                 String colName = (speciesName != null && !speciesName.isEmpty())
-                        ? speciesName
-                        : "Colonie #" + col.getId().toString().substring(0, 5);
+                        ? speciesName + " (#" + shortId + ")"
+                        : "Colonie #" + shortId;
                 stats.colonyCasteCounts.put(colName, casteMap);
             }
         } else {
@@ -391,14 +405,23 @@ public class ClientTelemetryHudUpdater {
         stats.stateResting = resting;
         stats.food = foodAmt;
         stats.water = waterAmt;
+        stats.protein = proteinAmt;
+        stats.births = totalBirths;
+        stats.deaths = totalDeaths;
         if (client.localSimulation != null) {
+            if (client.localSimulation.getWeather() != null) {
+                stats.temperature = client.localSimulation.getWeather().getTemperature();
+                stats.rainfall = client.localSimulation.getWeather().getRainfall();
+            }
             stats.tickRate = client.localSimulation.getActualTicksPerSecond();
             stats.targetTickRate = client.localSimulation.getTargetTicksPerSecond();
         } else {
             stats.tickRate = isPlaying ? (float) (1.0 / stats.stepTimeSeconds) : 0.0f;
             stats.targetTickRate = 60.0;
         }
-        client.statisticsDashboard.update(stats);
+        if (isSimRunning || tick == 0) {
+            client.statisticsDashboard.update(stats);
+        }
         if (client.simWorldViewer != null && client.simWorldViewer.getFollowedIndividual() != null) {
             client.statisticsDashboard.updateIndividualTelemetryFromEntity(client.simWorldViewer.getFollowedIndividual());
         }
@@ -441,23 +464,14 @@ public class ClientTelemetryHudUpdater {
                     }
                     client.pheromoneOverlay.updateData(pheromoneData, w, h);
                 }
-
-                boolean isPlaying = client.simControlPanel != null && client.simControlPanel.isPlaying();
-                String weather = client.localSimulation.getWeather() != null ? client.localSimulation.getWeather().getCurrentWeatherType() : "Clear";
-                String season = client.localSimulation.getSeasonManager() != null ? client.localSimulation.getSeasonManager().getCurrentSeason().name() : "SUMMER";
-                boolean hasRiver = client.localSimulation.getTerrarium() != null && client.localSimulation.getTerrarium().hasWater();
-                int popCount = client.localSimulation.getColonies().stream().mapToInt(Colony::getPopulation).sum();
-                double zoom = client.simWorldViewer != null ? client.simWorldViewer.getZoom() : 7.5;
-                double windSpd = client.localSimulation.getWeather() != null ? client.localSimulation.getWeather().getWindSpeed() : 5.0;
-                double rainRate = client.localSimulation.getWeather() != null ? client.localSimulation.getWeather().getRainfallIntensity() : 0.0;
-
-                SimulationAudioManager.getInstance().setWindAndPrecipitation(windSpd, rainRate);
-                SimulationAudioManager.getInstance().updateState(
-                        "Forest", weather, season, hasRiver, popCount, zoom, isPlaying && client.isSim3DFocused()
-                );
             }
         };
         localUpdateTimer.start();
+    }
+
+    void stopTimers() {
+        if (mainHudTimer != null) { mainHudTimer.stop(); mainHudTimer = null; }
+        if (localUpdateTimer != null) { localUpdateTimer.stop(); localUpdateTimer = null; }
     }
 
     static double getSystemCpuLoad() {

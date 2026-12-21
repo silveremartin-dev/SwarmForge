@@ -56,32 +56,31 @@ public final class WorldEditorGeoAndBioclimateHelper {
         pane.geoStatusLabel.textProperty().bind(I18nManager.getInstance().createStringBinding("world.geo.status_default"));
         pane.geoStatusLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #94a3b8; -fx-wrap-text: true;");
 
-        Runnable triggerGeoAction = () -> {
-            String cName = pane.cityNameField.getText().trim();
-            if (!cName.isEmpty()) {
-                fetchCityCoordinates(pane, cName);
-            } else {
-                try {
-                    double lat = Double.parseDouble(pane.latField.getText().trim());
-                    double lon = Double.parseDouble(pane.lonField.getText().trim());
-                    double alt = pane.altField != null && !pane.altField.getText().trim().isEmpty() ? Double.parseDouble(pane.altField.getText().trim()) : 0.0;
-                    applyBioclimaticAdaptation(pane, lat, lon, alt);
-                    pane.geoStatusLabel.textProperty().unbind();
-                    pane.geoStatusLabel.setText(I18nManager.getInstance().get("world.geo.status_applied", lat, lon, (int) alt));
-                    pane.geoStatusLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #4ade80; -fx-wrap-text: true;");
-                    pane.regenerateAndRepaint();
-                } catch (Exception ex) {
-                    pane.geoStatusLabel.textProperty().unbind();
-                    pane.geoStatusLabel.setText(I18nManager.getInstance().get("world.geo.status_invalid"));
-                    pane.geoStatusLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #ef4444;");
-                }
+        Runnable applyCoordsAction = () -> {
+            try {
+                double lat = Double.parseDouble(pane.latField.getText().trim());
+                double lon = Double.parseDouble(pane.lonField.getText().trim());
+                double alt = pane.altField != null && !pane.altField.getText().trim().isEmpty() ? Double.parseDouble(pane.altField.getText().trim()) : 0.0;
+                applyBioclimaticAdaptation(pane, lat, lon, alt);
+                pane.geoStatusLabel.textProperty().unbind();
+                pane.geoStatusLabel.setText(I18nManager.getInstance().get("world.geo.status_applied", lat, lon, (int) alt));
+                pane.geoStatusLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #4ade80; -fx-wrap-text: true;");
+                pane.regenerateAndRepaint();
+            } catch (Exception ex) {
+                pane.geoStatusLabel.textProperty().unbind();
+                pane.geoStatusLabel.setText(I18nManager.getInstance().get("world.geo.status_invalid"));
+                pane.geoStatusLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #ef4444;");
             }
         };
 
         btnSyncGeo.setMaxWidth(Double.MAX_VALUE);
         btnAdaptLocation.setMaxWidth(Double.MAX_VALUE);
-        btnSyncGeo.setOnAction(e -> triggerGeoAction.run());
-        btnAdaptLocation.setOnAction(e -> triggerGeoAction.run());
+        btnSyncGeo.setOnAction(e -> {
+            String cName = pane.cityNameField.getText().trim();
+            if (!cName.isEmpty()) fetchCityCoordinates(pane, cName);
+            else applyCoordsAction.run();
+        });
+        btnAdaptLocation.setOnAction(e -> applyCoordsAction.run());
 
         Label lblCity = new Label();
         lblCity.textProperty().bind(I18nManager.getInstance().createStringBinding("world.geo.city"));
@@ -118,11 +117,13 @@ public final class WorldEditorGeoAndBioclimateHelper {
         pane.geoStatusLabel.setText(I18nManager.getInstance().get("world.geo.status_fetching"));
         pane.geoStatusLabel.setStyle("-fx-text-fill: #f59e0b; -fx-font-size: 10px;");
 
+        final String latTxt = pane.latField.getText().trim();
+        final String lonTxt = pane.lonField.getText().trim();
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
                 if (query.isEmpty()) {
-                    double lat = Double.parseDouble(pane.latField.getText().trim());
-                    double lon = Double.parseDouble(pane.lonField.getText().trim());
+                    double lat = Double.parseDouble(latTxt);
+                    double lon = Double.parseDouble(lonTxt);
                     double alt = 0.0;
                     try {
                         String elevUrlStr = String.format(Locale.US, "https://api.open-meteo.com/v1/elevation?latitude=%.4f&longitude=%.4f", lat, lon);

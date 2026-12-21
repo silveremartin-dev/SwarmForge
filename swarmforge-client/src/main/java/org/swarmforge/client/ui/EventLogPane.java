@@ -61,7 +61,8 @@ public class EventLogPane extends BorderPane {
     public void setStartDateTime(LocalDateTime startDateTime) {
         this.startDateTime = (startDateTime != null) ? startDateTime : LocalDateTime.of(2026, 3, 20, 8, 0, 0);
         if (eventTable != null) {
-            eventTable.refresh();
+            if (Platform.isFxApplicationThread()) eventTable.refresh();
+            else Platform.runLater(eventTable::refresh);
         }
     }
 
@@ -77,7 +78,8 @@ public class EventLogPane extends BorderPane {
         if (stepSeconds > 0) {
             this.simulationStepSeconds = stepSeconds;
             if (eventTable != null) {
-                eventTable.refresh();
+                if (Platform.isFxApplicationThread()) eventTable.refresh();
+                else Platform.runLater(eventTable::refresh);
             }
         }
     }

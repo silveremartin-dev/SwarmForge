@@ -241,24 +241,19 @@ public final class JmeSceneBuilder {
     }
 
     void rebuildTerrainSliceOnly(Terrarium terrarium) {
-        if (terrarium == null || app.terrainNode == null) {
-            if (terrarium != null) renderTerrarium(terrarium);
-            return;
-        }
+        if (terrarium == null || app.terrainNode == null) { if (terrarium != null) renderTerrarium(terrarium); return; }
         Geometry existingTerrain = (Geometry) app.terrainNode.getChild("TerrainMesh");
-        if (existingTerrain == null) {
-            renderTerrarium(terrarium);
-            return;
-        }
+        if (existingTerrain == null) { renderTerrarium(terrarium); return; }
         TerrainMeshGenerator generator = new TerrainMeshGenerator();
         Mesh terrainMesh = generator.generateMesh(terrarium, app.slicePlaneRatio, app.showSkirt, app.isGamifiedVoxelMode);
+        if (!app.isGamifiedVoxelMode && existingTerrain.getMaterial().getParam("NormalMap") != null) TangentBinormalGenerator.generate(terrainMesh);
         existingTerrain.setMesh(terrainMesh);
         existingTerrain.updateModelBound();
-
         com.jme3.scene.Spatial existingWater = app.terrainNode.getChild("WaterMesh");
         if (existingWater instanceof Geometry waterGeom) {
             Mesh waterMesh = generator.generateWaterMesh(terrarium, app.slicePlaneRatio);
             if (waterMesh != null) {
+                TangentBinormalGenerator.generate(waterMesh);
                 waterGeom.setMesh(waterMesh);
                 waterGeom.updateModelBound();
                 waterGeom.setCullHint(com.jme3.scene.Spatial.CullHint.Dynamic);

@@ -27,43 +27,47 @@ public class ClientSimulationLoopRunner {
         client.simLoopActive = true;
         final java.util.concurrent.atomic.AtomicBoolean stopNotified = new java.util.concurrent.atomic.AtomicBoolean(false);
         client.simLoopExecutor.submit(() -> {
+            try {
             while (client.simLoopActive) {
                 boolean isConnected = client.networkClient != null && client.networkClient.isConnected();
                 boolean isPlaying = client.simControlPanel != null && client.simControlPanel.isPlaying();
 
                 if (isPlaying && !isConnected) {
-                    if (client.localSimulation == null) {
+                    Simulation sim = client.localSimulation;
+                    if (sim == null) {
                         if (client.lastGeneratedTerrarium == null) {
                             client.lastGeneratedTerrarium = new Terrarium(64, 64, 32);
                             TerrainGenerator gen = new TerrainGenerator(12345L);
                             gen.generate(client.lastGeneratedTerrarium, 16, 6.0f, 0.08f);
                         }
-                        client.localSimulation = new Simulation(client.lastGeneratedTerrarium);
-                        client.localSimulation.addColony("LasiusNiger");
-                        final Simulation finalSim = client.localSimulation;
+                        Simulation created = new Simulation(client.lastGeneratedTerrarium);
+                        created.addColony("LasiusNiger");
+                        client.localSimulation = created;
+                        sim = created;
                         Platform.runLater(() -> {
                             if (client.simWorldViewer != null) {
-                                Terrarium uiTerrarium = client.simWorldViewer.exportToTerrarium();
-                                if (uiTerrarium != null) {
-                                    client.lastGeneratedTerrarium = uiTerrarium;
-                                    client.localSimulation = new Simulation(uiTerrarium);
-                                    client.localSimulation.addColony("LasiusNiger");
-                                }
-                                client.simWorldViewer.setSimulation(client.localSimulation != null ? client.localSimulation : finalSim);
+                                client.simWorldViewer.setSimulation(created);
                                 client.simWorldViewer.setSlicePlane(100.0);
                                 if (client.sliceSlider != null) client.sliceSlider.setValue(100.0);
                             }
                         });
                     }
+                    if (!sim.isRunning()) {
+                        sim.setExternalRunning(true);
+                    }
                     float speed = client.simControlPanel != null ? client.simControlPanel.getSpeedMultiplier() : 1.0f;
                     long tickStart = System.nanoTime();
-                    client.localSimulation.tick();
+                    try {
+                        sim.tick();
+                    } catch (Throwable tickErr) {
+                        LOG.error("Simulation tick error (continuing loop): {}", tickErr.getMessage(), tickErr);
+                    }
 
                     if (speed >= 100.0f) {
                         Thread.onSpinWait();
                     } else {
                         // True 1:1 real-time pacing: 1 simulated second per wall-clock second at speed == 1.0x
-                        double stepSec = Math.max(0.001, client.localSimulation.getSimulationStepSeconds());
+                        double stepSec = Math.max(0.001, sim.getSimulationStepSeconds());
                         long targetNanos = (long) ((stepSec * 1_000_000_000.0) / Math.max(0.1, Math.min(20.0, speed)));
                         long elapsed = System.nanoTime() - tickStart;
                         long sleepNanos = targetNanos - elapsed;
@@ -77,11 +81,11 @@ public class ClientSimulationLoopRunner {
                         }
                     }
 
-                    if (client.localSimulation != null && client.simControlPanel != null) {
-                        long curTick = client.localSimulation.getTickCount();
+                    if (client.simControlPanel != null) {
+                        long curTick = sim.getTickCount();
                         int totalPop = 0;
-                        if (client.localSimulation.getColonies() != null) {
-                            for (Colony col : client.localSimulation.getColonies()) {
+                        if (sim.getColonies() != null) {
+                            for (Colony col : sim.getColonies()) {
                                 totalPop += col.getPopulation();
                             }
                         }
@@ -130,6 +134,9 @@ public class ClientSimulationLoopRunner {
                         break;
                     }
                 }
+            }
+            } finally {
+                client.simLoopActive = false;
             }
         });
     }

@@ -150,7 +150,8 @@ public final class AtmosphereParticleModels {
         }
 
         public void update(float tpf, float swayTime) {
-            burstTimer += tpf;
+            float dt = Math.min(Math.max(0.0f, tpf), 0.1f);
+            burstTimer += dt;
             if (burstTimer >= burstInterval) {
                 burstTimer = 0.0f;
                 heading += (FastMath.nextRandomFloat() - 0.5f) * 1.8f;
@@ -159,17 +160,20 @@ public final class AtmosphereParticleModels {
                 vz = FastMath.cos(heading) * speed;
             }
 
-            vx *= (1.0f - 2.8f * tpf);
-            vz *= (1.0f - 2.8f * tpf);
+            float damping = FastMath.exp(-2.8f * dt);
+            vx *= damping;
+            vz *= damping;
 
-            currentPos.x += vx * tpf;
-            currentPos.z += vz * tpf;
+            currentPos.x += vx * dt;
+            currentPos.z += vz * dt;
 
             if (currentPos.x < 1.5f || currentPos.x > gridW - 1.5f) {
+                currentPos.x = Math.max(1.5f, Math.min(gridW - 1.5f, currentPos.x));
                 vx = -vx;
                 heading = FastMath.atan2(vx, vz);
             }
             if (currentPos.z < 1.5f || currentPos.z > gridH - 1.5f) {
+                currentPos.z = Math.max(1.5f, Math.min(gridH - 1.5f, currentPos.z));
                 vz = -vz;
                 heading = FastMath.atan2(vx, vz);
             }

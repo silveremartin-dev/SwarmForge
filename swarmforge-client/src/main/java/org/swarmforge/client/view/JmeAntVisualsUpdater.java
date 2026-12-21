@@ -206,7 +206,7 @@ public class JmeAntVisualsUpdater {
         }
 
         antGeom.setLocalTranslation(x, y, z);
-        scratchRotation.fromAngles(0, heading, 0);
+        scratchRotation.fromAngles(0, com.jme3.math.FastMath.HALF_PI - heading, 0);
         antGeom.setLocalRotation(scratchRotation);
 
         float baseScale = app.insectVisualizer.getScaleForIndividual(caste, lifeStage, species, template);

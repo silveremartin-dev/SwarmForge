@@ -62,7 +62,11 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
                 i18n.get("sim.server.dialog.net.iface.local", "localhost (Machine locale uniquement - Sécurisé)"),
                 i18n.get("sim.server.dialog.net.iface.all", "0.0.0.0 (Toutes interfaces réseau - Accessible LAN / Multijoueur)")
         );
-        comboInterface.getSelectionModel().selectFirst();
+        if (defaultHost != null && defaultHost.contains("0.0.0.0")) {
+            comboInterface.getSelectionModel().select(1);
+        } else {
+            comboInterface.getSelectionModel().selectFirst();
+        }
         comboInterface.setMaxWidth(Double.MAX_VALUE);
         comboInterface.setTooltip(new Tooltip(i18n.get("sim.server.dialog.net.iface.tt")));
 
@@ -70,6 +74,15 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
             txtGrpcPort.setText(String.valueOf(defaultPort));
             txtRestPort.setText(String.valueOf(defaultPort + 1000));
         }
+        txtRestPort.setEditable(false);
+        txtGrpcPort.textProperty().addListener((o, oldV, newV) -> {
+            try {
+                int gp = Integer.parseInt(newV.trim());
+                txtRestPort.setText(String.valueOf(gp + 1000));
+            } catch (NumberFormatException ignored) {
+                txtRestPort.setText("—");
+            }
+        });
 
         txtGrpcPort.setTooltip(new Tooltip(i18n.get("sim.server.dialog.net.grpc.tt")));
         txtRestPort.setTooltip(new Tooltip(i18n.get("sim.server.dialog.net.rest.tt")));
@@ -116,6 +129,8 @@ public class ServerLauncherDialog extends Dialog<ServerConfig> {
         gridPg.add(txtDbPass, 1, 2);
         gridPg.add(new Label(i18n.get("sim.server.dialog.db.redis", "Redis Host:")), 2, 2);
         gridPg.add(txtRedisHost, 3, 2);
+        gridPg.add(new Label("Redis Port:"), 2, 3);
+        gridPg.add(txtRedisPort, 3, 3);
         postgresConfigBox.getChildren().addAll(new Label(i18n.get("sim.server.dialog.db.params", "Database Connection Settings:")), gridPg);
         postgresConfigBox.setVisible(false);
         postgresConfigBox.setManaged(false);

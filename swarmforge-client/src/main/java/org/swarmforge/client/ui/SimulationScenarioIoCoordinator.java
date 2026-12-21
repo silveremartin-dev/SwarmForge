@@ -59,7 +59,7 @@ public final class SimulationScenarioIoCoordinator {
         panel.updateApplyPresetsButtonState(false);
         if (panel.inlineProgressBar != null) {
             panel.inlineProgressBar.setProgress(0);
-            panel.inlineProgressLabel.setText("❌ Scenario creation cancelled by user.");
+            panel.inlineProgressLabel.setText(org.swarmforge.client.util.I18nManager.getInstance().get("sim.scenario.cancelled"));
         }
         LOG.info("[SwarmForge Engine] Instanciation et calculs du scénario annulés par l'utilisateur. Mémoire libérée.");
         System.gc();
@@ -81,13 +81,14 @@ public final class SimulationScenarioIoCoordinator {
         }
 
         if (panel.isPlaying || panel.currentTick > 0) {
+            var i18n = org.swarmforge.client.util.I18nManager.getInstance();
+            String elapsedStr = org.swarmforge.core.util.SimulationTimeConverter.formatTicks(panel.currentTick, panel.getSimulationStepSeconds());
             Alert confirmAlert = ThemeManager.createAlert(
                 Alert.AlertType.CONFIRMATION,
-                "A simulation is currently running (Tick: " + panel.currentTick + ").\n\n" +
-                "Are you sure you want to reset and replace the active simulation with this new scenario configuration?"
+                i18n.get("sim.scenario.reset.body", elapsedStr)
             );
-            confirmAlert.setTitle("Reset Simulation");
-            confirmAlert.setHeaderText("Confirmation Required");
+            confirmAlert.setTitle(i18n.get("sim.scenario.reset.title"));
+            confirmAlert.setHeaderText(i18n.get("sim.scenario.reset.header"));
             Optional<ButtonType> result = confirmAlert.showAndWait();
             if (result.isEmpty() || result.get() != ButtonType.OK) {
                 return;
@@ -112,11 +113,12 @@ public final class SimulationScenarioIoCoordinator {
         LOG.info("[SwarmForge Engine] Scénario : {} | Seed: {}", scenarioName, seed);
         LOG.info("[SwarmForge Engine] Step 1/5 [15%]: Initialisation du maillage 3D biotope & grille spatiale ('{}')...", selectedWorld);
 
+        var i18nSteps = org.swarmforge.client.util.I18nManager.getInstance();
         if (panel.applyProgressBox != null) {
             panel.applyProgressBox.setVisible(true);
             panel.applyProgressBox.setManaged(true);
             panel.inlineProgressBar.setProgress(0.15);
-            panel.inlineProgressLabel.setText("Step 1/5 [15%]: Initializing 3D biotope mesh & spatial grid ('" + selectedWorld + "')...");
+            panel.inlineProgressLabel.setText(i18nSteps.get("sim.scenario.step1", selectedWorld));
         }
 
         panel.activeCreationTimeline = new Timeline(
@@ -125,7 +127,7 @@ public final class SimulationScenarioIoCoordinator {
                 LOG.info("[SwarmForge Engine] Step 2/5 [35%]: Calcul du profil microclimatique & météo ('{}')...", selectedWeather);
                 if (panel.inlineProgressBar != null) {
                     panel.inlineProgressBar.setProgress(0.35);
-                    panel.inlineProgressLabel.setText("Step 2/5 [35%]: Calculating microclimate profile & weather parameters ('" + selectedWeather + "')...");
+                    panel.inlineProgressLabel.setText(i18nSteps.get("sim.scenario.step2", selectedWeather));
                 }
             }),
             new KeyFrame(Duration.millis(550), e -> {
@@ -133,7 +135,7 @@ public final class SimulationScenarioIoCoordinator {
                 LOG.info("[SwarmForge Engine] Step 3/5 [60%]: Construction des structures de nids souterrains & arboricoles...");
                 if (panel.inlineProgressBar != null) {
                     panel.inlineProgressBar.setProgress(0.60);
-                    panel.inlineProgressLabel.setText("Step 3/5 [60%]: Constructing subterranean & arboreal nest structures...");
+                    panel.inlineProgressLabel.setText(i18nSteps.get("sim.scenario.step3"));
                 }
             }),
             new KeyFrame(Duration.millis(900), e -> {
@@ -141,7 +143,7 @@ public final class SimulationScenarioIoCoordinator {
                 LOG.info("[SwarmForge Engine] Step 4/5 [85%]: Instanciation des colonies multi-espèces ({} espèces) & moteurs IA...", panel.speciesCardList.size());
                 if (panel.inlineProgressBar != null) {
                     panel.inlineProgressBar.setProgress(0.85);
-                    panel.inlineProgressLabel.setText("Step 4/5 [85%]: Instantiating multi-species colonies (" + panel.speciesCardList.size() + " species) & caste AI engines...");
+                    panel.inlineProgressLabel.setText(i18nSteps.get("sim.scenario.step4", panel.speciesCardList.size()));
                 }
             }),
             new KeyFrame(Duration.millis(1200), e -> {
@@ -149,7 +151,7 @@ public final class SimulationScenarioIoCoordinator {
                 LOG.info("[SwarmForge Engine] Step 5/5 [95%]: Population des espèces accessoires, proies & réseaux trophiques...");
                 if (panel.inlineProgressBar != null) {
                     panel.inlineProgressBar.setProgress(0.95);
-                    panel.inlineProgressLabel.setText("Step 5/5 [95%]: Populating accessory species, prey & ecosystem food webs...");
+                    panel.inlineProgressLabel.setText(i18nSteps.get("sim.scenario.step5"));
                 }
             }),
             new KeyFrame(Duration.millis(1500), e -> {

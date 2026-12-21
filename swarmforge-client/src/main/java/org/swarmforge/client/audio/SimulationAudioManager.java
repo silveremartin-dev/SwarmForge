@@ -41,32 +41,40 @@ public final class SimulationAudioManager {
         t.setDaemon(true);
         return t;
     });
+    private final java.util.concurrent.ScheduledExecutorService thunderScheduler =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "SwarmForge-Thunder-Scheduler");
+                t.setDaemon(true);
+                return t;
+            });
+    private final java.util.Set<MediaPlayer> activeOneShotPlayers =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
     private final AtomicBoolean running = new AtomicBoolean(false);
-    private boolean ambientEnabled = true;
-    private boolean riverEnabled = true;
-    private boolean weatherEnabled = true;
-    private boolean insectEnabled = true;
-    private double masterVolume = 0.7; // 0.0 - 1.0
+    private volatile boolean ambientEnabled = true;
+    private volatile boolean riverEnabled = true;
+    private volatile boolean weatherEnabled = true;
+    private volatile boolean insectEnabled = true;
+    private volatile double masterVolume = 0.7; // 0.0 - 1.0
 
-    private String currentBiome = "Forest";
-    private String currentWeather = "Clear";
-    private String currentSeason = "SUMMER";
-    private boolean hasRiver = false;
-    private boolean hasTrees = true;
-    private double cameraZoom = 7.5;
-    private int populationCount = 100;
-    private double windSpeedMps = 5.0;
-    private double rainRateMmHr = 0.0;
-    private double cameraDepth = 0.0; // 0.0 = surface, >0.5 = subterranean
-    private boolean simRunning = false;
+    private volatile String currentBiome = "Forest";
+    private volatile String currentWeather = "Clear";
+    private volatile String currentSeason = "SUMMER";
+    private volatile boolean hasRiver = false;
+    private volatile boolean hasTrees = true;
+    private volatile double cameraZoom = 7.5;
+    private volatile int populationCount = 100;
+    private volatile double windSpeedMps = 5.0;
+    private volatile double rainRateMmHr = 0.0;
+    private volatile double cameraDepth = 0.0; // 0.0 = surface, >0.5 = subterranean
+    private volatile boolean simRunning = false;
 
-    private double latitude = 48.8;
-    private int dayOfYear = 180;
-    private double ambientLightLevel = 1.0;
-    private double timeOfDayHours = 12.0;
+    private volatile double latitude = 48.8;
+    private volatile int dayOfYear = 180;
+    private volatile double ambientLightLevel = 1.0;
+    private volatile double timeOfDayHours = 12.0;
 
-    private SourceDataLine line;
+    private volatile SourceDataLine line;
     private static final int SAMPLE_RATE = 22050;
 
     // Sound Bank file index mapping filename/basename -> File
@@ -155,12 +163,14 @@ public final class SimulationAudioManager {
                     try { Thread.sleep(40); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
                 }
 
-                if (line != null) {
-                    line.drain();
-                    line.close();
-                }
             } catch (Exception e) {
                 LOG.debug("[Audio] Audio engine loop note: {}", e.getMessage());
+            } finally {
+                SourceDataLine l = line;
+                line = null;
+                if (l != null) {
+                    try { l.drain(); l.close(); } catch (Exception ignored) { LOG.debug("[Audio] Line close: {}", ignored.getMessage()); }
+                }
             }
         });
     }
@@ -171,24 +181,17 @@ public final class SimulationAudioManager {
         if (!weatherEnabled || masterVolume <= 0.001) return;
         long delayMs = Math.max(0, (long) ((distanceMeters / 343.0) * 1000.0));
 
-        audioExecutor.submit(() -> {
-            try {
-                if (delayMs > 0) {
-                    Thread.sleep(delayMs);
-                }
-                double distAttenuation = 1.0 / (1.0 + Math.pow(distanceMeters / 300.0, 2.0));
-                String[] thunderFiles = new String[]{
-                    "mixkit-thunder-strike-in-storm-2405.wav",
-                    "THUN_Thunder 2 (ID 3113)_BigSoundBank.com.mp3",
-                    "THUN_Thunder 3 (ID 3114)_BigSoundBank.com.mp3",
-                    "mixkit-thunder-rumble-during-a-storm-2395.wav"
-                };
-                String selectedStrike = thunderFiles[new Random().nextInt(thunderFiles.length)];
-                playOneShotSound(selectedStrike, masterVolume * distAttenuation * 0.90);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        });
+        thunderScheduler.schedule(() -> {
+            double distAttenuation = 1.0 / (1.0 + Math.pow(distanceMeters / 300.0, 2.0));
+            String[] thunderFiles = new String[]{
+                "mixkit-thunder-strike-in-storm-2405.wav",
+                "THUN_Thunder 2 (ID 3113)_BigSoundBank.com.mp3",
+                "THUN_Thunder 3 (ID 3114)_BigSoundBank.com.mp3",
+                "mixkit-thunder-rumble-during-a-storm-2395.wav"
+            };
+            String selectedStrike = thunderFiles[new Random().nextInt(thunderFiles.length)];
+            playOneShotSound(selectedStrike, masterVolume * distAttenuation * 0.90);
+        }, delayMs, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     private void playOneShotSound(String filename, double vol) {
@@ -200,14 +203,25 @@ public final class SimulationAudioManager {
                 try {
                     Media media = new Media(uriStr);
                     MediaPlayer player = new MediaPlayer(media);
+                    activeOneShotPlayers.add(player);
+                    Runnable cleanup = () -> {
+                        activeOneShotPlayers.remove(player);
+                        player.dispose();
+                    };
+                    player.setOnEndOfMedia(cleanup);
+                    player.setOnError(cleanup);
                     player.setVolume(vol);
                     player.play();
                 } catch (Exception e) {
                     if (soundFile.getName().toLowerCase().endsWith(".wav")) {
-                        try {
-                            AudioInputStream ais = AudioSystem.getAudioInputStream(soundFile);
+                        try (AudioInputStream ais = AudioSystem.getAudioInputStream(soundFile)) {
                             Clip clip = AudioSystem.getClip();
                             clip.open(ais);
+                            clip.addLineListener(ev -> {
+                                if (ev.getType() == javax.sound.sampled.LineEvent.Type.STOP) {
+                                    clip.close();
+                                }
+                            });
                             AudioChannelPlayer.setClipGain(clip, vol);
                             clip.start();
                         } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationAudioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
@@ -227,7 +241,7 @@ public final class SimulationAudioManager {
                 masterVolume,
                 currentWeather,
                 currentBiome,
-                riverEnabled,
+                riverEnabled && hasRiver,
                 weatherEnabled,
                 ambientEnabled,
                 insectEnabled,
@@ -422,12 +436,14 @@ public final class SimulationAudioManager {
     public void stop() {
         running.set(false);
         stopAllClips();
-        if (line != null && line.isOpen()) {
-            try {
-                line.close();
-            } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationAudioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+        for (MediaPlayer p : activeOneShotPlayers) {
+            AudioChannelPlayer.runOnFx(() -> {
+                try { p.stop(); p.dispose(); } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger("SimulationAudioManager").debug("Suppressed dispose: {}", ignored.getMessage()); }
+            });
         }
+        activeOneShotPlayers.clear();
         try {
+            thunderScheduler.shutdownNow();
             audioExecutor.shutdownNow();
         } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationAudioManager").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
     }

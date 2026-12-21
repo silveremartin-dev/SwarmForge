@@ -255,14 +255,14 @@ public class SimulationConfigGridBuilder {
         panel.engineBackendCombo.setStyle("-fx-font-size: 10px;");
         panel.engineBackendCombo.tooltipProperty().bind(i18n.createTooltipBinding("sim.engine.backend.tt"));
         panel.engineBackendCombo.getSelectionModel().selectedIndexProperty().addListener((o, oldIdx, newIdx) -> {
-            if (newIdx != null) {
+            if (newIdx != null && newIdx.intValue() >= 0) {
                 int idx = newIdx.intValue();
                 if (idx == 1) {
                     EnginePreferences.setSelectedEngineType(SimulationEngineType.JAVA_ECS);
                 } else if (idx == 2) {
                     EnginePreferences.setSelectedEngineType(SimulationEngineType.RUST_NATIVE);
-                } else {
-                    EnginePreferences.resetToDefaults();
+                } else if (idx == 0) {
+                    EnginePreferences.setSelectedEngineType(SimulationEngineType.JAVA_ECS);
                 }
             }
         });
@@ -305,11 +305,11 @@ public class SimulationConfigGridBuilder {
         lblMaxTicks.textProperty().bind(i18n.createStringBinding("sim.step6.duration"));
         lblMaxTicks.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
         lblMaxTicks.getStyleClass().add("accent-title");
-        lblMaxTicks.setTooltip(new Tooltip("Maximum simulation duration. Select value and metric unit (Days by default, s, min, h, months, years, or unlimited)."));
+        lblMaxTicks.tooltipProperty().bind(i18n.createTooltipBinding("sim.duration.max.tt"));
 
         panel.maxDurationSpinner.setPrefWidth(90);
         panel.maxDurationSpinner.setEditable(true);
-        panel.maxDurationSpinner.setTooltip(new Tooltip("Maximum execution duration value in selected unit."));
+        panel.maxDurationSpinner.tooltipProperty().bind(i18n.createTooltipBinding("sim.duration.value.tt"));
         panel.maxDurationSpinner.valueProperty().addListener((o, oldV, newV) -> {
             panel.updateDurationCalculatedLabel();
             panel.updateValidationPanel();
@@ -317,7 +317,7 @@ public class SimulationConfigGridBuilder {
 
         panel.durationUnitCombo.getItems().setAll(
                 "Days (d)", "Hours (h)", "Minutes (min)", "Seconds (s)",
-                "Months (30d)", "Years (365d)", "Ticks", "∞ Unlimited"
+                "Months (30d)", "Years (365d)", "∞ Unlimited"
         );
         panel.durationUnitCombo.getSelectionModel().select("Days (d)");
         panel.durationUnitCombo.setPrefWidth(140);
@@ -342,11 +342,11 @@ public class SimulationConfigGridBuilder {
         lblMinPop.textProperty().bind(i18n.createStringBinding("sim.step7.minpop"));
         lblMinPop.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
         lblMinPop.getStyleClass().add("accent-title");
-        lblMinPop.setTooltip(new Tooltip("Minimum total living population threshold. If living count drops below this, simulation stops automatically."));
+        lblMinPop.tooltipProperty().bind(i18n.createTooltipBinding("sim.minpop.tt"));
 
         panel.minPopStopSpinner.setPrefWidth(90);
         panel.minPopStopSpinner.setEditable(true);
-        panel.minPopStopSpinner.setTooltip(new Tooltip("Minimum living population triggering emergency stop (0 = disabled)."));
+        panel.minPopStopSpinner.tooltipProperty().bind(i18n.createTooltipBinding("sim.minpop.spinner.tt"));
         panel.minPopStopSpinner.valueProperty().addListener((o, oldV, newV) -> panel.updateValidationPanel());
 
         gridLimits.add(lblMaxTicks, 0, 0);
@@ -404,11 +404,13 @@ public class SimulationConfigGridBuilder {
     }
 
     void addSpeciesCard(String speciesName) {
+        final SpeciesConfigCard[] cardRef = new SpeciesConfigCard[1];
         SpeciesConfigCard card = new SpeciesConfigCard(speciesName, () -> {
-            panel.speciesCardList.removeIf(c -> c.getSpeciesName().equals(speciesName));
+            panel.speciesCardList.remove(cardRef[0]);
             refreshSpeciesListContainer();
             panel.updateValidationPanel();
         });
+        cardRef[0] = card;
         card.setOnChange(panel::updateValidationPanel);
         panel.speciesCardList.add(card);
         refreshSpeciesListContainer();

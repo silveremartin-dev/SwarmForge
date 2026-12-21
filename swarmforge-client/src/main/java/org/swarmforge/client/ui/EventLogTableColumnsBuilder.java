@@ -133,14 +133,16 @@ public final class EventLogTableColumnsBuilder {
                     getStyleClass().remove("evt-cell-tick");
                 } else {
                     SimulationEvent ev = getTableRow() != null ? getTableRow().getItem() : null;
+                    float liveStepSec = pane.getSimulationStepSeconds();
+                    LocalDateTime liveStartDt = pane.getStartDateTime();
                     double evSec = (ev != null && ev.getSimTimeSeconds() >= 0.0)
                             ? ev.getSimTimeSeconds()
-                            : (tick * (double) simulationStepSeconds);
-                    LocalDateTime simDt = startDateTime.plusNanos((long) (evSec * 1_000_000_000L));
+                            : (tick * (double) liveStepSec);
+                    LocalDateTime simDt = liveStartDt.plusNanos((long) (evSec * 1_000_000_000L));
                     String formattedDt = simDt.format(SIM_DATETIME_FMT);
                     String formattedDuration = SimulationTimeConverter.formatSeconds(evSec);
                     setText(formattedDt);
-                    setTooltip(new Tooltip("Date & Heure Simulées : " + formattedDt + "\nDurée : " + formattedDuration + "\n" + SimulationTimeConverter.getTechnicalTooltip(tick, simulationStepSeconds)));
+                    setTooltip(new Tooltip("Date & Heure Simulées : " + formattedDt + "\nDurée : " + formattedDuration + "\n" + SimulationTimeConverter.getTechnicalTooltip(tick, liveStepSec)));
                     if (!getStyleClass().contains("evt-cell-tick")) {
                         getStyleClass().add("evt-cell-tick");
                     }

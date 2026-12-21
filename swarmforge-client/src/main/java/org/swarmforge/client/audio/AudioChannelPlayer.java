@@ -113,42 +113,72 @@ public class AudioChannelPlayer {
         }
     }
 
+    private long playGeneration = 0L;
+
     private void createAndStartPlayer(File file, double initialVol, double masterVolume) {
+        final long gen = ++playGeneration;
         try {
             final String uriStr = file.toURI().toString();
             runOnFx(() -> {
+                synchronized (AudioChannelPlayer.this) {
+                    if (gen != playGeneration) return;
+                }
                 try {
                     Media media = new Media(uriStr);
-                    media.setOnError(() -> createJavaClipFallback(file, initialVol * masterVolume));
                     MediaPlayer player = new MediaPlayer(media);
-                    player.setOnError(() -> createJavaClipFallback(file, initialVol * masterVolume));
+                    Runnable fallback = () -> {
+                        try { player.dispose(); } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Dispose: {}", ignored.getMessage()); }
+                        createJavaClipFallback(file, initialVol * masterVolume, gen);
+                    };
+                    media.setOnError(fallback);
+                    player.setOnError(fallback);
                     player.setCycleCount(MediaPlayer.INDEFINITE);
                     player.setVolume(initialVol * masterVolume);
+                    synchronized (AudioChannelPlayer.this) {
+                        if (gen != playGeneration) {
+                            player.dispose();
+                            return;
+                        }
+                        fxPlayer = player;
+                    }
                     player.play();
-                    fxPlayer = player;
                 } catch (Exception e) {
                     if (file.getName().toLowerCase().endsWith(".wav")) {
-                        createJavaClipFallback(file, initialVol * masterVolume);
+                        createJavaClipFallback(file, initialVol * masterVolume, gen);
                     }
                 }
             });
         } catch (Exception e) {
             if (file.getName().toLowerCase().endsWith(".wav")) {
-                createJavaClipFallback(file, initialVol * masterVolume);
+                createJavaClipFallback(file, initialVol * masterVolume, gen);
             }
         }
     }
 
-    private void createJavaClipFallback(File file, double initialVol) {
-        try {
-            AudioInputStream ais = AudioSystem.getAudioInputStream(file);
-            Clip clip = AudioSystem.getClip();
+    private synchronized void createJavaClipFallback(File file, double initialVol, long gen) {
+        if (gen != playGeneration) return;
+        Clip clip = null;
+        try (AudioInputStream ais = AudioSystem.getAudioInputStream(file)) {
+            clip = AudioSystem.getClip();
             clip.open(ais);
             setClipGain(clip, initialVol);
             clip.loop(Clip.LOOP_CONTINUOUSLY);
             clip.start();
+            if (gen != playGeneration) {
+                clip.stop();
+                clip.close();
+                return;
+            }
+            if (javaClip != null) {
+                try { javaClip.stop(); javaClip.close(); } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Close old clip: {}", ignored.getMessage()); }
+            }
             javaClip = clip;
-        } catch (Exception ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
+        } catch (Exception ignored) {
+            if (clip != null) {
+                try { clip.close(); } catch (Exception closeEx) { org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Suppressed close: {}", closeEx.getMessage()); }
+            }
+            org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Suppressed diagnostic: {}", ignored.getMessage());
+        }
     }
 
     private void applyVolume(double vol) {
@@ -157,11 +187,12 @@ public class AudioChannelPlayer {
             return;
         }
         lastAppliedVol = v;
-        if (fxPlayer != null) {
+        final MediaPlayer p = fxPlayer;
+        if (p != null) {
             runOnFx(() -> {
-                if (fxPlayer != null) {
-                    fxPlayer.setVolume(v);
-                }
+                try {
+                    p.setVolume(v);
+                } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger("AudioChannelPlayer").debug("Volume set: {}", ignored.getMessage()); }
             });
         }
         if (javaClip != null && javaClip.isOpen()) {
@@ -170,6 +201,7 @@ public class AudioChannelPlayer {
     }
 
     public synchronized void stopImmediately() {
+        playGeneration++;
         lastAppliedVol = -1.0;
         if (fxPlayer != null) {
             final MediaPlayer p = fxPlayer;

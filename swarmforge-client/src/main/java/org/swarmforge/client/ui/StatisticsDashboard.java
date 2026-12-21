@@ -138,7 +138,7 @@ public class StatisticsDashboard extends VBox {
 
         // Time Window Selector (3 Minutes default as requested)
         Label lblTimeWindow = new Label();
-        lblTimeWindow.textProperty().bind(i18n.createStringBinding("stats.tick_rate"));
+        lblTimeWindow.textProperty().bind(i18n.createStringBinding("stats.time_window.label"));
         lblTimeWindow.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
         populateTimeWindowItems();
         comboTimeWindow.getSelectionModel().select(1); // 3 Minutes default
@@ -169,7 +169,13 @@ public class StatisticsDashboard extends VBox {
         btnClear.setGraphic(new org.kordamp.ikonli.javafx.FontIcon(org.kordamp.ikonli.feather.Feather.TRASH_2));
         btnClear.getStyleClass().add("btn-secondary");
         btnClear.tooltipProperty().bind(i18n.createTooltipBinding("stats.clear_btn.tt"));
-        btnClear.setOnAction(e -> clear());
+        btnClear.setOnAction(e -> {
+            Alert confirm = org.swarmforge.client.util.ThemeManager.createAlert(Alert.AlertType.CONFIRMATION, i18n.get("stats.clear_btn.tt"));
+            confirm.setTitle(i18n.get("log.btn.clear"));
+            confirm.showAndWait().ifPresent(res -> {
+                if (res == ButtonType.OK) clear();
+            });
+        });
 
         headerBar.getChildren().addAll(titleLabel, spacer, lblViewMode, comboGraphView, btnZoomIn, btnZoomOut, btnZoomReset, lblTimeWindow, comboTimeWindow, btnClear, btnExport);
 
@@ -325,10 +331,6 @@ public class StatisticsDashboard extends VBox {
 
     public void update(ColonyStats stats) {
         if (stats == null) return;
-        historyList.add(stats);
-        if (historyList.size() > MAX_DATA_POINTS) {
-            historyList.remove(0);
-        }
 
         double timeSeconds = stats.getSimTimeSeconds();
         long now = System.currentTimeMillis();
@@ -340,6 +342,10 @@ public class StatisticsDashboard extends VBox {
         }
 
         Platform.runLater(() -> {
+            historyList.add(stats);
+            if (historyList.size() > MAX_DATA_POINTS) {
+                historyList.remove(0);
+            }
             // Update KPI Cards continuously
             lblPopulation.setText(String.valueOf(stats.population));
             int colCount = stats.colonyCasteCounts.isEmpty() ? (stats.population > 0 ? 1 : 0) : stats.colonyCasteCounts.size();
@@ -436,10 +442,21 @@ public class StatisticsDashboard extends VBox {
 
     private void updateChartXAxes(double currentTimeSec) {
         StatisticsChartSetupHelper.updateChartXAxes(
-                List.of(chartMultiColony, chartCastes, chartBehaviors, chartResources, chartWeather, chartPerformance),
+                List.of(chartMultiColony, chartCastes, chartBehaviors, chartResources, chartWeather, chartPerformance, chartIndividualAnt),
                 currentTimeSec,
                 currentSelectedWindowSec
         );
+    }
+
+    public void recordIndividualTelemetry(double simTimeSec, double health, double energy, double distance) {
+        Platform.runLater(() -> {
+            antHealthSeries.getData().add(new XYChart.Data<>(simTimeSec, health));
+            antEnergySeries.getData().add(new XYChart.Data<>(simTimeSec, energy));
+            antDistanceSeries.getData().add(new XYChart.Data<>(simTimeSec, distance));
+            trimSeries(antHealthSeries);
+            trimSeries(antEnergySeries);
+            trimSeries(antDistanceSeries);
+        });
     }
 
     private void trimSeries(XYChart.Series<Number, Number> series) {

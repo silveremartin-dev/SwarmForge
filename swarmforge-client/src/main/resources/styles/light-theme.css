@@ -56,17 +56,21 @@
     -fx-background-color: #f8fafc;
 }
 
-.tab-pane-fullscreen > .tab-header-area {
-    -fx-min-height: 0px !important;
-    -fx-pref-height: 0px !important;
-    -fx-max-height: 0px !important;
-    -fx-padding: 0px !important;
-    visibility: hidden !important;
+.tab-pane.tab-pane-fullscreen > .tab-header-area {
+    -fx-min-height: 0px;
+    -fx-pref-height: 0px;
+    -fx-max-height: 0px;
+    -fx-padding: 0px;
+    visibility: hidden;
 }
 
-.tab-pane-fullscreen {
-    -fx-padding: 0px !important;
-    -fx-border-width: 0px !important;
+.tab-pane.tab-pane-fullscreen {
+    -fx-padding: 0px;
+    -fx-border-width: 0px;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #ffffff;
 }
 
 .tab-pane .tab-header-area {

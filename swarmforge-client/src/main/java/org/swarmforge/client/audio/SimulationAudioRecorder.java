@@ -152,8 +152,7 @@ public class SimulationAudioRecorder {
     private void mixSoundFile(String filename, double[] targetBuffer, double volume) {
         File soundFile = soundResolver.apply(filename);
         if (soundFile == null || !soundFile.exists()) return;
-        try {
-            AudioInputStream origAis = AudioSystem.getAudioInputStream(soundFile);
+        try (AudioInputStream origAis = AudioSystem.getAudioInputStream(soundFile)) {
             AudioFormat origFormat = origAis.getFormat();
             AudioFormat pcmFormat = new AudioFormat(
                 AudioFormat.Encoding.PCM_SIGNED,
@@ -164,13 +163,14 @@ public class SimulationAudioRecorder {
                 22050,
                 false
             );
-            AudioInputStream ais = AudioSystem.isConversionSupported(pcmFormat, origFormat)
-                ? AudioSystem.getAudioInputStream(pcmFormat, origAis)
-                : origAis;
-
-            byte[] rawBytes = ais.readAllBytes();
-            ais.close();
-            origAis.close();
+            byte[] rawBytes;
+            if (AudioSystem.isConversionSupported(pcmFormat, origFormat)) {
+                try (AudioInputStream ais = AudioSystem.getAudioInputStream(pcmFormat, origAis)) {
+                    rawBytes = ais.readAllBytes();
+                }
+            } else {
+                rawBytes = origAis.readAllBytes();
+            }
 
             int numSourceSamples = rawBytes.length / 2;
             if (numSourceSamples == 0) return;

@@ -169,7 +169,8 @@ public class VegetationVisualizer {
         for (Spatial child : rootNode.getChildren()) {
             if (child == atmosphereVisualizer.getNode()
                     || child == nestVisualizer.getNestArchitectureNode()
-                    || child == nestVisualizer.getColonyInfrastructureNode()) {
+                    || child == nestVisualizer.getColonyInfrastructureNode()
+                    || "OmmatidialOverlay".equals(child.getName())) {
                 continue;
             }
             child.setCullHint(child.getLocalTranslation().x <= cutX ? Spatial.CullHint.Dynamic : Spatial.CullHint.Always);
@@ -292,7 +293,10 @@ public class VegetationVisualizer {
         Node staticBatch = new Node("StaticFloraBatch");
         List<Spatial> toBatch = new java.util.ArrayList<>();
         for (Spatial child : rootNode.getChildren()) {
-            if (child == atmosphereVisualizer.getNode() || child == nestVisualizer.getNestArchitectureNode()) continue;
+            if (child == atmosphereVisualizer.getNode()
+                    || child == nestVisualizer.getNestArchitectureNode()
+                    || child == nestVisualizer.getColonyInfrastructureNode()
+                    || "OmmatidialOverlay".equals(child.getName())) continue;
             if (child.getUserData("BaseRotY") == null) {
                 toBatch.add(child);
             }

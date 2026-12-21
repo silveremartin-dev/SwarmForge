@@ -37,7 +37,8 @@ public class JmeGameApp extends SimpleApplication {
     private final ConcurrentLinkedQueue<Runnable> taskQueue = new ConcurrentLinkedQueue<>();
 
     // Double-buffered JavaFX PixelBuffer transfer (JME reads+swizzles into private readbackBuffer; FX copies inside updateBuffer)
-    private PixelBuffer<ByteBuffer> fxPixelBuffer;
+    private volatile PixelBuffer<ByteBuffer> fxPixelBuffer;
+    private volatile double cachedCameraDepth = 0.0;
     private ByteBuffer readbackBuffer;
     private IntBuffer readbackIntView;
     private final java.util.concurrent.atomic.AtomicBoolean isTransferring = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -52,8 +53,8 @@ public class JmeGameApp extends SimpleApplication {
         return this.isRenderingActive.get();
     }
 
-    org.swarmforge.core.simulation.Simulation simulation;
-    private org.swarmforge.client.network.SimulationClient networkClient;
+    volatile org.swarmforge.core.simulation.Simulation simulation;
+    private volatile org.swarmforge.client.network.SimulationClient networkClient;
     final java.util.Map<String, com.jme3.scene.Spatial> antVisuals = new java.util.HashMap<>();
     InsectVisualizer insectVisualizer;
     TunnelVisualizer tunnelVisualizer;
@@ -64,7 +65,7 @@ public class JmeGameApp extends SimpleApplication {
     WeatherVisualizer weatherVisualizer;
     VegetationVisualizer vegetationVisualizer;
     DirectionalLight sunLight;
-    private float antVisualScaleMultiplier = 1.0f;
+    private volatile float antVisualScaleMultiplier = 1.0f;
     org.swarmforge.client.ui.WorldEditorPane.RenderMode currentRenderMode = org.swarmforge.client.ui.WorldEditorPane.RenderMode.REALISTIC;
     boolean isGamifiedVoxelMode = false;
     Node selectionReticleNode;
@@ -93,7 +94,7 @@ public class JmeGameApp extends SimpleApplication {
     }
 
     public enum CameraFollowMode { FREE, TPS, FPS }
-    private CameraFollowMode cameraFollowMode = CameraFollowMode.FREE;
+    private volatile CameraFollowMode cameraFollowMode = CameraFollowMode.FREE;
 
     public void setCameraFollowMode(CameraFollowMode mode) {
         this.cameraFollowMode = mode != null ? mode : CameraFollowMode.FREE;
@@ -387,8 +388,16 @@ public class JmeGameApp extends SimpleApplication {
         boolean pausedOrStopped = isSimulationPaused();
         float effectiveTpf = pausedOrStopped ? 0.0f : tpf;
 
-        if (simulation != null) {
+        if (cam != null) {
+            org.swarmforge.core.domain.Terrarium ct = (simulation != null && simulation.getTerrarium() != null) ? simulation.getTerrarium() : lastTerrarium;
+            float surfY = ct != null ? ct.getSurfaceElevation(cam.getLocation().x, cam.getLocation().z) : 16.0f;
+            cachedCameraDepth = Math.max(0.0, surfY - cam.getLocation().y);
+        }
+
+        if (simulation != null || (networkClient != null && networkClient.isConnected())) {
             antVisualsUpdater.updateAntVisuals(effectiveTpf);
+        }
+        if (simulation != null) {
             sceneBuilder.updateEnvironmentVisuals(effectiveTpf);
 
             if (pheromoneVisualizer != null && simulation.getPheromoneGrid() != null) {
@@ -476,7 +485,9 @@ public class JmeGameApp extends SimpleApplication {
     public void setPheromonesVisible(boolean visible) { layerController.setPheromonesVisible(visible); }
     public void setWeatherVisible(boolean visible) { layerController.setWeatherVisible(visible); }
     public void setVegetationVisible(boolean visible) { layerController.setVegetationVisible(visible); }
-    public double getCameraDepth() { return cam != null ? Math.max(0.0, -cam.getLocation().y) : 0.0; }
+    public double getCameraDepth() {
+        return cachedCameraDepth;
+    }
     public void setInsectVisualScaleMultiplier(float multiplier) { this.antVisualScaleMultiplier = multiplier; }
 
     public void stopApp() {

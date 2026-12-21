@@ -24,20 +24,29 @@ public class SimulationClient {
 
     private static final Logger LOG = Logger.getLogger(SimulationClient.class.getName());
 
-    private ManagedChannel channel;
-    private SimulationServiceGrpc.SimulationServiceStub asyncStub;
-    private SimulationServiceGrpc.SimulationServiceBlockingStub blockingStub;
-    private WorldServiceGrpc.WorldServiceBlockingStub worldStub;
+    private volatile ManagedChannel channel;
+    private volatile SimulationServiceGrpc.SimulationServiceStub asyncStub;
+    private volatile SimulationServiceGrpc.SimulationServiceBlockingStub blockingStub;
+    private volatile WorldServiceGrpc.WorldServiceBlockingStub worldStub;
 
     private volatile boolean connected = false;
-    private StreamObserver<ClientCommand> requestObserver;
-    private long latestTick;
-    private final CopyOnWriteArrayList<IndividualDelta> latestIndividuals = new CopyOnWriteArrayList<>();
+    private final java.util.concurrent.atomic.AtomicLong connectionGen = new java.util.concurrent.atomic.AtomicLong(0);
+    private volatile StreamObserver<ClientCommand> requestObserver;
+    private volatile long latestTick;
+    private final java.util.concurrent.ConcurrentHashMap<String, IndividualDelta> individualMap = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile List<IndividualDelta> latestIndividuals = List.of();
 
     /**
      * Connect to the server.
      */
-    public void connect(String host, int port) {
+    public synchronized void connect(String host, int port) {
+        if (channel != null && !channel.isShutdown()) {
+            disconnect();
+        }
+        connectionGen.incrementAndGet();
+        individualMap.clear();
+        latestIndividuals = List.of();
+        latestTick = 0;
         LOG.info("Connecting to " + host + ":" + port);
         channel = ManagedChannelBuilder.forAddress(host, port)
                 .usePlaintext()
@@ -54,17 +63,28 @@ public class SimulationClient {
     /**
      * Disconnect from the server.
      */
-    public void disconnect() {
+    public synchronized void disconnect() {
         LOG.info("Disconnecting...");
+        connectionGen.incrementAndGet();
         connected = false;
-        if (requestObserver != null) {
+        latestTick = 0;
+        individualMap.clear();
+        latestIndividuals = List.of();
+        StreamObserver<ClientCommand> obs = requestObserver;
+        requestObserver = null;
+        if (obs != null) {
             try {
-                requestObserver.onCompleted();
+                obs.onCompleted();
             } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
         }
-        if (channel != null && !channel.isShutdown()) {
+        ManagedChannel ch = channel;
+        channel = null;
+        asyncStub = null;
+        blockingStub = null;
+        worldStub = null;
+        if (ch != null && !ch.isShutdown()) {
             try {
-                channel.shutdownNow().awaitTermination(1, TimeUnit.SECONDS);
+                ch.shutdownNow().awaitTermination(1, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (Throwable ignored) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationClient").debug("Suppressed diagnostic: {}", ignored.getMessage()); }
@@ -107,20 +127,32 @@ public class SimulationClient {
     /**
      * Start streaming updates from the server.
      */
-    public void startStreaming() {
-        if (!connected)
+    public synchronized void startStreaming() {
+        if (!connected || asyncStub == null)
             return;
+        final long myGen = connectionGen.get();
 
         StreamObserver<SimulationUpdate> responseObserver = new StreamObserver<>() {
             @Override
             public void onNext(SimulationUpdate update) {
+                if (myGen != connectionGen.get()) return;
                 latestTick = update.getTick();
-                latestIndividuals.clear();
-                latestIndividuals.addAll(update.getIndividualsList());
+                for (String removedId : update.getRemovedIdsList()) {
+                    individualMap.remove(removedId);
+                }
+                for (IndividualDelta ind : update.getIndividualsList()) {
+                    if (!ind.getAlive()) {
+                        individualMap.remove(ind.getId());
+                    } else {
+                        individualMap.put(ind.getId(), ind);
+                    }
+                }
+                latestIndividuals = List.copyOf(individualMap.values());
             }
 
             @Override
             public void onError(Throwable t) {
+                if (myGen != connectionGen.get()) return;
                 boolean wasConnected = connected;
                 connected = false;
                 if (wasConnected) {
@@ -135,6 +167,7 @@ public class SimulationClient {
 
             @Override
             public void onCompleted() {
+                if (myGen != connectionGen.get()) return;
                 LOG.info("Stream completed");
                 connected = false;
             }
@@ -154,7 +187,7 @@ public class SimulationClient {
      * Get latest individual positions (thread-safe).
      */
     public List<IndividualDelta> getLatestIndividuals() {
-        return List.copyOf(latestIndividuals);
+        return latestIndividuals;
     }
 
     public long getLatestTick() {

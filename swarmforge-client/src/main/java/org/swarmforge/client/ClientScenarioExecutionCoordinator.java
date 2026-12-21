@@ -183,20 +183,22 @@ public final class ClientScenarioExecutionCoordinator {
                 client.localSimulation.recordSnapshot();
             }
             String scName = (client.simControlPanel != null) ? client.simControlPanel.getSelectedScenarioName() : "Scenario";
-            if (client.eventLogPane != null) {
-                client.eventLogPane.setScenarioName(scName);
-                client.eventLogPane.clearLog();
-            }
-            if (client.statisticsDashboard != null) {
-                client.statisticsDashboard.setScenarioName(scName);
-                client.statisticsDashboard.clear();
-            }
-            if (client.interventionPanel != null) {
-                client.interventionPanel.clearScheduledEvents();
-            }
-            if (client.simWorldViewer != null) {
-                client.simWorldViewer.resetIndividualTracking();
-            }
+            Platform.runLater(() -> {
+                if (client.eventLogPane != null) {
+                    client.eventLogPane.setScenarioName(scName);
+                    client.eventLogPane.clearLog();
+                }
+                if (client.statisticsDashboard != null) {
+                    client.statisticsDashboard.setScenarioName(scName);
+                    client.statisticsDashboard.clear();
+                }
+                if (client.interventionPanel != null) {
+                    client.interventionPanel.clearScheduledEvents();
+                }
+                if (client.simWorldViewer != null) {
+                    client.simWorldViewer.resetIndividualTracking();
+                }
+            });
             EntityRef.resetEntityNumberGenerator();
 
             if (client.simControlPanel != null && client.simControlPanel.isServerExecutionMode()) {
@@ -218,9 +220,10 @@ public final class ClientScenarioExecutionCoordinator {
                             client.networkClient.connect(host, port);
                             client.networkClient.startStreaming();
                             if (client.simControlPanel != null) {
-                                client.simControlPanel.setServerConnectionStatus(true, host + ":" + port);
+                                final String addr = host + ":" + port;
+                                Platform.runLater(() -> client.simControlPanel.setServerConnectionStatus(true, addr));
                             }
-                            if (client.gameView != null) {
+                            if (client.gameView != null && client.gameView.getGameApp() != null) {
                                 client.gameView.getGameApp().setNetworkClient(client.networkClient);
                             }
                         } catch (Exception ex) {
@@ -242,34 +245,29 @@ public final class ClientScenarioExecutionCoordinator {
                 }
             }
             if (client.interventionPanel != null && client.lastGeneratedTerrarium != null) {
-                client.interventionPanel.setTerrainDimensions(
-                        client.lastGeneratedTerrarium.getWidth(),
-                        client.lastGeneratedTerrarium.getDepth(),
-                        5.0, 25.0
-                );
+                final int tw = client.lastGeneratedTerrarium.getWidth();
+                final int td = client.lastGeneratedTerrarium.getDepth();
+                Platform.runLater(() -> client.interventionPanel.setTerrainDimensions(tw, td, 5.0, 25.0));
             }
-            client.localSimulation = new Simulation(client.lastGeneratedTerrarium);
-            client.localSimulation.reset(0);
-            client.localSimulation.setMasterSeed(seed);
+            Simulation newSim = new Simulation(client.lastGeneratedTerrarium);
+            newSim.reset(0);
+            newSim.setMasterSeed(seed);
             if (client.simControlPanel != null) {
-                client.localSimulation.setSimulationStepSeconds((float) client.simControlPanel.getSimulationStepSeconds());
-                client.localSimulation.setSpeedMultiplier(client.simControlPanel.getSpeedMultiplier());
-            }
-            if (client.simWorldViewer != null) {
-                client.simWorldViewer.setSimulation(client.localSimulation);
+                newSim.setSimulationStepSeconds((float) client.simControlPanel.getSimulationStepSeconds());
+                newSim.setSpeedMultiplier(client.simControlPanel.getSpeedMultiplier());
             }
 
             if (client.simControlPanel != null && client.simControlPanel.isRealWeatherMode() && client.simControlPanel.getRealWeatherData() != null) {
-                if (client.localSimulation.getWeather() != null) {
-                    client.localSimulation.getWeather().applyClimateProfile(client.simControlPanel.getRealWeatherData());
+                if (newSim.getWeather() != null) {
+                    newSim.getWeather().applyClimateProfile(client.simControlPanel.getRealWeatherData());
                 }
             } else {
                 String selWeatherName = (client.simControlPanel != null) ? client.simControlPanel.getSelectedWeather() : "Temperate";
                 WeatherPresetManager wPresetMgr = new WeatherPresetManager();
                 Map<String, Object> wProfile = wPresetMgr.get(selWeatherName);
                 if (wProfile == null) wProfile = wPresetMgr.get("Temperate");
-                if (wProfile != null && client.localSimulation.getWeather() != null) {
-                    client.localSimulation.getWeather().applyClimateProfile(wProfile);
+                if (wProfile != null && newSim.getWeather() != null) {
+                    newSim.getWeather().applyClimateProfile(wProfile);
                 }
             }
 
@@ -283,6 +281,7 @@ public final class ClientScenarioExecutionCoordinator {
             int totalCols = speciesSnapshots.isEmpty() ? 1 : speciesSnapshots.size();
 
             LOG.info("Instanciation de " + totalCols + " colonie(s)...");
+            List<Colony> supercolonyMembers = new java.util.ArrayList<>();
 
             for (int colIdx = 0; colIdx < totalCols; colIdx++) {
                 SpeciesConfigSnapshot card = (!speciesSnapshots.isEmpty()) ? speciesSnapshots.get(colIdx) : null;
@@ -318,8 +317,11 @@ public final class ClientScenarioExecutionCoordinator {
                         " [X=" + String.format("%.1f", pos.x()) + ", Y=" + String.format("%.1f", pos.y()) + "] | Reines: " + queens +
                         ", Ouvrières: " + workers + ", Soldats: " + soldiers + ", Couvain: " + brood + ", Réserve Nourriture: " + initialFood);
 
-                Colony colony = client.localSimulation.addColony(speciesKey, 0, 0, 0, pos.x(), pos.y());
+                Colony colony = newSim.addColony(speciesKey, 0, 0, 0, pos.x(), pos.y());
                 if (colony != null) {
+                    if (card != null && card.supercolonyMember()) {
+                        supercolonyMembers.add(colony);
+                    }
                     colony.setMapBounds(client.lastGeneratedTerrarium.getWidth(), client.lastGeneratedTerrarium.getHeight());
                     float scaleFactor = resolveScaleFactor(rawNestType);
 
@@ -383,11 +385,27 @@ public final class ClientScenarioExecutionCoordinator {
                 }
             }
 
-            System.gc();
-            if (client.localSimulation != null) {
-                client.localSimulation.recordInitialSnapshot();
+            if (supercolonyMembers.size() > 1) {
+                for (int i = 0; i < supercolonyMembers.size(); i++) {
+                    for (int j = i + 1; j < supercolonyMembers.size(); j++) {
+                        Colony c1 = supercolonyMembers.get(i);
+                        Colony c2 = supercolonyMembers.get(j);
+                        if (c1.getDiplomacy() != null) c1.getDiplomacy().setStatus(c2.getId(), org.swarmforge.core.diplomacy.RelationshipStatus.ALLY);
+                        if (c2.getDiplomacy() != null) c2.getDiplomacy().setStatus(c1.getId(), org.swarmforge.core.diplomacy.RelationshipStatus.ALLY);
+                    }
+                }
             }
-            Platform.runLater(() -> client.simControlPanel.resetTimelineTicks());
+
+            System.gc();
+            newSim.recordInitialSnapshot();
+            // Publish fully initialized Simulation only after all colonies, nests and brood are populated
+            client.localSimulation = newSim;
+            Platform.runLater(() -> {
+                if (client.simWorldViewer != null) {
+                    client.simWorldViewer.setSimulation(newSim);
+                }
+                client.simControlPanel.resetTimelineTicks();
+            });
 
             Platform.runLater(() -> {
                 try {

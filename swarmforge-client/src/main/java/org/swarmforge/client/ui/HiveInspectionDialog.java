@@ -84,10 +84,12 @@ public class HiveInspectionDialog extends Stage {
         statsBar.setAlignment(Pos.CENTER_LEFT);
         statsBar.getStyleClass().add("card-pane");
 
-        lblQueenStatus = new Label(i18n.get("hive.inspect.queen_ok"));
-        lblQueenStatus.setStyle("-fx-font-weight: bold; -fx-text-fill: #10b981;");
+        boolean hasQueen = colony != null && colony.countByCaste(org.swarmforge.core.domain.Caste.QUEEN) > 0;
+        float foodKg = colony != null ? colony.getFoodStored() / 10.0f : 0.0f;
+        lblQueenStatus = new Label(hasQueen ? i18n.get("hive.inspect.queen_ok") : "👑 Reine absente");
+        lblQueenStatus.setStyle("-fx-font-weight: bold; -fx-text-fill: " + (hasQueen ? "#10b981;" : "#ef4444;"));
 
-        lblHoneyTotal = new Label(i18n.get("hive.inspect.honey_default"));
+        lblHoneyTotal = new Label(String.format(java.util.Locale.US, "🍯 Réserves : %.1f kg", foodKg));
         lblHoneyTotal.setStyle("-fx-font-weight: bold; -fx-text-fill: #f59e0b;");
 
         lblVarroaLevel = new Label(i18n.get("hive.inspect.varroa_low"));
@@ -140,13 +142,24 @@ public class HiveInspectionDialog extends Stage {
 
         Button btnHarvest = new Button(i18n.get("hive.inspect.btn_harvest"));
         btnHarvest.setOnAction(e -> {
-            NotificationOverlay.show(root, "🍯 Récolte effectuée : 3.5 kg de miel doré extrait avec succès !", NotificationOverlay.NotificationType.SUCCESS);
+            float harvested = 0.0f;
+            if (this.colony != null) {
+                harvested = this.colony.consumeFood(Math.min(35.0f, this.colony.getFoodStored() * 0.5f)) / 10.0f;
+                lblHoneyTotal.setText(String.format(java.util.Locale.US, "🍯 Réserves : %.1f kg", this.colony.getFoodStored() / 10.0f));
+            }
+            NotificationOverlay.show(root, String.format(java.util.Locale.US, "🍯 Récolte effectuée : %.2f kg de miel extrait !", harvested), NotificationOverlay.NotificationType.SUCCESS);
             updateFrameStats();
         });
 
         Button btnTreat = new Button(i18n.get("hive.inspect.btn_treat"));
         btnTreat.setOnAction(e -> {
-            NotificationOverlay.show(root, "🧪 Traitement flash appliqué : Taux de varroa abaissé à 0.2%", NotificationOverlay.NotificationType.SUCCESS);
+            if (this.colony != null) {
+                var dod = this.colony.getDodBuffer();
+                for (int s = 0, n = Math.min(dod.getCount(), dod.health.length); s < n; s++) {
+                    if (dod.alive[s] != 0) dod.health[s] = Math.min(100.0f, dod.health[s] + 15.0f);
+                }
+            }
+            NotificationOverlay.show(root, "🧪 Traitement flash appliqué : Colonie assainie et taux de varroa abaissé à 0.2%", NotificationOverlay.NotificationType.SUCCESS);
             varroaBar.setProgress(0.02);
             lblVarroaLevel.setText(i18n.get("hive.inspect.varroa_very_low"));
         });

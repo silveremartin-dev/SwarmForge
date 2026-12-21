@@ -427,9 +427,11 @@ public final class WorldEditorInspectorHudHelper {
             }
 
             if (hoveredAnt != null) {
+                float hpPct = hoveredAnt.getMaxHealth() > 0f ? (hoveredAnt.getHealth() / hoveredAnt.getMaxHealth()) * 100.0f : hoveredAnt.getHealth();
+                float enPct = hoveredAnt.getMaxEnergy() > 0f ? (hoveredAnt.getEnergy() / hoveredAnt.getMaxEnergy()) * 100.0f : hoveredAnt.getEnergy();
                 antHoverStr = I18nManager.getInstance().get("world.hover.ant",
                     hoveredAnt.getSpecies() != null ? hoveredAnt.getSpecies().getCommonName() : "Formicidae",
-                    hoveredAnt.getCaste(), hoveredAnt.getJob(), hoveredAnt.getHealth() * 100, hoveredAnt.getEnergy() * 100,
+                    hoveredAnt.getCaste(), hoveredAnt.getJob(), hpPct, enPct,
                     hoveredAnt.getState() != null ? hoveredAnt.getState().name() : "Active");
             } else if (hoveredPredator != null) {
                 antHoverStr = String.format(Locale.US, " | 🦅 %s [Santé: %.0f/%.0f | État: %s]",

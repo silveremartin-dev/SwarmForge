@@ -57,6 +57,15 @@ public final class EventLogExportHelper {
             try (PrintWriter writer = new PrintWriter(file, StandardCharsets.UTF_8)) {
                 if (file.getName().endsWith(".json")) {
                     ObjectMapper mapper = new ObjectMapper();
+                    com.fasterxml.jackson.databind.module.SimpleModule timeModule = new com.fasterxml.jackson.databind.module.SimpleModule();
+                    timeModule.addSerializer(java.time.Instant.class, new com.fasterxml.jackson.databind.JsonSerializer<>() {
+                        @Override
+                        public void serialize(java.time.Instant value, com.fasterxml.jackson.core.JsonGenerator gen,
+                                com.fasterxml.jackson.databind.SerializerProvider serializers) throws java.io.IOException {
+                            gen.writeString(value.toString());
+                        }
+                    });
+                    mapper.registerModule(timeModule);
                     mapper.writerWithDefaultPrettyPrinter().writeValue(writer, events);
                 } else {
                     // CSV Export
@@ -100,15 +109,22 @@ public final class EventLogExportHelper {
     }
 
     public static java.util.function.Predicate<SimulationEvent> buildFilterPredicate(String typeValue, String sevValue, String query) {
+        org.swarmforge.client.util.I18nManager i18n = org.swarmforge.client.util.I18nManager.getInstance();
+        String allTypesLabel = i18n.get("log.type.all");
+        String allSevLabel = i18n.get("log.severity.all");
+        String critLabel = i18n.get("log.severity.critical");
+        String infoLabel = i18n.get("log.severity.info");
+        String warnLabel = i18n.get("log.severity.warning");
         java.util.function.Predicate<SimulationEvent> typePred = e -> {
-            if ("Tous".equals(typeValue) || "All".equals(typeValue) || typeValue == null) return true;
+            if (typeValue == null || typeValue.equals(allTypesLabel) || "Tous".equals(typeValue) || "All".equals(typeValue)
+                    || "Tous les types".equals(typeValue) || "All Types".equals(typeValue)) return true;
             return EventLogDetailDialog.formatTypeString(e.getType()).equals(typeValue) || e.getType().name().equals(typeValue);
         };
         java.util.function.Predicate<SimulationEvent> sevPred = e -> {
-            if ("Toutes sévérités".equals(sevValue) || "All Severities".equals(sevValue) || "Tous".equals(sevValue) || sevValue == null) return true;
-            if ("Critique uniquement".equals(sevValue) || "Critical Only".equals(sevValue) || "CRITICAL".equals(sevValue)) return e.getSeverity() == SimulationEvent.Severity.CRITICAL;
-            if ("Info uniquement".equals(sevValue) || "Info Only".equals(sevValue) || "INFO".equals(sevValue)) return e.getSeverity() == SimulationEvent.Severity.INFO;
-            if ("Attention uniquement".equals(sevValue) || "Warning Only".equals(sevValue) || "WARNING".equals(sevValue)) return e.getSeverity() == SimulationEvent.Severity.WARNING;
+            if (sevValue == null || sevValue.equals(allSevLabel) || "Toutes sévérités".equals(sevValue) || "All Severities".equals(sevValue) || "Tous".equals(sevValue)) return true;
+            if (sevValue.equals(critLabel) || "Critique uniquement".equals(sevValue) || "Critical Only".equals(sevValue) || "CRITICAL".equals(sevValue)) return e.getSeverity() == SimulationEvent.Severity.CRITICAL;
+            if (sevValue.equals(infoLabel) || "Info uniquement".equals(sevValue) || "Info Only".equals(sevValue) || "INFO".equals(sevValue)) return e.getSeverity() == SimulationEvent.Severity.INFO;
+            if (sevValue.equals(warnLabel) || "Attention uniquement".equals(sevValue) || "Warning Only".equals(sevValue) || "WARNING".equals(sevValue)) return e.getSeverity() == SimulationEvent.Severity.WARNING;
             return true;
         };
         java.util.function.Predicate<SimulationEvent> searchPred = e -> {
@@ -182,7 +198,13 @@ public final class EventLogExportHelper {
         javafx.scene.control.Button btnClear = new javafx.scene.control.Button();
         btnClear.textProperty().bind(i18n.createStringBinding("log.btn.clear"));
         btnClear.setTooltip(new javafx.scene.control.Tooltip("Clear all recorded events from log."));
-        btnClear.setOnAction(e -> onClearLog.run());
+        btnClear.setOnAction(e -> {
+            javafx.scene.control.Alert confirm = org.swarmforge.client.util.ThemeManager.createAlert(
+                    javafx.scene.control.Alert.AlertType.CONFIRMATION, i18n.get("log.btn.clear"));
+            confirm.showAndWait().ifPresent(res -> {
+                if (res == javafx.scene.control.ButtonType.OK) onClearLog.run();
+            });
+        });
 
         javafx.scene.control.Button btnExport = new javafx.scene.control.Button();
         btnExport.textProperty().bind(i18n.createStringBinding("log.btn.export"));

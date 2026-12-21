@@ -83,11 +83,12 @@ public class SimulationCheckpointsSubPanel {
         if (cp == null) return "";
         String rawName = cp.getName();
         String displayName = rawName;
-        String elapsedMetric = org.swarmforge.core.util.SimulationTimeConverter.formatTicks(cp.getTick());
+        String elapsedMetric = org.swarmforge.core.util.SimulationTimeConverter.formatTicks(
+                cp.getTick(), (float) panel.getSimulationStepSeconds());
         if (rawName != null && (rawName.startsWith("Départ") || rawName.contains("Initial Setup") || cp.getTick() == 0)) {
-            displayName = i18n.get("checkpoint.initial_setup", "Initial Setup") + " (0 s)";
+            displayName = i18n.get("checkpoint.initial_setup", "Initial Setup");
         } else if (rawName != null && rawName.startsWith("Auto-Snapshot")) {
-            displayName = i18n.get("checkpoint.auto_snapshot", "Auto-Snapshot") + " (" + elapsedMetric + ")";
+            displayName = i18n.get("checkpoint.auto_snapshot", "Auto-Snapshot");
         }
         return String.format("%s (%s, %d %s)",
                 displayName,
