@@ -72,7 +72,7 @@ fi
 
 echo ""
 echo "[I4] HARDCODED USER-FACING STRINGS SCAN IN JAVA UI (editor & client)"
-HITS=$(grep -rnP '(new (Label|Button|MenuItem|Menu|Tab|Tooltip|RadioButton|CheckBox)|\.set(Text|Title|HeaderText|ContentText|PromptText))\("[a-zA-Z]{3,}[^"]*"\)' swarmforge-editor/src/main/java swarmforge-client/src/main/java \
+HITS=$(grep -rnE '(new (Label|Button|MenuItem|Menu|Tab|Tooltip|RadioButton|CheckBox)|\.set(Text|Title|HeaderText|ContentText|PromptText))\("[a-zA-Z]{3,}[^"]*"\)' swarmforge-editor/src/main/java swarmforge-client/src/main/java \
     | grep -vE 'I18n\.get|i18n\.get|createStringBinding|createTooltipBinding' \
     | grep -vE 'fx-|Segoe UI|Arial|System|SansSerif|Roboto|Monospaced|Consolas|transparent|white|black|red|green|blue|gray|yellow|orange|STDDEV|Orig' \
     | grep -vE '\("[a-z0-9\._\-]+"\)' | wc -l | tr -d ' ' || true)

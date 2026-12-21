@@ -21,7 +21,7 @@ for arg in "$@"; do
     case $arg in
         --debug)
             echo "[INFO] Debug mode active (JDWP agent on port 5007)"
-            DEBUG_OPT="-Dexec.jvmArgs=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5007"
+            export MAVEN_OPTS="$MAVEN_OPTS -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5007"
             ;;
         --nogui)
             echo "[INFO] Running client in No-GUI/Headless mode"

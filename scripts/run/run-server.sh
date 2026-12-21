@@ -53,10 +53,5 @@ echo "[2/3] Compiling and installing SwarmForge Core & Server..."
 mvn install -pl swarmforge-server -am -DskipTests -q
 
 echo ""
-if [ "$USE_GUI" = true ]; then
-    echo "[3/3] Launching SwarmForge Server with GUI Management Console..."
-    mvn exec:java -pl swarmforge-server -q $DEBUG_OPT "-Dexec.mainClass=org.swarmforge.server.ServerGuiLauncher" -Dexec.args="$PASSED_ARGS"
-else
-    echo "[3/3] Launching SwarmForge Server in Console (Headless / No-GUI) mode..."
-    mvn exec:java -pl swarmforge-server -q $DEBUG_OPT "-Dexec.mainClass=org.swarmforge.server.SwarmForgeServer" -Dexec.args="$PASSED_ARGS"
-fi
+echo "[3/3] Launching SwarmForge Server (SwarmForgeServer)..."
+mvn exec:java -pl swarmforge-server -q $DEBUG_OPT "-Dexec.mainClass=org.swarmforge.server.SwarmForgeServer" -Dexec.args="$PASSED_ARGS"

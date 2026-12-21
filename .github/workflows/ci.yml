@@ -1,7 +1,7 @@
 # SwarmForge CI/CD Pipeline
 #
 # MIT License
-# Copyright (c) 2022-2025 SilvÃ¨re Martin-Michiellot
+# Copyright (c) 2022-2026 Silvère Martin-Michiellot
 # AI Assistant: Gemini (Google DeepMind)
 
 name: SwarmForge CI/CD
@@ -11,26 +11,70 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main]
-  release:
-    types: [published]
 
 env:
   JAVA_VERSION: "21"
+  MAVEN_OPTS: "-Xmx4g --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED"
 
 jobs:
-  build:
+  zero-defect-audits:
+    name: Zero-Defect Architecture, Quality & i18n Audits
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Set up JDK
+      - name: Architecture Compliance Audit (<=500 lines, 0 empty catch, 0 duplicate names)
+        run: bash scripts/test/audit-architecture-compliance.sh --strict
+      - name: Code Quality, Javadoc, Determinism & Encoding Audit
+        run: bash scripts/test/audit-full-quality-and-naming.sh --strict
+      - name: 5-Language i18n Parity Audit (EN, FR, DE, ES, ZH)
+        run: bash scripts/i18n/audit-i18n-and-hardcoded-strings.sh
+
+  java-build-and-test:
+    name: Java 21 Build, Unit Tests, ArchUnit & Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: "temurin"
           cache: maven
-      - name: Build
-        run: mvn -B clean compile
-      - name: Test
-        run: mvn -B test
-      - name: Package
-        run: mvn -B package -DskipTests
+      - name: Compile all modules
+        run: mvn -B test-compile
+      - name: Run headless module tests (Core, Server, Compute, Plugins + ArchUnit)
+        run: mvn -B test -pl swarmforge-core,swarmforge-server,swarmforge-compute,swarmforge-plugins -am
+      - name: Run PMD, CPD & SpotBugs static analysis
+        run: mvn -B pmd:pmd pmd:cpd spotbugs:spotbugs
+
+  web-dashboard-build:
+    name: Web Dashboard (React + Three.js + Vite) Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: swarmforge-web
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: swarmforge-web/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build production bundle
+        run: npm run build
+
+  rust-native-tests:
+    name: Rust Native Engine Crate Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native/swarmforge-core-rust
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run cargo test
+        run: cargo test --verbose

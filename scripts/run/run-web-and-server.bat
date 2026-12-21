@@ -10,6 +10,7 @@ echo ===========================================================================
 echo.
 
 cd /d "%~dp0..\.."
+if "%MAVEN_OPTS%"=="" set "MAVEN_OPTS=--add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED"
 
 REM Detection de Python
 set "PYTHON_CMD="

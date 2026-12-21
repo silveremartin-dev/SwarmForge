@@ -31,11 +31,12 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build SwarmForge Modules & Dependencies
+      - name: Build SwarmForge Modules, Dependencies & Aggregated Javadoc
         shell: powershell
         run: |
           mvn -B clean install -pl swarmforge-editor,swarmforge-server,swarmforge-client,swarmforge-compute,swarmforge-plugins -am -DskipTests
           mvn -B dependency:copy-dependencies -pl swarmforge-editor,swarmforge-server,swarmforge-client,swarmforge-compute -am -DincludeScope=runtime -DoutputDirectory=target/libs
+          mvn -B javadoc:aggregate -DskipTests; if (Test-Path target\reports\apidocs) { Copy-Item -Recurse -Force target\reports\apidocs javadoc } elseif (Test-Path target\site\apidocs) { Copy-Item -Recurse -Force target\site\apidocs javadoc }
 
       - name: Package Standalone JRE & Native Release Bundles
         shell: powershell

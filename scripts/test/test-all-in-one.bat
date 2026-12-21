@@ -1,4 +1,6 @@
 @echo off
+setlocal enabledelayedexpansion
+if "%MAVEN_OPTS%"=="" set "MAVEN_OPTS=--add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED"
 REM ==============================================================================
 REM   SwarmForge - Lanceur de Test d'Integration Tout-en-Un (BAT)
 REM   Orchestre en local le serveur Java, le(s) client(s) Web, le Studio et le Compute Node.
@@ -60,7 +62,7 @@ if "%~1"=="" (
 
 echo.
 echo [1/4] Compilation et Lancement du Serveur Java SwarmForge (Scenario #%SCENARIO_ID%)...
-start "SwarmForge Server [Scenario %SCENARIO_ID%]" cmd /k "cd /d "%CD%" && mvn exec:java -pl swarmforge-server -Dexec.args=\"--scenario %SCENARIO_ID%\""
+start "SwarmForge Server [Scenario %SCENARIO_ID%]" cmd /k "cd /d "%CD%" && mvn exec:java -pl swarmforge-server "-Dexec.args=--scenario %SCENARIO_ID%""
 
 echo [2/4] Lancement du Serveur HTTP Statique Web (Port 5173)...
 start "SwarmForge Web Static Server" cmd /k "cd /d "%CD%" && py scripts\test\serve_web_static.py || python scripts\test\serve_web_static.py"

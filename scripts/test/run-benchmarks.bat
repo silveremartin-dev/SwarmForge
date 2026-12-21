@@ -9,7 +9,7 @@ echo.
 cd /d "%~dp0..\.."
 
 echo Building and Running SwarmForge Benchmarks...
-call mvn clean package -pl swarmforge-benchmarks -DskipTests
+call mvn clean package -pl swarmforge-benchmarks -am -DskipTests
 if errorlevel 1 (
     echo ERROR: Failed to build SwarmForge Benchmarks.
     pause
@@ -18,5 +18,5 @@ if errorlevel 1 (
 
 echo Executing Benchmarks...
 for %%f in (swarmforge-benchmarks\target\swarmforge-benchmarks-*.jar) do (
-    java -jar "%%f" %*
+    echo %%~nxf | findstr /I "original" >nul || java --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar "%%f" %*
 )

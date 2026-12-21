@@ -91,9 +91,14 @@ done
 
 # Copy third-party runtime libraries
 find . -type d -name "libs" -path "*/target/libs" | while read -r libdir; do
-  cp -u "$libdir"/*.jar "$STAGING_DIR/lib/" 2>/dev/null || true
+  cp -f "$libdir"/*.jar "$STAGING_DIR/lib/" 2>/dev/null || true
 done
 
+# Regenerate aggregated Javadoc for every release
+if [ "$SKIP_BUILD" = false ] && [ -f "scripts/build/generate-javadoc.sh" ]; then
+    bash scripts/build/generate-javadoc.sh || echo "[WARNING] Javadoc regeneration had warnings; continuing."
+fi
+[ -d "javadoc" ]            && cp -r "javadoc"            "$STAGING_DIR/"
 # Copy sample nests, configurations and licenses
 [ -d "samplenests" ]        && cp -r "samplenests"        "$STAGING_DIR/"
 [ -f "Dockerfile" ]         && cp "Dockerfile"            "$STAGING_DIR/"
@@ -104,13 +109,13 @@ done
 [ -f "README.md" ]          && cp "README.md"             "$STAGING_DIR/"
 
 # Generate Windows Launcher Scripts (.bat with CRLF)
-printf "@echo off\r\ntitle SwarmForge Studio Editor\r\ncd /d \"%%%%~dp0\"\r\njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp \"swarmforge-editor.jar;swarmforge-core.jar;swarmforge-server.jar;lib/*\" org.swarmforge.client.Launcher %%%%*\r\npause\r\n" > "$STAGING_DIR/run-editor.bat"
+printf "@echo off\r\ntitle SwarmForge Studio Editor\r\ncd /d \"%%~dp0\"\r\njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp \"swarmforge-editor.jar;swarmforge-client.jar;swarmforge-core.jar;swarmforge-server.jar;lib/*\" org.swarmforge.client.Launcher %%*\r\npause\r\n" > "$STAGING_DIR/run-editor.bat"
 
-printf "@echo off\r\ntitle SwarmForge Dedicated Server\r\ncd /d \"%%%%~dp0\"\r\njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp \"swarmforge-server.jar;swarmforge-core.jar;lib/*\" org.swarmforge.server.SimulationServer %%%%*\r\npause\r\n" > "$STAGING_DIR/run-server.bat"
+printf "@echo off\r\ntitle SwarmForge Dedicated Server\r\ncd /d \"%%~dp0\"\r\njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp \"swarmforge-server.jar;swarmforge-core.jar;lib/*\" org.swarmforge.server.SwarmForgeServer %%*\r\npause\r\n" > "$STAGING_DIR/run-server.bat"
 
-printf "@echo off\r\ntitle SwarmForge 3D Client Viewer\r\ncd /d \"%%%%~dp0\"\r\njava -Xmx2g --enable-native-access=ALL-UNNAMED -cp \"swarmforge-client.jar;swarmforge-core.jar;lib/*\" org.swarmforge.client.ClientApp %%%%*\r\npause\r\n" > "$STAGING_DIR/run-client.bat"
+printf "@echo off\r\ntitle SwarmForge 3D Client Viewer\r\ncd /d \"%%~dp0\"\r\njava -Xmx2g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp \"swarmforge-client.jar;swarmforge-core.jar;lib/*\" org.swarmforge.client.ClientLauncher %%*\r\npause\r\n" > "$STAGING_DIR/run-client.bat"
 
-printf "@echo off\r\ntitle SwarmForge Compute Node\r\ncd /d \"%%%%~dp0\"\r\njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp \"swarmforge-compute.jar;swarmforge-core.jar;lib/*\" org.swarmforge.compute.ComputeNodeApp %%%%*\r\npause\r\n" > "$STAGING_DIR/run-computenode.bat"
+printf "@echo off\r\ntitle SwarmForge Compute Node\r\ncd /d \"%%~dp0\"\r\njava -Xmx4g --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp \"swarmforge-compute.jar;swarmforge-core.jar;lib/*\" org.swarmforge.compute.ComputeNodeApp %%*\r\npause\r\n" > "$STAGING_DIR/run-computenode.bat"
 
 echo ""
 echo "[4/4] Generating Windows release archive (.zip)..."

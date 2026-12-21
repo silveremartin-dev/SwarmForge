@@ -20,7 +20,7 @@ if "%MAVEN_OPTS%"=="" set "MAVEN_OPTS=-Xmx4g -XX:+UseG1GC --add-modules jdk.incu
 if "%~1"=="" goto run_stack
 if "%~1"=="--debug" (
     echo [INFO] Mode Debug actif ^(agent JDWP sur port 5007^)
-    set "DEBUG_OPT=-Dexec.jvmArgs=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5007"
+    set "MAVEN_OPTS=%MAVEN_OPTS% -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5007"
     shift
     goto parse_args
 )

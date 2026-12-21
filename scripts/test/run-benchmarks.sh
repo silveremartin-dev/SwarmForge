@@ -12,8 +12,8 @@ echo "========================================"
 echo ""
 
 echo "Building SwarmForge Benchmarks..."
-mvn clean package -pl swarmforge-benchmarks -DskipTests
+mvn clean package -pl swarmforge-benchmarks -am -DskipTests
 
 echo "Executing Benchmarks..."
 JAR_FILE=$(find swarmforge-benchmarks/target -name "swarmforge-benchmarks-*.jar" ! -name "*original*" | head -1)
-java -jar "$JAR_FILE" "$@"
+java --add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar "$JAR_FILE" "$@"

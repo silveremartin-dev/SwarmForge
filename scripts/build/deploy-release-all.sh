@@ -108,10 +108,11 @@ done
 
 # Copy libs
 find . -type d -name "libs" -path "*/target/libs" | while read -r libdir; do
-  cp -u "$libdir"/*.jar "$ALL_STAGE/lib/" 2>/dev/null || true
+  cp -f "$libdir"/*.jar "$ALL_STAGE/lib/" 2>/dev/null || true
 done
 
 # Copy shared resources
+[ -d "javadoc" ]            && cp -r "javadoc"            "$ALL_STAGE/"
 [ -d "samplenests" ]        && cp -r "samplenests"        "$ALL_STAGE/"
 [ -f "Dockerfile" ]         && cp "Dockerfile"            "$ALL_STAGE/"
 [ -f "docker-compose.yml" ] && cp "docker-compose.yml"    "$ALL_STAGE/"

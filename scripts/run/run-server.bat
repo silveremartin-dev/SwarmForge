@@ -98,13 +98,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if "%USE_GUI%"=="true" (
-    echo [3/3] Lancement du Serveur SwarmForge avec Console Graphique ^(GUI^)...
-    call mvn exec:java -pl swarmforge-server -q %DEBUG_OPT% "-Dexec.mainClass=org.swarmforge.server.ServerGuiLauncher" -Dexec.args="%PASSED_ARGS%"
-) else (
-    echo [3/3] Lancement du Serveur SwarmForge en mode Console ^(Headless / No-GUI^)...
-    call mvn exec:java -pl swarmforge-server -q %DEBUG_OPT% "-Dexec.mainClass=org.swarmforge.server.SwarmForgeServer" -Dexec.args="%PASSED_ARGS%"
-)
+echo [3/3] Lancement du Serveur SwarmForge ^(SwarmForgeServer^)...
+call mvn exec:java -pl swarmforge-server -q %DEBUG_OPT% "-Dexec.mainClass=org.swarmforge.server.SwarmForgeServer" -Dexec.args="%PASSED_ARGS%"
 
 if errorlevel 1 (
     echo [ERREUR] Echec de l'execution du Serveur SwarmForge.

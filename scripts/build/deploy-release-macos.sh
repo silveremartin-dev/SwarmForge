@@ -89,11 +89,16 @@ for mod in server editor client compute core plugins; do
   fi
 done
 
-# Copy third-party runtime libraries
+# Copy third-party runtime libraries (POSIX cp -f for macOS BSD cp compatibility)
 find . -type d -name "libs" -path "*/target/libs" | while read -r libdir; do
-  cp -u "$libdir"/*.jar "$STAGING_DIR/lib/" 2>/dev/null || true
+  cp -f "$libdir"/*.jar "$STAGING_DIR/lib/" 2>/dev/null || true
 done
 
+# Regenerate aggregated Javadoc for every release (respecting --skip-build)
+if [ "$SKIP_BUILD" = false ] && [ -f "scripts/build/generate-javadoc.sh" ]; then
+    bash scripts/build/generate-javadoc.sh || echo "[WARNING] Javadoc regeneration had warnings; continuing."
+fi
+[ -d "javadoc" ]            && cp -r "javadoc"            "$STAGING_DIR/"
 # Copy sample nests, configurations and licenses
 [ -d "samplenests" ]        && cp -r "samplenests"        "$STAGING_DIR/"
 [ -f "Dockerfile" ]         && cp "Dockerfile"            "$STAGING_DIR/"
@@ -110,7 +115,7 @@ cd "$(dirname "$0")"
 java -Xmx4g \
      --enable-native-access=ALL-UNNAMED \
      --add-modules jdk.incubator.vector \
-     -cp "swarmforge-editor.jar:swarmforge-core.jar:swarmforge-server.jar:lib/*" \
+     -cp "swarmforge-editor.jar:swarmforge-client.jar:swarmforge-core.jar:swarmforge-server.jar:lib/*" \
      org.swarmforge.client.Launcher "$@"
 EOF
 
@@ -121,7 +126,7 @@ java -Xmx4g \
      --enable-native-access=ALL-UNNAMED \
      --add-modules jdk.incubator.vector \
      -cp "swarmforge-server.jar:swarmforge-core.jar:lib/*" \
-     org.swarmforge.server.SimulationServer "$@"
+     org.swarmforge.server.SwarmForgeServer "$@"
 EOF
 
 cat > "$STAGING_DIR/run-client.command" << 'EOF'
@@ -129,8 +134,9 @@ cat > "$STAGING_DIR/run-client.command" << 'EOF'
 cd "$(dirname "$0")"
 java -Xmx2g \
      --enable-native-access=ALL-UNNAMED \
+     --add-modules jdk.incubator.vector \
      -cp "swarmforge-client.jar:swarmforge-core.jar:lib/*" \
-     org.swarmforge.client.ClientApp "$@"
+     org.swarmforge.client.ClientLauncher "$@"
 EOF
 
 cat > "$STAGING_DIR/run-computenode.command" << 'EOF'
