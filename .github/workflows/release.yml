@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.0.0-beta.5)'
+        description: 'Release version (e.g. 1.0.0-beta.6)'
         required: false
-        default: '1.0.0-beta.5'
+        default: '1.0.0-beta.6'
 
 permissions:
   contents: write
@@ -42,7 +42,7 @@ jobs:
         shell: powershell
         run: |
           $ver = if ("${{ github.ref_name }}" -match '^v?(?<v>.+)') { $Matches.v } else { "${{ github.event.inputs.version }}" }
-          if (-not $ver) { $ver = "1.0.0-beta.5" }
+          if (-not $ver) { $ver = "1.0.0-beta.6" }
           Write-Host "Building release for version: $ver"
           .\scripts\build\package-release.ps1 -Version $ver -SkipBuild
 
