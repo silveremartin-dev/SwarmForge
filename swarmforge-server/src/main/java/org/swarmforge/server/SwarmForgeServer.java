@@ -67,6 +67,7 @@ public class SwarmForgeServer {
     private final ServerConfig config;
     private final ServerWorldManager worldManager;
     private Server grpcServer;
+    private java.util.List<Thread> backgroundWorkers = java.util.List.of();
 
     private final ExecutorService dbAsyncExecutor = Executors.newThreadPerTaskExecutor(
             Thread.ofVirtual().name("db-async-writer-", 0).factory());
@@ -98,9 +99,10 @@ public class SwarmForgeServer {
         this.clusterManager = new ComputeClusterManager();
         mainSim.setClusterManager(clusterManager);
 
-        // Initialize Plugins
-        this.pluginManager = new PluginManager();
+        // Initialize Plugins on the main Simulation's PluginManager (JAR directory + Java SPI)
+        this.pluginManager = mainSim.getPluginManager();
         this.pluginManager.setContext(new PluginContext(mainSim, pluginManager));
+        this.pluginManager.loadPluginsFromServiceLoader(Thread.currentThread().getContextClassLoader());
         this.pluginManager.loadPluginsFromDirectory(new File("plugins"));
 
         // Initialize gRPC Services
@@ -161,6 +163,7 @@ public class SwarmForgeServer {
                     .intercept(new JwtServerInterceptor())
                     .addService(new AuthServiceImpl())
                     .addService(simulationService)
+                    .addService(new org.swarmforge.server.grpc.WorldServiceImpl(this))
                     .addService(matchmakingService)
                     .addService(leaderboardService)
                     .addService(new FallbackRLService())
@@ -178,8 +181,8 @@ public class SwarmForgeServer {
             // Start WebSocket Server
             this.webSocketServer = ServerLifecycleHelper.startWebSocketServer(simulationManager);
 
-            // Start Redis updater & DB checkpointer
-            ServerLifecycleHelper.startBackgroundWorkers(cache, database, simulationManager, worldManager);
+            // Start Redis updater, DB checkpointer & compute cluster health monitor
+            this.backgroundWorkers = ServerLifecycleHelper.startBackgroundWorkers(cache, database, simulationManager, worldManager, clusterManager);
 
             printStatusBanner();
         } catch (Throwable t) {
@@ -262,6 +265,12 @@ public class SwarmForgeServer {
 
     public void stop() {
         LOG.info("Stopping SwarmForge Server...");
+        if (backgroundWorkers != null) {
+            for (Thread t : backgroundWorkers) {
+                t.interrupt();
+            }
+            backgroundWorkers = java.util.List.of();
+        }
         if (grpcServer != null) {
             grpcServer.shutdown();
         }
@@ -270,6 +279,17 @@ public class SwarmForgeServer {
         }
         if (dbAsyncExecutor != null) {
             dbAsyncExecutor.shutdown();
+            try {
+                if (!dbAsyncExecutor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                    dbAsyncExecutor.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                dbAsyncExecutor.shutdownNow();
+            }
+        }
+        if (pluginManager != null) {
+            pluginManager.unloadAll();
         }
         if (simulationManager != null) {
             simulationManager.stopAll();

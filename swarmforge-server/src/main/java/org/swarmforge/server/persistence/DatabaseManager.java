@@ -52,8 +52,9 @@ public class DatabaseManager {
             pgCfg.setMinimumIdle(2);
             pgCfg.setPoolName("SwarmForge-PG");
             this.dataSource = new HikariDataSource(pgCfg);
-            this.connection = dataSource.getConnection();
-            this.h2Fallback = false;
+            try (Connection probe = dataSource.getConnection()) {
+                this.h2Fallback = false;
+            }
             LOG.info("Connected to PostgreSQL via HikariCP: {}", pgJdbcUrl);
         } catch (Exception e) {
             if (dataSource != null) {
@@ -75,8 +76,9 @@ public class DatabaseManager {
         h2Cfg.setMaximumPoolSize(8);
         h2Cfg.setPoolName("SwarmForge-H2");
         this.dataSource = new HikariDataSource(h2Cfg);
-        this.connection = dataSource.getConnection();
-        this.h2Fallback = true;
+        try (Connection probe = dataSource.getConnection()) {
+            this.h2Fallback = true;
+        }
         LOG.info("Connected to H2 In-Memory Database via HikariCP (Offline / Standalone Mode)");
     }
 
@@ -84,7 +86,7 @@ public class DatabaseManager {
      * Initializes core database tables if they do not exist.
      */
     private void initSchema() {
-        if (connection == null) return;
+        if (dataSource == null) return;
         String ddl = """
             CREATE TABLE IF NOT EXISTS worlds (
                 id UUID PRIMARY KEY,
@@ -121,7 +123,8 @@ public class DatabaseManager {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
             """;
-        try (Statement stmt = connection.createStatement()) {
+        try (Connection conn = dataSource.getConnection();
+             Statement stmt = conn.createStatement()) {
             stmt.execute(ddl);
             LOG.debug("Database schema initialized successfully.");
         } catch (SQLException e) {
@@ -150,6 +153,7 @@ public class DatabaseManager {
      * Close the connection and shut down the HikariCP pool.
      */
     public synchronized void disconnect() {
+        cachedColonyRepo = null;
         if (connection != null) {
             try {
                 connection.close();
@@ -169,11 +173,7 @@ public class DatabaseManager {
      * Check if database is connected.
      */
     public boolean isConnected() {
-        try {
-            return connection != null && !connection.isClosed();
-        } catch (SQLException e) {
-            return false;
-        }
+        return dataSource != null && !dataSource.isClosed();
     }
 
     public boolean isH2Fallback() {
@@ -181,21 +181,21 @@ public class DatabaseManager {
     }
 
     /**
-     * Create repository instances.
+     * Create repository instances backed by the HikariCP connection pool.
      */
     public WorldRepository worldRepository() {
-        return new WorldRepository(connection);
+        return new WorldRepository(dataSource);
     }
 
     public CheckpointRepository checkpointRepository() {
-        return new CheckpointRepository(connection);
+        return new CheckpointRepository(dataSource);
     }
 
     private ColonyRepository cachedColonyRepo;
 
     public synchronized ColonyRepository colonyRepository() {
-        if (cachedColonyRepo == null) {
-            cachedColonyRepo = new ColonyRepository(connection);
+        if (cachedColonyRepo == null && dataSource != null) {
+            cachedColonyRepo = new ColonyRepository(dataSource);
         }
         return cachedColonyRepo;
     }

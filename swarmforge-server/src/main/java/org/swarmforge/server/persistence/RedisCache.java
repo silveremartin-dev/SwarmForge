@@ -26,7 +26,7 @@ public class RedisCache {
     private final int port;
     @SuppressWarnings("unused")
     private final Duration defaultTtl;
-    private boolean connected;
+    private volatile boolean connected;
 
     // Lettuce RedisClient and Connection
     private RedisClient client;
@@ -55,6 +55,11 @@ public class RedisCache {
             connected = true;
         } catch (Exception e) {
             LOG.warning("Failed to connect to Redis (" + host.trim() + ":" + port + "): " + e.getMessage());
+            if (client != null) {
+                client.shutdown();
+                client = null;
+            }
+            connection = null;
             connected = false;
         }
     }

@@ -309,18 +309,7 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
 
         Simulation sim = simulationManager.getSimulation(simId).orElse(null);
         if (sim != null) {
-            sim.stop();
-            if (scenarioObj.has("masterSeed")) {
-                sim.setMasterSeed(scenarioObj.get("masterSeed").getAsLong());
-            }
-            if (scenarioObj.has("stepSeconds")) {
-                double stepSec = scenarioObj.get("stepSeconds").getAsDouble();
-                if (stepSec > 0) {
-                    sim.setTicksPerSecond(Math.max(1, (int) Math.round(1.0 / stepSec)));
-                }
-            }
-            sim.reset(0);
-            sim.start();
+            WebSocketScenarioManager.deployCustomScenario(sim, scenarioObj);
         }
 
         LOG.info("Master Scenario deployed on simulation '{}' by client {}", simId, conn.getRemoteSocketAddress());
@@ -345,8 +334,9 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
                 LOG.info("Simulation '{}' paused via remote control", simId);
             }
             case "STEP" -> {
-                sim.tick();
-                LOG.info("Simulation '{}' stepped 1 tick via remote control", simId);
+                int steps = json.has("value") ? Math.max(1, Math.min(500, json.get("value").getAsInt())) : 1;
+                for (int i = 0; i < steps; i++) sim.tick();
+                LOG.info("Simulation '{}' stepped {} tick(s) via remote control", simId, steps);
             }
             case "SET_SPEED", "SPEED" -> {
                 double spd = json.has("value") ? json.get("value").getAsDouble() : (json.has("speed") ? json.get("speed").getAsDouble() : 1.0);
@@ -369,7 +359,11 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
         String category = intervention.has("category") ? intervention.get("category").getAsString() : "";
         String type = intervention.has("type") ? intervention.get("type").getAsString() : "";
 
-        LOG.info("God Mode Intervention received on '{}': [{}] {}", simId, category, type);
+        Simulation sim = simulationManager.getSimulation(simId).orElse(null);
+        if (sim != null) {
+            WebSocketScenarioManager.applyGodModeIntervention(sim, intervention);
+        }
+        LOG.info("God Mode Intervention applied on '{}': [{}] {}", simId, category, type);
         broadcastEventLog("WARNING", "GOD_MODE_INTERVENTION", "Mode Divin (Serveur)",
                 "Intervention divine exécutée : [" + category + "] " + type);
     }
@@ -381,6 +375,23 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
         String desc = evt.has("description") ? evt.get("description").getAsString() : "Événement planifié";
 
         LOG.info("Event scheduled on '{}' at tick {}: {}", simId, targetTick, desc);
+        Thread.ofVirtual().name("ws-scheduled-event").start(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                Simulation sim = simulationManager.getSimulation(simId).orElse(null);
+                if (sim == null) return;
+                if (sim.getTickCount() >= targetTick) {
+                    WebSocketScenarioManager.applyGodModeIntervention(sim, evt);
+                    broadcastEventLog("INFO", "SCHEDULED_EVENT_EXECUTED", "SwarmForge Server", desc);
+                    return;
+                }
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        });
     }
 
     public void sendScenarioState(WebSocket conn, String simId) {
@@ -450,7 +461,17 @@ public class SwarmForgeWebSocketServer extends WebSocketServer {
         startBroadcaster();
     }
 
+    private volatile Thread broadcasterThread;
+
     private void startBroadcaster() {
-        WebSocketTelemetryBroadcaster.startBroadcaster(this, simulationManager, clientSubscriptions);
+        this.broadcasterThread = WebSocketTelemetryBroadcaster.startBroadcaster(this, simulationManager, clientSubscriptions);
+    }
+
+    @Override
+    public void stop(int timeout) throws InterruptedException {
+        if (broadcasterThread != null) {
+            broadcasterThread.interrupt();
+        }
+        super.stop(timeout);
     }
 }

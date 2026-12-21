@@ -33,36 +33,35 @@ public class ColonyRepository {
 
     private static final Logger LOG = LoggerFactory.getLogger(ColonyRepository.class);
 
-    private final Connection connection;
+    private final javax.sql.DataSource dataSource;
+    private final ServerCheckpointSerializer serializer = new ServerCheckpointSerializer();
     /** {@code true} when the active connection targets H2 rather than PostgreSQL. */
     private final boolean isH2;
 
     // ---------------------------------------------------------------------------
-    // PostgreSQL upsert  (INSERT … ON CONFLICT)
+    // PostgreSQL upsert  (INSERT … ON CONFLICT; preserves existing wins)
     // ---------------------------------------------------------------------------
     private static final String SQL_UPSERT_PG =
-            "INSERT INTO colonies (id, owner_id, name, biomass, age, wins, data) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?) " +
+            "INSERT INTO colonies (id, owner_id, name, biomass, age, data) " +
+            "VALUES (?, ?, ?, ?, ?, ?) " +
             "ON CONFLICT (id) DO UPDATE SET " +
             "  owner_id = EXCLUDED.owner_id, " +
             "  name     = EXCLUDED.name, " +
             "  biomass  = EXCLUDED.biomass, " +
             "  age      = EXCLUDED.age, " +
-            "  wins     = EXCLUDED.wins, " +
             "  data     = EXCLUDED.data";
 
     // ---------------------------------------------------------------------------
-    // H2 upsert  (MERGE INTO … USING VALUES)
-    // H2 supports MERGE INTO target USING (SELECT …) AS src ON … WHEN MATCHED …
+    // H2 upsert  (MERGE INTO … KEY (id); preserves existing wins)
     // ---------------------------------------------------------------------------
     private static final String SQL_UPSERT_H2 =
-            "MERGE INTO colonies (id, owner_id, name, biomass, age, wins, data) " +
+            "MERGE INTO colonies (id, owner_id, name, biomass, age, data) " +
             "KEY (id) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?)";
+            "VALUES (?, ?, ?, ?, ?, ?)";
 
-    public ColonyRepository(Connection connection) {
-        this.connection = connection;
-        this.isH2 = detectH2(connection);
+    public ColonyRepository(javax.sql.DataSource dataSource) {
+        this.dataSource = dataSource;
+        this.isH2 = detectH2(dataSource);
         initTable();
     }
 
@@ -71,14 +70,14 @@ public class ColonyRepository {
     // ------------------------------------------------------------------
 
     /**
-     * Detects whether the underlying JDBC connection targets an H2 database.
+     * Detects whether the underlying JDBC DataSource targets an H2 database.
      *
-     * @param conn active JDBC connection (may be {@code null})
+     * @param ds active JDBC DataSource (may be {@code null})
      * @return {@code true} if H2, {@code false} for PostgreSQL or unknown
      */
-    private static boolean detectH2(Connection conn) {
-        if (conn == null) return false;
-        try {
+    private static boolean detectH2(javax.sql.DataSource ds) {
+        if (ds == null) return false;
+        try (Connection conn = ds.getConnection()) {
             DatabaseMetaData meta = conn.getMetaData();
             String product = meta.getDatabaseProductName();
             return product != null && product.toUpperCase().contains("H2");
@@ -89,9 +88,10 @@ public class ColonyRepository {
     }
 
     private void initTable() {
-        if (connection == null)
+        if (dataSource == null)
             return;
-        try (var stmt = connection.createStatement()) {
+        try (Connection conn = dataSource.getConnection();
+             var stmt = conn.createStatement()) {
             stmt.execute("""
                         CREATE TABLE IF NOT EXISTS colonies (
                             id VARCHAR(36) PRIMARY KEY,
@@ -119,26 +119,22 @@ public class ColonyRepository {
      * @param ownerId identifier of the player / session owning this colony
      */
     public void save(Colony colony, String ownerId) {
-        if (connection == null)
+        if (dataSource == null)
             return;
 
         String sql = isH2 ? SQL_UPSERT_H2 : SQL_UPSERT_PG;
         LOG.debug("Using {} upsert dialect for colony {}", isH2 ? "H2" : "PostgreSQL", colony.getId());
 
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, colony.getId().toString());
             ps.setString(2, ownerId);
             ps.setString(3, "Colony " + colony.getId().toString().substring(0, 8));
             ps.setFloat(4, colony.getTotalBiomass());
             ps.setInt(5, colony.getAgeInTicks());
-            ps.setInt(6, 0); // Wins logic tbd
 
-            // Serialize colony state to a compact binary blob
-            try (ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                    ObjectOutputStream oos = new ObjectOutputStream(bos)) {
-                oos.writeObject(colony);
-                ps.setBytes(7, bos.toByteArray());
-            }
+            // Serialize colony state to a versioned JSON DTO payload
+            ps.setBytes(6, serializer.serializeColony(colony));
 
             ps.executeUpdate();
             LOG.info("Saved colony: {}", colony.getId());
@@ -154,28 +150,21 @@ public class ColonyRepository {
      * @return the deserialized {@link Colony}, or {@code null} if not found or on error
      */
     public Colony load(String colonyId) {
-        if (connection == null)
+        if (dataSource == null)
             return null;
 
         String sql = "SELECT data FROM colonies WHERE id = ?";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, colonyId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     byte[] data = rs.getBytes("data");
-                    try (ByteArrayInputStream bis = new ByteArrayInputStream(data);
-                            ObjectInputStream ois = new ObjectInputStream(bis)) {
-                        // Security hardening: restrict deserialization to trusted SwarmForge and standard Java types only
-                        ObjectInputFilter filter = ObjectInputFilter.Config.createFilter(
-                            "org.swarmforge.**;java.lang.*;java.util.**;java.util.concurrent.**;" +
-                            "java.util.concurrent.atomic.**;[F;[I;[B;[Z;[Ljava.lang.String;;!*"
-                        );
-                        ois.setObjectInputFilter(filter);
-                        return (Colony) ois.readObject();
-                    }
+                    if (data == null || data.length == 0) return null;
+                    return serializer.deserializeColony(data);
                 }
             }
-        } catch (SQLException | IOException | ClassNotFoundException e) {
+        } catch (SQLException | IOException e) {
             LOG.error("Failed to load colony {}: {}", colonyId, e.getMessage(), e);
         }
         return null;

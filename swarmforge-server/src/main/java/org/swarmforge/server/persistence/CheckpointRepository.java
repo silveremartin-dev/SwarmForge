@@ -22,10 +22,10 @@ import java.util.zip.*;
  */
 public class CheckpointRepository {
 
-    private final Connection connection;
+    private final javax.sql.DataSource dataSource;
 
-    public CheckpointRepository(Connection connection) {
-        this.connection = connection;
+    public CheckpointRepository(javax.sql.DataSource dataSource) {
+        this.dataSource = dataSource;
     }
 
     /**
@@ -40,7 +40,8 @@ public class CheckpointRepository {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """;
 
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, id);
             stmt.setObject(2, worldId);
             stmt.setLong(3, tick);
@@ -58,19 +59,21 @@ public class CheckpointRepository {
      */
     public Optional<CheckpointRecord> findById(UUID id) throws SQLException, IOException {
         String sql = "SELECT * FROM checkpoints WHERE id = ?";
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, id);
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                return Optional.of(new CheckpointRecord(
-                        rs.getObject("id", UUID.class),
-                        rs.getObject("world_id", UUID.class),
-                        rs.getLong("tick"),
-                        rs.getString("name"),
-                        decompress(rs.getBytes("cells_data")),
-                        decompress(rs.getBytes("colonies_data")),
-                        decompress(rs.getBytes("individuals_data")),
-                        rs.getTimestamp("created_at")));
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(new CheckpointRecord(
+                            rs.getObject("id", UUID.class),
+                            rs.getObject("world_id", UUID.class),
+                            rs.getLong("tick"),
+                            rs.getString("name"),
+                            decompress(rs.getBytes("cells_data")),
+                            decompress(rs.getBytes("colonies_data")),
+                            decompress(rs.getBytes("individuals_data")),
+                            rs.getTimestamp("created_at")));
+                }
             }
         }
         return Optional.empty();
@@ -82,15 +85,17 @@ public class CheckpointRepository {
     public List<CheckpointSummary> findByWorld(UUID worldId) throws SQLException {
         List<CheckpointSummary> list = new ArrayList<>();
         String sql = "SELECT id, tick, name, created_at FROM checkpoints WHERE world_id = ? ORDER BY tick DESC";
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, worldId);
-            ResultSet rs = stmt.executeQuery();
-            while (rs.next()) {
-                list.add(new CheckpointSummary(
-                        rs.getObject("id", UUID.class),
-                        rs.getLong("tick"),
-                        rs.getString("name"),
-                        rs.getTimestamp("created_at")));
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new CheckpointSummary(
+                            rs.getObject("id", UUID.class),
+                            rs.getLong("tick"),
+                            rs.getString("name"),
+                            rs.getTimestamp("created_at")));
+                }
             }
         }
         return list;

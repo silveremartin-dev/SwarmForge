@@ -17,18 +17,24 @@ CREATE TABLE IF NOT EXISTS worlds (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Colonies
+-- Colonies (unified canonical schema aligned with DatabaseManager & ColonyRepository)
 CREATE TABLE IF NOT EXISTS colonies (
-    id UUID PRIMARY KEY,
+    id VARCHAR(36) PRIMARY KEY,
+    owner_id VARCHAR(64),
     world_id UUID REFERENCES worlds(id) ON DELETE CASCADE,
-    species VARCHAR(255) NOT NULL,
-    nest_x REAL NOT NULL,
-    nest_y REAL NOT NULL,
-    nest_z REAL NOT NULL,
+    name VARCHAR(128),
+    species VARCHAR(255),
+    nest_x REAL DEFAULT 0,
+    nest_y REAL DEFAULT 0,
+    nest_z REAL DEFAULT 0,
     food_stored REAL DEFAULT 0,
     water_stored REAL DEFAULT 0,
     total_born INT DEFAULT 0,
     total_died INT DEFAULT 0,
+    biomass REAL DEFAULT 0,
+    age INT DEFAULT 0,
+    wins INT DEFAULT 0,
+    data BYTEA,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

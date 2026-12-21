@@ -196,13 +196,14 @@ public final class SwarmForgeServerCli {
                 server.loadAcademicScenario(matchedScenario);
             } else if (createDemo) {
                 server.createDemoWorld();
-            } else if (runSimulation != null) {
-                server.loadWorld(runSimulation);
-            } else {
+            } else if (runSimulation == null) {
                 LOG.info("Server started in IDLE state (no world loaded). Use 'scenario <1-16>' or 'create' in console.");
             }
 
             server.start();
+            if (runSimulation != null) {
+                server.loadWorld(runSimulation);
+            }
 
             // Interactive Console Loop
             System.out.println("SwarmForge Server ready (IDLE - Type 'scenarios' to list presets, or 'scenario <1-16>' to launch). Type 'help' for commands.");

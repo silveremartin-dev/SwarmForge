@@ -80,13 +80,14 @@ public final class ServerLifecycleHelper {
         return null;
     }
 
-    static void startBackgroundWorkers(
+    static java.util.List<Thread> startBackgroundWorkers(
             RedisCache cache,
             DatabaseManager database,
             SimulationManager simulationManager,
-            ServerWorldManager worldManager) {
+            ServerWorldManager worldManager,
+            org.swarmforge.server.compute.ComputeClusterManager clusterManager) {
         // Redis live position streamer
-        Thread.ofVirtual().name("redis-updater").start(() -> {
+        Thread redisThread = Thread.ofVirtual().name("redis-updater").start(() -> {
             while (!Thread.currentThread().isInterrupted()) {
                 if (cache.isConnected()) {
                     for (var entry : simulationManager.getAllSimulations().entrySet()) {
@@ -123,7 +124,7 @@ public final class ServerLifecycleHelper {
         });
 
         // Periodic Database Checkpointer
-        Thread.ofVirtual().name("db-checkpointer").start(() -> {
+        Thread dbThread = Thread.ofVirtual().name("db-checkpointer").start(() -> {
             long lastSavedTick = 0;
             while (!Thread.currentThread().isInterrupted()) {
                 try {
@@ -146,6 +147,22 @@ public final class ServerLifecycleHelper {
                 }
             }
         });
+        Thread clusterHealthThread = Thread.ofVirtual().name("cluster-health-monitor").start(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    Thread.sleep(30000);
+                    if (clusterManager != null) {
+                        clusterManager.checkHealth();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Exception ex) {
+                    LOG.warn("Cluster health check failed: {}", ex.getMessage());
+                }
+            }
+        });
+        return java.util.List.of(redisThread, dbThread, clusterHealthThread);
     }
 
     static boolean isPortOpen(String host, int port) {

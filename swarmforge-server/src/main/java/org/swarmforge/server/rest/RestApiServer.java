@@ -112,6 +112,11 @@ public class RestApiServer {
     class StatusHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                handleCors(exchange);
+                exchange.sendResponseHeaders(204, -1);
+                return;
+            }
             if (!"GET".equals(exchange.getRequestMethod())) {
                 sendError(exchange, 405, "Method not allowed");
                 return;
@@ -206,9 +211,17 @@ public class RestApiServer {
             }
             String body = sb.toString();
 
-            @SuppressWarnings("unchecked")
-            Map<String, Object> request = MAPPER.readValue(body, Map.class);
-            String action = (String) request.get("action");
+            Map<String, Object> request;
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> parsed = MAPPER.readValue(body, Map.class);
+                request = parsed;
+            } catch (Exception ex) {
+                sendError(exchange, 400, "Invalid JSON payload");
+                return;
+            }
+            Object actionObj = request != null ? request.get("action") : null;
+            String action = actionObj instanceof String s ? s : null;
 
             Map<String, Object> response = new HashMap<>();
 

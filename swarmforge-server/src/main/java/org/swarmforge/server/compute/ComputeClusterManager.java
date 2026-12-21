@@ -57,6 +57,7 @@ public class ComputeClusterManager implements org.swarmforge.core.compute.Comput
                 ComputeServiceGrpc.newBlockingStub(channel).withCompression("gzip"));
 
         ComputeNodeInfo previous = nodes.put(id, info);
+        lastHeartbeat.put(id, System.currentTimeMillis());
         if (previous != null) {
             previous.channel.shutdown();
         }
@@ -123,7 +124,7 @@ public class ComputeClusterManager implements org.swarmforge.core.compute.Comput
                     .withDeadlineAfter(5, java.util.concurrent.TimeUnit.SECONDS)
                     .processPheromones(req.build());
 
-            if (resp.getSuccess()) {
+            if (resp.getSuccess() && resp.getNewPheromonesCount() == data.length) {
                 for (int i = 0; i < data.length; i++) {
                     data[i] = resp.getNewPheromones(i);
                 }
@@ -154,7 +155,9 @@ public class ComputeClusterManager implements org.swarmforge.core.compute.Comput
                     .setTerrainWalkable(com.google.protobuf.ByteString.copyFrom(walkableData))
                     .build();
 
-            PathfindingResponse resp = node.stub.processPathfinding(req);
+            PathfindingResponse resp = node.stub
+                    .withDeadlineAfter(5, java.util.concurrent.TimeUnit.SECONDS)
+                    .processPathfinding(req);
 
             if (resp.getSuccess()) {
                 java.util.List<int[]> path = new java.util.ArrayList<>();

@@ -22,10 +22,10 @@ import java.util.logging.Logger;
 public class WorldRepository {
 
     private static final Logger LOG = Logger.getLogger(WorldRepository.class.getName());
-    private final Connection connection;
+    private final javax.sql.DataSource dataSource;
 
-    public WorldRepository(Connection connection) {
-        this.connection = connection;
+    public WorldRepository(javax.sql.DataSource dataSource) {
+        this.dataSource = dataSource;
     }
 
     /**
@@ -39,7 +39,8 @@ public class WorldRepository {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, id);
             stmt.setString(2, name);
             stmt.setInt(3, width);
@@ -59,11 +60,13 @@ public class WorldRepository {
      */
     public Optional<WorldRecord> findById(UUID id) throws SQLException {
         String sql = "SELECT * FROM worlds WHERE id = ?";
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, id);
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                return Optional.of(mapRow(rs));
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapRow(rs));
+                }
             }
         }
         return Optional.empty();
@@ -75,8 +78,9 @@ public class WorldRepository {
     public List<WorldRecord> findAll() throws SQLException {
         List<WorldRecord> worlds = new ArrayList<>();
         String sql = "SELECT * FROM worlds ORDER BY created_at DESC";
-        try (Statement stmt = connection.createStatement();
-                ResultSet rs = stmt.executeQuery(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
             while (rs.next()) {
                 worlds.add(mapRow(rs));
             }
@@ -89,7 +93,8 @@ public class WorldRepository {
      */
     public boolean delete(UUID id) throws SQLException {
         String sql = "DELETE FROM worlds WHERE id = ?";
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, id);
             return stmt.executeUpdate() > 0;
         }

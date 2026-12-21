@@ -373,6 +373,7 @@ public final class WebSocketScenarioManager {
                 nestGen.generate(posX, posY, groundLevel - 5, org.swarmforge.core.world.NestGenerator.NestType.MATURE, 1.0f);
 
                 Colony colony = new Colony(species, posX, posY, groundLevel - 5);
+                colony.setTerrarium(sim.getTerrarium());
                 for (int q = 0; q < colSetup.queenCount(); q++) {
                     colony.createQueen();
                 }
@@ -395,6 +396,85 @@ public final class WebSocketScenarioManager {
                 float fy = 10 + rand.nextFloat() * (sim.getTerrarium().getHeight() - 20);
                 sim.spawnFood(fx, fy, groundLevel, 15 + rand.nextFloat() * 30, org.swarmforge.core.domain.ResourceType.SUGAR);
             }
+        }
+    }
+
+    public static void deployCustomScenario(Simulation sim, JsonObject scenarioObj) {
+        if (sim == null || scenarioObj == null) return;
+        sim.stop();
+        long seed = scenarioObj.has("masterSeed") ? scenarioObj.get("masterSeed").getAsLong() : 42L;
+        sim.setMasterSeed(seed);
+        if (scenarioObj.has("stepSeconds")) {
+            double stepSec = scenarioObj.get("stepSeconds").getAsDouble();
+            if (stepSec > 0) sim.setTicksPerSecond(Math.max(1, (int) Math.round(1.0 / stepSec)));
+        }
+        sim.getTerrarium().clear();
+        sim.reset(0);
+        String biome = scenarioObj.has("biomeName") ? scenarioObj.get("biomeName").getAsString() : "TEMPERATE";
+        int groundLevel = org.swarmforge.server.ServerWorldManager.generateBiomeTerrain(sim.getTerrarium(), biome);
+        if (sim.getWeather() != null) {
+            if (scenarioObj.has("temperature")) sim.getWeather().setTemperature(scenarioObj.get("temperature").getAsFloat());
+            if (scenarioObj.has("humidity")) sim.getWeather().setHumidity(scenarioObj.get("humidity").getAsFloat());
+        }
+        int cx = sim.getTerrarium().getWidth() / 2;
+        int cy = sim.getTerrarium().getHeight() / 2;
+        if (scenarioObj.has("colonies") && scenarioObj.get("colonies").isJsonArray() && !scenarioObj.getAsJsonArray("colonies").isEmpty()) {
+            var arr = scenarioObj.getAsJsonArray("colonies");
+            for (int i = 0; i < arr.size(); i++) {
+                JsonObject cObj = arr.get(i).getAsJsonObject();
+                String sp = cObj.has("speciesName") ? cObj.get("speciesName").getAsString() : "lasius-niger";
+                var species = org.swarmforge.core.species.SpeciesRegistry.getInstance().getSpecies(sp);
+                int px = (arr.size() == 1) ? cx : (int) ((i + 1) * (sim.getTerrarium().getWidth() / (arr.size() + 1.0f)));
+                int py = (arr.size() == 1) ? cy : (int) ((i + 1) * (sim.getTerrarium().getHeight() / (arr.size() + 1.0f)));
+                new org.swarmforge.core.world.NestGenerator(sim.getTerrarium()).generate(px, py, groundLevel - 5, org.swarmforge.core.world.NestGenerator.NestType.MATURE, 1.0f);
+                Colony col = new Colony(species, px, py, groundLevel - 5);
+                col.setTerrarium(sim.getTerrarium());
+                col.createQueens(cObj.has("queens") ? cObj.get("queens").getAsInt() : 1);
+                col.createWorkers(cObj.has("workers") ? cObj.get("workers").getAsInt() : 50);
+                col.createSoldiers(cObj.has("soldiers") ? cObj.get("soldiers").getAsInt() : 5);
+                sim.addColony(col);
+            }
+        } else {
+            new org.swarmforge.core.world.NestGenerator(sim.getTerrarium()).generate(cx, cy, groundLevel - 5, org.swarmforge.core.world.NestGenerator.NestType.MATURE, 1.0f);
+            Colony col = new Colony(org.swarmforge.core.species.SpeciesRegistry.getInstance().getSpecies("lasius-niger"), cx, cy, groundLevel - 5);
+            col.setTerrarium(sim.getTerrarium());
+            col.createQueens(1);
+            col.createWorkers(50);
+            sim.addColony(col);
+        }
+        Random rand = new Random(seed);
+        for (int f = 0; f < 15; f++) {
+            sim.spawnFood(10 + rand.nextFloat() * (sim.getTerrarium().getWidth() - 20),
+                    10 + rand.nextFloat() * (sim.getTerrarium().getHeight() - 20), groundLevel, 25f, org.swarmforge.core.domain.ResourceType.SUGAR);
+        }
+        sim.start();
+    }
+
+    public static void applyGodModeIntervention(Simulation sim, JsonObject intervention) {
+        if (sim == null || intervention == null) return;
+        String type = intervention.has("type") ? intervention.get("type").getAsString().toUpperCase() : "";
+        float intensity = intervention.has("intensity") ? intervention.get("intensity").getAsFloat() : 0.7f;
+        float x = intervention.has("x") ? intervention.get("x").getAsFloat() : sim.getTerrarium().getWidth() / 2f;
+        float y = intervention.has("y") ? intervention.get("y").getAsFloat() : sim.getTerrarium().getHeight() / 2f;
+        float z = sim.getTerrarium().getSurfaceElevation(x, y);
+        if (type.contains("FOOD") || type.contains("RESOURCE") || type.contains("NECTAR") || type.contains("SUGAR")) {
+            float amount = intervention.has("amount") ? intervention.get("amount").getAsFloat() : 50f;
+            sim.spawnFood(x, y, z, amount, org.swarmforge.core.domain.ResourceType.SUGAR);
+        } else if (type.contains("FLOOD")) {
+            sim.triggerDisaster(new org.swarmforge.core.simulation.disasters.FloodDisaster(intensity, 120));
+        } else if (type.contains("FIRE")) {
+            sim.triggerDisaster(new org.swarmforge.core.simulation.disasters.FireDisaster((int) x, (int) y, 15, intensity));
+        } else if (type.contains("DROUGHT")) {
+            sim.triggerDisaster(new org.swarmforge.core.simulation.disasters.DroughtDisaster(intensity, 120));
+        } else if (type.contains("HEAT")) {
+            sim.triggerDisaster(new org.swarmforge.core.simulation.disasters.HeatwaveDisaster(intensity, 120));
+        } else if (type.contains("STORM")) {
+            sim.triggerDisaster(new org.swarmforge.core.simulation.disasters.StormDisaster(intensity, 120));
+        } else if (type.contains("CLEAR_DISASTERS") || type.contains("STOP_DISASTERS")) {
+            sim.getActiveDisasters().clear();
+        } else if (sim.getWeather() != null) {
+            if (intervention.has("temperature")) sim.getWeather().setTemperature(intervention.get("temperature").getAsFloat());
+            if (intervention.has("humidity")) sim.getWeather().setHumidity(intervention.get("humidity").getAsFloat());
         }
     }
 }

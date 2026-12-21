@@ -62,13 +62,14 @@ public class ServerWorldManager {
         float roughness = 8f;
         float scale = 0.03f;
 
-        if (terrainType.contains("Flat")) {
+        String safeTerrain = terrainType != null ? terrainType : "";
+        if (safeTerrain.contains("Flat")) {
             roughness = 1f;
             scale = 0.005f;
-        } else if (terrainType.contains("Desert")) {
+        } else if (safeTerrain.contains("Desert")) {
             roughness = 4f;
             scale = 0.02f;
-        } else if (terrainType.contains("Hills")) {
+        } else if (safeTerrain.contains("Hills")) {
             roughness = 12f;
             scale = 0.05f;
         }
@@ -288,6 +289,7 @@ public class ServerWorldManager {
 
             simulation.reset(checkpoint.tick());
             for (Colony colony : colonies) {
+                colony.setTerrarium(terrarium);
                 simulation.addColony(colony);
             }
 

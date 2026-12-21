@@ -34,9 +34,9 @@ public final class WebSocketTelemetryBroadcaster {
         // Utility class
     }
 
-    public static void startBroadcaster(SwarmForgeWebSocketServer server, SimulationManager simulationManager,
+    public static Thread startBroadcaster(SwarmForgeWebSocketServer server, SimulationManager simulationManager,
                                         Map<WebSocket, String> clientSubscriptions) {
-        Thread.ofVirtual().name("ws-broadcaster").start(() -> {
+        return Thread.ofVirtual().name("ws-broadcaster").start(() -> {
             JsonFormat.Printer printer = JsonFormat.printer().includingDefaultValueFields();
 
             while (!Thread.currentThread().isInterrupted()) {
@@ -92,52 +92,53 @@ public final class WebSocketTelemetryBroadcaster {
             }
 
             int count = 0;
+            java.util.Set<UUID> aliveIds = new java.util.HashSet<>();
             Caste[] castes = Caste.values();
             Job[] jobs = Job.values();
             for (Colony colony : sim.getColonies()) {
-                if (count < 1000) {
-                    var dod = colony.getDodBuffer();
-                    var meta = colony.getMetadataBuffer();
-                    int n = Math.min(dod.getCount(), dod.posX.length);
-                    for (int s = 0; s < n && count < 1000; s++) {
-                        if (dod.alive[s] == 0) continue;
-                        count++;
-                        float x = dod.posX[s];
-                        float y = dod.posY[s];
-                        float z = dod.posZ[s];
-                        UUID uid = meta.getUuid(s);
-                        float[] last = lastSentPositions.get(uid);
+                var dod = colony.getDodBuffer();
+                var meta = colony.getMetadataBuffer();
+                int n = Math.min(dod.getCount(), dod.posX.length);
+                for (int s = 0; s < n; s++) {
+                    if (dod.alive[s] == 0) continue;
+                    UUID uid = meta.getUuid(s);
+                    aliveIds.add(uid);
+                    if (count >= 1000) continue;
+                    count++;
+                    float x = dod.posX[s];
+                    float y = dod.posY[s];
+                    float z = dod.posZ[s];
+                    float[] last = lastSentPositions.get(uid);
 
-                        if (!isKeyframe && last != null) {
-                            float dx = x - last[0];
-                            float dy = y - last[1];
-                            float dz = z - last[2];
-                            if ((dx * dx + dy * dy + dz * dz) < DELTA_THRESHOLD_SQ) {
-                                continue; // Spatial delta compression: skip non-moving entities
-                            }
+                    if (!isKeyframe && last != null) {
+                        float dx = x - last[0];
+                        float dy = y - last[1];
+                        float dz = z - last[2];
+                        if ((dx * dx + dy * dy + dz * dz) < DELTA_THRESHOLD_SQ) {
+                            continue; // Spatial delta compression: skip non-moving entities
                         }
-                        if (last != null) {
-                            last[0] = x; last[1] = y; last[2] = z;
-                        } else {
-                            lastSentPositions.put(uid, new float[] { x, y, z });
-                        }
-
-                        int cOrd = dod.caste[s] & 0xFF;
-                        int jOrd = dod.job[s] & 0xFF;
-                        String casteName = cOrd < castes.length ? castes[cOrd].name() : "WORKER";
-                        String jobName = jOrd < jobs.length ? jobs[jOrd].name() : casteName;
-
-                        update.addIndividuals(IndividualDelta.newBuilder()
-                                .setId(uid.toString())
-                                .setPosition(Vec3.newBuilder().setX(x).setY(y).setZ(z).build())
-                                .setHeading(dod.heading[s])
-                                .setAlive(true)
-                                .setHealth(dod.health[s])
-                                .setEnergy(dod.energy[s])
-                                .setJob(jobName)
-                                .setCurrentAction(casteName)
-                                .build());
                     }
+                    if (last != null) {
+                        last[0] = x; last[1] = y; last[2] = z;
+                    } else {
+                        lastSentPositions.put(uid, new float[] { x, y, z });
+                    }
+
+                    int cOrd = dod.caste[s] & 0xFF;
+                    int jOrd = dod.job[s] & 0xFF;
+                    String casteName = cOrd < castes.length ? castes[cOrd].name() : "WORKER";
+                    String jobName = jOrd < jobs.length ? jobs[jOrd].name() : casteName;
+
+                    update.addIndividuals(IndividualDelta.newBuilder()
+                            .setId(uid.toString())
+                            .setPosition(Vec3.newBuilder().setX(x).setY(y).setZ(z).build())
+                            .setHeading(dod.heading[s])
+                            .setAlive(true)
+                            .setHealth(dod.health[s])
+                            .setEnergy(dod.energy[s])
+                            .setJob(jobName)
+                            .setCurrentAction(casteName)
+                            .build());
                 }
 
                 // Add Nest Structure
@@ -166,6 +167,16 @@ public final class WebSocketTelemetryBroadcaster {
                 }
 
                 update.addNests(nestBuilder);
+            }
+
+            // Emit removedIds for entities that died since last frame
+            java.util.Iterator<UUID> it = lastSentPositions.keySet().iterator();
+            while (it.hasNext()) {
+                UUID id = it.next();
+                if (!aliveIds.contains(id)) {
+                    update.addRemovedIds(id.toString());
+                    it.remove();
+                }
             }
 
             // Add Food Sources

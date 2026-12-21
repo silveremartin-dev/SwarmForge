@@ -47,16 +47,22 @@ public class MatchmakingServiceImpl extends MatchmakingServiceGrpc.MatchmakingSe
 
     @Override
     public void findMatch(MatchRequest request, StreamObserver<MatchUpdate> responseObserver) {
-        LOG.info("Player {} ({}) joined matchmaking.", request.getPlayerName(), request.getPlayerId());
+        String playerId = request.getPlayerId();
+        LOG.info("Player {} ({}) joined matchmaking.", request.getPlayerName(), playerId);
 
-        activeObservers.put(request.getPlayerId(), responseObserver);
-        matchQueue.offer(new PendingPlayer(request, responseObserver));
+        if (activeObservers.putIfAbsent(playerId, responseObserver) != null) {
+            responseObserver.onError(io.grpc.Status.ALREADY_EXISTS
+                    .withDescription("Player is already in matchmaking queue: " + playerId)
+                    .asRuntimeException());
+            return;
+        }
 
-        // Send initial update
+        // Send initial update BEFORE queueing so Matchmaker-Thread cannot race on responseObserver
         responseObserver.onNext(MatchUpdate.newBuilder()
                 .setStatus(MatchUpdate.Status.SEARCHING)
                 .setMessage("Searching for opponent...")
                 .build());
+        matchQueue.offer(new PendingPlayer(request, responseObserver));
     }
 
     @Override
@@ -97,7 +103,8 @@ public class MatchmakingServiceImpl extends MatchmakingServiceGrpc.MatchmakingSe
                         }
                         continue;
                     }
-                    if (!activeObservers.containsKey(p2.request.getPlayerId())) {
+                    if (!activeObservers.containsKey(p2.request.getPlayerId())
+                            || p1.request.getPlayerId().equals(p2.request.getPlayerId())) {
                         matchQueue.offer(p1);
                         continue;
                     }
@@ -126,35 +133,31 @@ public class MatchmakingServiceImpl extends MatchmakingServiceGrpc.MatchmakingSe
         // Create shared simulation
         simulationManager.createSimulation(simId, simName, 200, 200, 50);
 
-        // Notify P1
-        p1.observer.onNext(MatchUpdate.newBuilder()
-                .setStatus(MatchUpdate.Status.FOUND)
-                .setMessage("Match Found!")
-                .setOpponent(OpponentInfo.newBuilder()
-                        .setName(p2.request.getPlayerName())
-                        .setColonyAge(p2.request.getColonyAge())
-                        .build())
-                .setSimulationId(simId)
-                .build());
-        p1.observer.onCompleted();
-        activeObservers.remove(p1.request.getPlayerId());
+        boolean p1Ok = notifyMatchFound(p1, p2, simId);
+        boolean p2Ok = notifyMatchFound(p2, p1, simId);
+        if (!p1Ok && !p2Ok) {
+            simulationManager.removeSimulation(simId);
+        }
+    }
 
-        // Notify P2
-        p2.observer.onNext(MatchUpdate.newBuilder()
-                .setStatus(MatchUpdate.Status.FOUND)
-                .setMessage("Match Found!")
-                .setOpponent(OpponentInfo.newBuilder()
-                        .setName(p1.request.getPlayerName())
-                        .setColonyAge(p1.request.getColonyAge())
-                        .build())
-                .setSimulationId(simId)
-                .build());
-        p2.observer.onCompleted();
-        activeObservers.remove(p2.request.getPlayerId());
-
-        // Note: Actual colony spawning handling would happen when clients connect
-        // to the simulation ID or via a separate "SetupMatch" call.
-        // For now, we assume clients will connect to 'simId' and send
-        // 'AddColonyRequest'.
+    private boolean notifyMatchFound(PendingPlayer target, PendingPlayer opponent, String simId) {
+        try {
+            target.observer.onNext(MatchUpdate.newBuilder()
+                    .setStatus(MatchUpdate.Status.FOUND)
+                    .setMessage("Match Found!")
+                    .setOpponent(OpponentInfo.newBuilder()
+                            .setName(opponent.request.getPlayerName())
+                            .setColonyAge(opponent.request.getColonyAge())
+                            .build())
+                    .setSimulationId(simId)
+                    .build());
+            target.observer.onCompleted();
+            return true;
+        } catch (Exception e) {
+            LOG.warn("Failed to notify matched player {}: {}", target.request.getPlayerId(), e.getMessage());
+            return false;
+        } finally {
+            activeObservers.remove(target.request.getPlayerId());
+        }
     }
 }

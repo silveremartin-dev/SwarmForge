@@ -54,6 +54,8 @@ public class ServerBatchCampaignRunner {
             LOG.error("No active simulation to run in batch mode!");
             return;
         }
+        // Stop background simulation loop so batch ticks execute strictly deterministically on one thread
+        sim.stop();
 
         File dir = new File(exportDir);
         if (!dir.exists()) {

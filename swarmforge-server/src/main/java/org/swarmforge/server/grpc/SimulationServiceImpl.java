@@ -123,12 +123,8 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
     public void kickClient(String clientId) {
         StreamObserver<SimulationUpdate> observer = connectedClients.remove(clientId);
         if (observer != null) {
-            try {
-                observer.onError(
-                        new io.grpc.StatusRuntimeException(io.grpc.Status.ABORTED.withDescription("Kicked by server")));
-            } catch (Exception e) {
-                LOG.warn("Error processing kick for client " + clientId + ": " + e.getMessage());
-            }
+            try { synchronized (observer) { observer.onError(new io.grpc.StatusRuntimeException(io.grpc.Status.ABORTED.withDescription("Kicked by server"))); } }
+            catch (Exception e) { LOG.warn("Error processing kick for client " + clientId + ": " + e.getMessage()); }
         }
     }
 
@@ -139,9 +135,16 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
 
         return new StreamObserver<>() {
             private volatile boolean streaming = true;
+            private final java.util.concurrent.atomic.AtomicBoolean counted = new java.util.concurrent.atomic.AtomicBoolean(true);
             private Thread streamThread;
             private String clientId = "unknown-" + java.util.UUID.randomUUID().toString().substring(0, 8);
             private String simulationId = "main"; // Default for stream
+
+            private void releaseClient() {
+                streaming = false;
+                connectedClients.remove(clientId);
+                if (counted.compareAndSet(true, false)) connectedClientCount.decrementAndGet();
+            }
 
             // Delta Compression State
             private final java.util.Map<String, IndividualDelta> lastSentState = new java.util.HashMap<>();
@@ -166,11 +169,7 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
                             long lastTick = -1;
                             while (streaming) {
                                 // double check if kicked
-                                if (!connectedClients.containsKey(clientId)) {
-                                    streaming = false;
-                                    connectedClientCount.decrementAndGet();
-                                    break;
-                                }
+                                if (!connectedClients.containsKey(clientId)) { releaseClient(); break; }
 
                                 try {
                                     Simulation sim = getSimulation(simulationId);
@@ -258,14 +257,12 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
 
                                         lastTick = currentTick;
                                     }
-                                } catch (Exception e) { /* handled */ org.slf4j.LoggerFactory.getLogger("SimulationServiceImpl").debug("Suppressed diagnostic: {}", e.getMessage()); }
-
-                                try {
-                                    Thread.sleep(33); // ~30 FPS server updates (client interpolates to 60)
-                                } catch (InterruptedException e) {
-                                    Thread.currentThread().interrupt();
+                                } catch (Exception e) {
+                                    LOG.debug("gRPC stream terminated for client {}: {}", clientId, e.getMessage());
+                                    releaseClient();
                                     break;
                                 }
+                                try { Thread.sleep(33); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
                             }
                         });
                     }
@@ -275,22 +272,14 @@ public class SimulationServiceImpl extends SimulationServiceGrpc.SimulationServi
             @Override
             public void onError(Throwable t) {
                 LOG.warn("Stream error from client " + clientId + ": " + t.getMessage());
-                streaming = false;
-                if (connectedClients.remove(clientId) != null) {
-                    connectedClientCount.decrementAndGet();
-                }
+                releaseClient();
             }
 
             @Override
             public void onCompleted() {
                 LOG.info("Stream completed for client " + clientId);
-                streaming = false;
-                if (connectedClients.remove(clientId) != null) {
-                    connectedClientCount.decrementAndGet();
-                }
-                synchronized (responseObserver) {
-                    responseObserver.onCompleted();
-                }
+                releaseClient();
+                synchronized (responseObserver) { responseObserver.onCompleted(); }
             }
         };
     }
