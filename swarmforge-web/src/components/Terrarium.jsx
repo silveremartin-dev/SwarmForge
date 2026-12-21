@@ -201,6 +201,7 @@ export default function Terrarium() {
     }, [riverGeometry, groundMaterial, riverMaterial, topsoilMat, subsoilMat, bedrockMat])
 
     const calculateLocalPheromone = (wx, wz) => {
+        const pheromones = useSimulationStore.getState().pheromones
         if (!pheromones || pheromones.length === 0) return 0.0
         let total = 0
         for (let i = 0; i < pheromones.length; i++) {

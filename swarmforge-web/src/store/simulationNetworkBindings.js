@@ -6,10 +6,23 @@ import { formatSimCalendarTime, formatSimRelativeTime } from '../utils/timeUtils
  */
 export function bindNetworkToStore(useSimulationStore, networkClient) {
     networkClient.onStateChange((netState) => {
-        useSimulationStore.setState({
-            connected: Boolean(netState.isConnected),
-            serverStatusText: netState.text || (netState.isConnected ? `● Connecté (${netState.host}:${netState.port})` : 'Hors ligne')
-        })
+        const patch = {}
+        if (netState.isConnected !== undefined) {
+            patch.connected = Boolean(netState.isConnected)
+            if (netState.text) {
+                patch.serverStatusText = netState.text
+            } else if (!netState.isConnected) {
+                patch.serverStatusText = 'Hors ligne'
+            } else if (netState.host) {
+                patch.serverStatusText = `● Connecté (${netState.host}:${netState.port})`
+            }
+        }
+        if (netState.pingMs !== undefined) {
+            patch.pingMs = netState.pingMs
+        }
+        if (Object.keys(patch).length > 0) {
+            useSimulationStore.setState(patch)
+        }
     })
 
     networkClient.onEventLog((evt) => {
@@ -58,14 +71,14 @@ export function bindNetworkToStore(useSimulationStore, networkClient) {
 
     networkClient.onSimulationUpdate((update) => {
         const state = useSimulationStore.getState()
-        const newTick = update.tick !== undefined ? update.tick : (state.ticks + 1)
-        const newSimTime = update.simTimeSeconds !== undefined ? update.simTimeSeconds : (newTick * (state.stepSeconds || 0.05))
+        const newTick = update.tick !== undefined ? Number(update.tick) : (state.ticks + 1)
+        const newSimTime = update.simTimeSeconds !== undefined ? Number(update.simTimeSeconds) : (newTick * (state.stepSeconds || 0.05))
         const calendarTime = formatSimCalendarTime(state.startDateTime, newSimTime)
         const relativeTime = formatSimRelativeTime(newSimTime)
 
-        // Parse individuals / ants from server in O(N) via Map lookups (eliminates O(N^2) .find())
+        // Merge delta-compressed individuals by ID so stationary ants persist across frames
         let updatedAnts = state.ants
-        if (update.individuals && Array.isArray(update.individuals)) {
+        if ((update.individuals && Array.isArray(update.individuals)) || (update.removedIds && Array.isArray(update.removedIds))) {
             const antById = new Map()
             for (let i = 0; i < state.ants.length; i++) {
                 antById.set(state.ants[i].id, state.ants[i])
@@ -74,9 +87,18 @@ export function bindNetworkToStore(useSimulationStore, networkClient) {
             for (let i = 0; i < state.colonies.length; i++) {
                 colonyById.set(state.colonies[i].id, state.colonies[i])
             }
-            updatedAnts = update.individuals
-                .filter(ind => ind.alive !== false)
-                .map(ind => {
+            if (Array.isArray(update.removedIds)) {
+                for (let i = 0; i < update.removedIds.length; i++) {
+                    antById.delete(update.removedIds[i])
+                }
+            }
+            if (Array.isArray(update.individuals)) {
+                for (let i = 0; i < update.individuals.length; i++) {
+                    const ind = update.individuals[i]
+                    if (ind.alive === false) {
+                        antById.delete(ind.id)
+                        continue
+                    }
                     const existing = antById.get(ind.id)
                     const colony = colonyById.get(ind.colonyId)
                     const posX = ind.position?.x ?? ind.x ?? ind.posX ?? existing?.x ?? 50
@@ -85,7 +107,7 @@ export function bindNetworkToStore(useSimulationStore, networkClient) {
                     const caste = ind.caste || ind.currentAction || existing?.caste || 'WORKER'
                     const job = ind.job || existing?.job || 'FORAGER'
 
-                    return {
+                    antById.set(ind.id, {
                         ...existing,
                         id: ind.id,
                         colonyId: ind.colonyId || existing?.colonyId || 'col_1',
@@ -103,8 +125,10 @@ export function bindNetworkToStore(useSimulationStore, networkClient) {
                         carriedItem: ind.carriedItem ?? existing?.carriedItem ?? 'NONE',
                         task: (ind.task ?? existing?.task) || (job === 'FORAGER' ? 'Fourragement' : (job === 'GUARD' ? 'Garde' : 'Activité en cours')),
                         color: ind.color || colony?.color || existing?.color || '#38bdf8'
-                    }
-                })
+                    })
+                }
+            }
+            updatedAnts = Array.from(antById.values())
         }
 
         // Parse food sources from server
@@ -140,14 +164,8 @@ export function bindNetworkToStore(useSimulationStore, networkClient) {
         // Parse nests if provided
         let updatedNests = state.nests
         if (update.nests && Array.isArray(update.nests)) {
-            updatedNests = update.nests.map(n => ({
-                id: n.id || `nest_${n.id}`,
-                colonyId: n.id,
-                name: `Nid ${n.id}`,
-                x: n.x ?? (n.chambers && n.chambers[0]?.position?.x) ?? 50,
-                y: n.y ?? (n.chambers && n.chambers[0]?.position?.y) ?? 0,
-                z: n.z ?? (n.chambers && n.chambers[0]?.position?.z) ?? 50,
-                chambers: (n.chambers || []).map(ch => ({
+            updatedNests = update.nests.map(n => {
+                const chambers = (n.chambers || []).map(ch => ({
                     id: ch.id,
                     name: ch.id,
                     type: ch.type || 'QUEEN',
@@ -155,12 +173,29 @@ export function bindNetworkToStore(useSimulationStore, networkClient) {
                     y: ch.position?.y ?? ch.y ?? -1.2,
                     z: ch.position?.z ?? ch.z ?? 50,
                     radius: 1.2
-                })),
-                tunnels: (n.tunnels || []).map(tu => ({
-                    from: [50, 0, 50],
-                    to: [50, -1.2, 50]
                 }))
-            }))
+                const chamberMap = new Map(chambers.map(c => [c.id, c]))
+                const rootX = n.x ?? chambers[0]?.x ?? 50
+                const rootY = n.y ?? chambers[0]?.y ?? 0
+                const rootZ = n.z ?? chambers[0]?.z ?? 50
+                return {
+                    id: n.id || `nest_${n.id}`,
+                    colonyId: n.id,
+                    name: `Nid ${n.id}`,
+                    x: rootX,
+                    y: rootY,
+                    z: rootZ,
+                    chambers,
+                    tunnels: (n.tunnels || []).map(tu => {
+                        const start = chamberMap.get(tu.startChamberId)
+                        const end = chamberMap.get(tu.endChamberId)
+                        return {
+                            from: start ? [start.x, start.y, start.z] : [rootX, rootY, rootZ],
+                            to: end ? [end.x, end.y, end.z] : [rootX, rootY - 1.2, rootZ]
+                        }
+                    })
+                }
+            })
         }
 
         // Parse colonies if provided

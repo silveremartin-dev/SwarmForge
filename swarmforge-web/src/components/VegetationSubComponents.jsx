@@ -58,6 +58,13 @@ export function VoxelTree({ position, scale = 1.0, variant = 0, terrainConfig })
 
     const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), [])
 
+    React.useEffect(() => () => {
+        trunkSideMat.dispose()
+        trunkTopMat.dispose()
+        leavesMat.dispose()
+        boxGeo.dispose()
+    }, [trunkSideMat, trunkTopMat, leavesMat, boxGeo])
+
     const { trunkVoxels, foliageVoxels } = useMemo(() => {
         const trunk = []
         const foliage = []

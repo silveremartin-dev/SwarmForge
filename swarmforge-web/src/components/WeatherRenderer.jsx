@@ -20,9 +20,6 @@ export default function WeatherRenderer() {
     const { showWeather, environment, weatherToggles, environmentLighting, climateEngine, running, isPaused, speed } = useSimulationStore(useShallow(s => ({ showWeather: s.showWeather, environment: s.environment, weatherToggles: s.weatherToggles, environmentLighting: s.environmentLighting, climateEngine: s.climateEngine, running: s.running, isPaused: s.isPaused, speed: s.speed })))
     const isSimActive = Boolean(running && !isPaused && (typeof speed === 'number' ? speed > 0 : true))
 
-    // If disabled in options, do not render weather / sky effects
-    if (!showWeather) return null
-
     // Environment parameters with fallbacks
     const temp = environmentLighting?.currentCalculatedTempC ?? environment.temperature ?? 20
     const humidity = climateEngine?.cloudCover ? Math.floor(climateEngine.cloudCover * 100) : (environment.humidity ?? 50)
@@ -216,6 +213,9 @@ export default function WeatherRenderer() {
         }
         dustRef.current.geometry.attributes.position.needsUpdate = true
     })
+
+    // Early return placed AFTER all React hooks to uphold Rules of Hooks
+    if (!showWeather) return null
 
     return (
         <group>

@@ -74,6 +74,7 @@ export default function LowPolyModel({
             setFailed(true)
             return
         }
+        let cancelled = false
 
         const cacheKey = `${url}_${objectName || 'all'}_${objectIndex ?? 'none'}_${targetHeight || 'auto'}_${season}_${textureUrl || 'none'}`
         if (modelCache.has(cacheKey)) {
@@ -188,20 +189,24 @@ export default function LowPolyModel({
                         child.receiveShadow = true
                         child.frustumCulled = false
                         if (child.material) {
-                            child.material = child.material.clone ? child.material.clone() : child.material
-                            child.material.depthWrite = true
-                            child.material.depthTest = true
-                            child.material.side = THREE.FrontSide
-                            child.material.transparent = false
-                            child.material.opacity = 1.0
-                            child.material = applySeasonalTint(child.material, season)
+                            const clonedMat = child.material.clone ? child.material.clone() : child.material
+                            clonedMat.depthWrite = true
+                            clonedMat.depthTest = true
+                            clonedMat.side = THREE.FrontSide
+                            clonedMat.transparent = false
+                            clonedMat.opacity = 1.0
+                            const tintedMat = applySeasonalTint(clonedMat, season)
+                            if (tintedMat !== clonedMat && clonedMat.dispose) clonedMat.dispose()
+                            child.material = tintedMat
                         }
                     }
                 })
             }
 
             modelCache.set(cacheKey, wrapper)
-            setModelScene(wrapper.clone(true))
+            if (!cancelled) {
+                setModelScene(wrapper.clone(true))
+            }
         }
 
         if (isGltf) {
@@ -252,8 +257,9 @@ export default function LowPolyModel({
                 }
             )
         } else {
-            setFailed(true)
+            if (!cancelled) setFailed(true)
         }
+        return () => { cancelled = true }
     }, [url, objectName, objectIndex, targetHeight, textureUrl, season])
 
     const { running, isPaused, speed } = useSimulationStore(useShallow(s => ({ running: s.running, isPaused: s.isPaused, speed: s.speed })))

@@ -14,7 +14,19 @@ export default function SimulationMediaSection({ t, isDark, onTriggerFlash }) {
     const [photoSaved, setPhotoSaved] = useState(false)
 
     const mediaRecorderRef = useRef(null)
+    const mediaStreamRef = useRef(null)
+    const recStartTimeRef = useRef(0)
     const recordedChunksRef = useRef([])
+
+    useEffect(() => () => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+            try { mediaRecorderRef.current.stop() } catch (_) {}
+        }
+        if (mediaStreamRef.current) {
+            mediaStreamRef.current.getTracks().forEach((tr) => tr.stop())
+            mediaStreamRef.current = null
+        }
+    }, [])
 
     useEffect(() => {
         const handleFullscreenChange = () => {
@@ -82,6 +94,8 @@ export default function SimulationMediaSection({ t, isDark, onTriggerFlash }) {
                 }
 
                 const stream = canvas.captureStream(30)
+                mediaStreamRef.current = stream
+                recStartTimeRef.current = Date.now()
                 recordedChunksRef.current = []
 
                 const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
@@ -102,7 +116,12 @@ export default function SimulationMediaSection({ t, isDark, onTriggerFlash }) {
                     a.download = `swarmforge_recording_${Date.now()}.webm`
                     a.click()
                     URL.revokeObjectURL(url)
-                    showToast(`🎥 Clip vidéo 3D enregistré (${recSeconds}s) !`, 'success')
+                    const elapsedSec = Math.max(1, Math.round((Date.now() - recStartTimeRef.current) / 1000))
+                    if (mediaStreamRef.current) {
+                        mediaStreamRef.current.getTracks().forEach((tr) => tr.stop())
+                        mediaStreamRef.current = null
+                    }
+                    showToast(`🎥 Clip vidéo 3D enregistré (${elapsedSec}s) !`, 'success')
                 }
 
                 recorder.start()

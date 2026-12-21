@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useSimulationStore } from '../store/simulationStore'
 import { useShallow } from 'zustand/react/shallow'
@@ -156,6 +156,8 @@ function TopoIsolines({ terrainConfig }) {
         return { geometry: geo }
     }, [terrainConfig])
 
+    useEffect(() => () => geometry.dispose(), [geometry])
+
     return (
         <lineSegments geometry={geometry} frustumCulled={false}>
             <lineBasicMaterial vertexColors linewidth={2} transparent opacity={0.85} depthWrite={false} />
@@ -240,6 +242,8 @@ function PheromoneIsolines({ pheromones, ants, terrainConfig }) {
         geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
         return { geometry: geo }
     }, [pheromones, ants, terrainConfig])
+
+    useEffect(() => () => geometry.dispose(), [geometry])
 
     return (
         <lineSegments geometry={geometry} frustumCulled={false}>
@@ -338,6 +342,8 @@ function MicroclimateIsolines({ environment, terrainConfig }) {
         geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
         return { geometry: geo }
     }, [environment, terrainConfig])
+
+    useEffect(() => () => geometry.dispose(), [geometry])
 
     return (
         <lineSegments geometry={geometry} frustumCulled={false}>

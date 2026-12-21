@@ -191,6 +191,7 @@ function ScreenSpaceInteractionHandler() {
             const mouseY = e.clientY - rect.top
 
             // 1. Check Ants (Screen-Space 25px threshold)
+            const ants = useSimulationStore.getState().ants
             let closestAnt = null
             let minAntDistSq = 25 * 25
             if (ants && ants.length > 0) {
@@ -257,7 +258,7 @@ function ScreenSpaceInteractionHandler() {
             dom.removeEventListener('pointermove', handlePointerMove)
             dom.removeEventListener('pointerdown', handlePointerDown)
         }
-    }, [ants, nests, camera, size, gl, terrainConfig, setSelectedEntity, setSelectedChamber])
+    }, [nests, camera, size, gl, terrainConfig, setSelectedEntity, setSelectedChamber])
 
     return null
 }

@@ -177,6 +177,12 @@ class SimulationAudioPlayer {
 
     _fadeVolume(audio, targetVolume, durationMs = 200) {
         if (!audio) return
+        if (!this._fadeIntervals) this._fadeIntervals = new WeakMap()
+        const prevInterval = this._fadeIntervals.get(audio)
+        if (prevInterval) {
+            clearInterval(prevInterval)
+            this._fadeIntervals.delete(audio)
+        }
         const clampedTarget = Math.max(0, Math.min(1, targetVolume))
         
         if (clampedTarget > 0 && audio.paused) {
@@ -204,12 +210,14 @@ class SimulationAudioPlayer {
 
             if (currentStep >= steps) {
                 clearInterval(interval)
+                this._fadeIntervals.delete(audio)
                 audio.volume = clampedTarget
                 if (clampedTarget === 0 && !audio.paused) {
                     audio.pause()
                 }
             }
         }, stepTime)
+        this._fadeIntervals.set(audio, interval)
     }
 
     updateSimulationState(arg1, arg2, arg3) {

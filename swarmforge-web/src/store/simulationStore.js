@@ -82,6 +82,11 @@ export const useSimulationStore = create((set, get) => {
 
         slicePlaneRatio: 1.0,
         setSlicePlaneRatio: (ratio) => set({ slicePlaneRatio: typeof ratio === 'number' && !isNaN(ratio) ? ratio : 1.0 }),
+        lodLevel: loadLocalStorage('swarmforge_lod_level', 'high'),
+        setLodLevel: (level) => {
+            saveLocalStorage('swarmforge_lod_level', level)
+            set({ lodLevel: level })
+        },
 
         setActiveTab: (tab) => {
             const currentRunning = get().running

@@ -115,4 +115,17 @@ export class WebGpuPheromonePipeline {
 
     this.device.queue.submit([commandEncoder.finish()]);
   }
+
+  public destroy(): void {
+    this.uniformBuffer?.destroy();
+    this.inputBuffer?.destroy();
+    this.outputBuffer?.destroy();
+    this.uniformBuffer = null;
+    this.inputBuffer = null;
+    this.outputBuffer = null;
+    this.bindGroup = null;
+    this.pipeline = null;
+    this.device?.destroy();
+    this.device = null;
+  }
 }

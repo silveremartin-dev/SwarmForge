@@ -181,6 +181,14 @@ class SwarmForgeNetworkClient {
                     clientType: 'LIGHT_WEB_VIEWER'
                 })
 
+                // Flush any commands queued while socket was CONNECTING
+                if (this._pendingQueue && this._pendingQueue.length > 0) {
+                    const queued = this._pendingQueue.splice(0)
+                    for (const msg of queued) {
+                        this.sendRaw(msg)
+                    }
+                }
+
                 this.startPingMonitor()
 
                 this.notifyEventLog({
@@ -198,8 +206,11 @@ class SwarmForgeNetworkClient {
                 this.handleIncomingMessage(event.data)
             }
 
-            this.socket.onclose = (event) => {
+            const ws = this.socket
+            ws.onclose = (event) => {
+                if (this.socket !== ws) return
                 this.isConnected = false
+                if (this._pendingQueue) this._pendingQueue.length = 0
                 this.stopPingMonitor()
                 this.notifyStateChange({
                     status: 'OFFLINE',
@@ -210,7 +221,8 @@ class SwarmForgeNetworkClient {
                 this.notifyLobbyState({ status: 'INACTIVE', selectedScenarioId: null, players: [] })
             }
 
-            this.socket.onerror = (err) => {
+            ws.onerror = (err) => {
+                if (this.socket !== ws) return
                 console.warn('SwarmForge WebSocket error:', err)
                 this.notifyStateChange({
                     status: 'ERROR',
@@ -241,8 +253,15 @@ class SwarmForgeNetworkClient {
             clearTimeout(this.reconnectTimer)
             this.reconnectTimer = null
         }
+        if (this._pendingQueue) {
+            this._pendingQueue.length = 0
+        }
         if (this.socket) {
             try {
+                this.socket.onopen = null
+                this.socket.onmessage = null
+                this.socket.onclose = null
+                this.socket.onerror = null
                 this.socket.close()
             } catch (e) {
                 // ignore
@@ -267,10 +286,20 @@ class SwarmForgeNetworkClient {
     }
 
     /**
-     * Send raw JSON packet to server
+     * Send raw JSON packet to server (queues packets sent while WebSocket is CONNECTING).
      */
     sendRaw(payload) {
-        if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+        if (!this.socket) {
+            return false
+        }
+        if (this.socket.readyState === WebSocket.CONNECTING) {
+            if (!this._pendingQueue) this._pendingQueue = []
+            if (this._pendingQueue.length < 64) {
+                this._pendingQueue.push(payload)
+            }
+            return true
+        }
+        if (this.socket.readyState !== WebSocket.OPEN) {
             return false
         }
         try {
@@ -395,6 +424,15 @@ class SwarmForgeNetworkClient {
     /**
      * Select a scenario from the server's known catalog (Lobby mode)
      */
+    selectServerScenario(scenarioId) {
+        return this.sendRaw({
+            type: 'SELECT_SCENARIO',
+            simulationId: this.simulationId,
+            scenarioId: scenarioId,
+            timestamp: Date.now()
+        })
+    }
+
     /**
      * Request scenario full payload for export / download
      */

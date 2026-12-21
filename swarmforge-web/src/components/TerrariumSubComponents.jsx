@@ -298,6 +298,8 @@ export function AntSelectionReticle3D({ ant, terrainConfig }) {
     )
 }
 
+const VOXEL_CURSOR_BOX_GEO = new THREE.BoxGeometry(1.0, 0.2, 1.0)
+
 /**
  * 3D Voxel Cursor Highlight (Wireframe box + translucent planar indicator)
  */
@@ -314,7 +316,7 @@ export function VoxelCursor3D({ hoveredVoxel, terrainConfig }) {
                 <meshBasicMaterial color="#38bdf8" transparent opacity={0.4} depthWrite={false} side={THREE.DoubleSide} />
             </mesh>
             <lineSegments>
-                <edgesGeometry args={[new THREE.BoxGeometry(1.0, 0.2, 1.0)]} />
+                <edgesGeometry args={[VOXEL_CURSOR_BOX_GEO]} />
                 <lineBasicMaterial color="#38bdf8" linewidth={2} />
             </lineSegments>
         </group>

@@ -21,6 +21,11 @@ export function PixelCrossMesh({ position, texture, scale = 1.0 }) {
         side: THREE.DoubleSide,
     }), [texture])
 
+    React.useEffect(() => () => {
+        geo.dispose()
+        mat.dispose()
+    }, [geo, mat])
+
     return (
         <group position={position} frustumCulled={false}>
             <mesh geometry={geo} material={mat} rotation={[0, Math.PI / 4, 0]} position={[0, 0.45 * scale, 0]} castShadow receiveShadow />

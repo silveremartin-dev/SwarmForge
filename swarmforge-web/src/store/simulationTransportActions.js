@@ -254,8 +254,12 @@ export function createTransportActions(set, get, networkClient, soundEngine) {
         },
 
         advanceTicks: (ticksCount = 100) => {
-            for (let i = 0; i < ticksCount; i++) {
-                get().stepTick()
+            if (get().connected) {
+                networkClient.sendControlCommand('STEP', ticksCount)
+            } else {
+                for (let i = 0; i < ticksCount; i++) {
+                    get().stepTick()
+                }
             }
             get().addEventLog({
                 severity: 'INFO',
@@ -266,7 +270,7 @@ export function createTransportActions(set, get, networkClient, soundEngine) {
         },
 
         fastForward: () => {
-            set({ speed: Math.min(50, get().speed * 2) })
+            get().setSpeed(Math.min(50, get().speed * 2))
         },
 
         goToBeginning: () => {

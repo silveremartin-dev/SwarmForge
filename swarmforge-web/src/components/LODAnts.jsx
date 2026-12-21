@@ -48,7 +48,8 @@ export default function LODAnts({ ants = [] }) {
         lastAntsRef.current = ants
         lastTerrainRef.current = terrainConfig
 
-        for (let i = 0; i < ants.length; i++) {
+        const limit = Math.min(ants.length, 10000)
+        for (let i = 0; i < limit; i++) {
             const ant = ants[i]
             if (!ant) continue
             const antX = ant.x ?? 50
@@ -127,13 +128,15 @@ export default function LODAnts({ ants = [] }) {
         document.body.style.cursor = 'auto'
     }
 
+    const clampedCount = Math.min(ants.length, 10000)
+
     return (
         <group>
             {/* Visual instanced ants */}
             <instancedMesh
                 ref={meshRef}
                 args={[geometry, material, 10000]}
-                count={ants.length}
+                count={clampedCount}
                 castShadow
                 receiveShadow
             />
@@ -141,7 +144,7 @@ export default function LODAnts({ ants = [] }) {
             <instancedMesh
                 ref={hitMeshRef}
                 args={[hitGeometry, hitMaterial, 10000]}
-                count={ants.length}
+                count={clampedCount}
                 onClick={handleAntClick}
                 onPointerOver={handlePointerOver}
                 onPointerOut={handlePointerOut}
