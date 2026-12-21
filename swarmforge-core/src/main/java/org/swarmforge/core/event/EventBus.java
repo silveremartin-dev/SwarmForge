@@ -102,22 +102,23 @@ public final class EventBus {
 
     private void writeEventToDiskAsync(SimulationEvent event) {
         if (!diskLoggingEnabled) return;
+        // Format immutable CSV line synchronously on publisher thread to avoid use-after-recycle races
+        String dataStr = event.getData() != null ? event.getData().toString().replace("\"", "'") : "";
+        String msgStr = event.getMessage() != null ? event.getMessage().replace("\"", "'") : "";
+        String csvLine = String.format("%d,%s,%d,%s,%s,\"%s\",\"%s\"",
+                event.getSequenceId(), event.getTimestamp(), event.getTick(),
+                event.getType(), event.getSeverity(), msgStr, dataStr);
+        boolean urgentFlush = event.getSeverity() == SimulationEvent.Severity.CRITICAL
+                || event.getSeverity() == SimulationEvent.Severity.WARNING;
         diskExecutor.submit(() -> {
             synchronized (this) {
                 if (diskWriter == null) {
                     startDiskLogging(scenarioName);
                 }
                 if (diskWriter != null) {
-                    String dataStr = event.getData() != null ? event.getData().toString().replace("\"", "'") : "";
-                    diskWriter.printf("%d,%s,%d,%s,%s,\"%s\",\"%s\"%n",
-                            event.getSequenceId(), event.getTimestamp(), event.getTick(),
-                            event.getType(), event.getSeverity(),
-                            event.getMessage() != null ? event.getMessage().replace("\"", "'") : "",
-                            dataStr);
+                    diskWriter.println(csvLine);
                     pendingDiskLines++;
-                    if (pendingDiskLines >= 32
-                            || event.getSeverity() == SimulationEvent.Severity.CRITICAL
-                            || event.getSeverity() == SimulationEvent.Severity.WARNING) {
+                    if (pendingDiskLines >= 32 || urgentFlush) {
                         diskWriter.flush();
                         pendingDiskLines = 0;
                     }
@@ -192,12 +193,9 @@ public final class EventBus {
             synchronized (eventHistory) {
                 eventHistory.addLast(event);
                 stored = true;
-                // Trim if needed in O(1)
+                // Trim if needed in O(1) without recycling instances that may still be held by history readers
                 while (eventHistory.size() > maxHistorySize) {
-                    SimulationEvent evicted = eventHistory.pollFirst();
-                    if (evicted != null) {
-                        evicted.recycle(); // Return evicted event to pool
-                    }
+                    eventHistory.pollFirst();
                 }
             }
         }
@@ -223,10 +221,7 @@ public final class EventBus {
             }
         }
 
-        // Recycle event to pool only if we didn't store it for history
-        if (!stored) {
-            event.recycle();
-        }
+        // Do not recycle event here: callers like Simulation.queueEvent() retain references in eventQueue.
     }
 
     /**
@@ -366,5 +361,7 @@ public final class EventBus {
      */
     public void shutdown() {
         executor.shutdown();
+        closeDiskLogging();
+        diskExecutor.shutdown();
     }
 }

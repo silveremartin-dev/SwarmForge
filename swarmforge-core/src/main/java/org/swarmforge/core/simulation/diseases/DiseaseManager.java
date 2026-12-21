@@ -28,7 +28,7 @@ import java.util.Random;
 public class DiseaseManager {
 
     private final Simulation simulation;
-    private final Random random;
+    private Random random;
 
     // Track infections: EntityRef UUID -> (Disease, ticks infected, direct EntityRef ref for O(1) lookup)
     private final Map<UUID, InfectionRecord> infections = new ConcurrentHashMap<>();
@@ -56,6 +56,18 @@ public class DiseaseManager {
         diseases.add(new FungalInfection());
         diseases.add(new BacterialGutInfection());
         diseases.add(new MiteInfestation());
+    }
+
+    public void setRandom(Random rng) {
+        if (rng != null) this.random = rng;
+    }
+
+    public void clear() {
+        infections.clear();
+        infectedRefs.clear();
+        totalInfections = 0;
+        totalRecoveries = 0;
+        totalDeaths = 0;
     }
 
     /**

@@ -115,6 +115,7 @@ public class VegetationSystem implements SimulationSubsystem {
         float growthMod = calculateGrowthModifier(temperature, moisture);
 
         java.util.List<Plant> newPlants = new java.util.ArrayList<>();
+        int maxPlants = Math.max(64, Math.min(2000, (worldWidth * worldDepth) / 4));
 
         for (Plant plant : plants) {
             plant.age++;
@@ -125,8 +126,9 @@ public class VegetationSystem implements SimulationSubsystem {
                 plant.growth = Math.min(1.0f, plant.growth);
             }
 
-            // Spread seeds if mature
-            if (plant.isMature() && rng.nextFloat() < plant.type.getSpreadRate() * growthMod) {
+            // Spread seeds if mature and below carrying capacity
+            if (plant.isMature() && (plants.size() + newPlants.size() < maxPlants)
+                    && rng.nextFloat() < plant.type.getSpreadRate() * growthMod) {
                 Plant offspring = spreadSeed(plant);
                 if (offspring != null) {
                     newPlants.add(offspring);

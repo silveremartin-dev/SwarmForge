@@ -117,7 +117,7 @@ public class QTable {
             if (q > maxQ)
                 maxQ = q;
         }
-        return maxQ;
+        return actions.size() < RLAction.values().length ? Math.max(0.0, maxQ) : maxQ;
     }
 
     public void setEpsilon(double epsilon) {

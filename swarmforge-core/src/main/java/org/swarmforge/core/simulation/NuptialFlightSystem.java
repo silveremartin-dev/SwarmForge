@@ -42,6 +42,7 @@ public class NuptialFlightSystem implements SimulationSubsystem {
      */
     public void tick() {
         long currentTick = simulation.getTickCount();
+        if (currentTick < lastCheckTick) lastCheckTick = currentTick;
         if (currentTick - lastCheckTick < 600) { // Check every ~10 seconds
             return;
         }

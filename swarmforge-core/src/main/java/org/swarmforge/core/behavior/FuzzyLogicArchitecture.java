@@ -126,11 +126,12 @@ public class FuzzyLogicArchitecture implements ReasoningArchitecture {
 
     private Action createAction(Action.ActionType type, AgentView agent, SimulationContext context, float intensity) {
         return switch (type) {
-            case FORAGE -> Action.forage();
+            case FORAGE -> new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f,
+                    context != null ? context.getNearestFood(agent, agent.getForagingTypes()) : null);
             case RETURN_HOME -> Action.returnHome();
             case DEPOSIT_FOOD -> Action.depositFood();
             case REST -> Action.rest();
-            case ATTACK -> Action.attack(context != null ? context.getNearestEnemy(agent) : null);
+            case ATTACK -> Action.attack(context != null ? context.getNearestEnemyTarget(agent) : null);
             case FLEE -> Action.returnHome();
             case EXPLORE -> {
                 java.util.Random rng = (agent instanceof org.swarmforge.core.domain.EntityRef ind && ind.getRandom() != null)

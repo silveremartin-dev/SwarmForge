@@ -29,22 +29,32 @@ public class WaterTable {
     }
 
     /**
-     * Process one simulation tick.
+     * Process one simulation tick (default 1 hour equivalent for legacy callers).
      */
     public void tick(float rainfall, float evaporation) {
-        // Add rainfall to saturation
-        saturation += rainfall * absorptionRate;
-        saturation -= evaporation * 0.001f;
+        tick(rainfall, evaporation, 1.0f);
+    }
+
+    /**
+     * Process one simulation tick scaled by elapsed hours.
+     */
+    public void tick(float rainfall, float evaporation, float deltaHours) {
+        float dt = Math.max(1e-5f, deltaHours);
+        // Add rainfall (mm/h * h) to saturation
+        saturation += rainfall * absorptionRate * dt;
+        saturation -= evaporation * 0.001f * dt;
         saturation = Math.max(0, Math.min(1, saturation));
 
         // Water level rises with saturation
         float targetLevel = baseLevel + (saturation * depth * 0.5f);
 
-        // Gradual change
+        // Gradual change scaled by time
+        float riseFactor = Math.min(1.0f, 0.01f * dt);
+        float drainFactor = Math.min(1.0f, drainageRate * dt);
         if (currentLevel < targetLevel) {
-            currentLevel += (targetLevel - currentLevel) * 0.01f;
+            currentLevel += (targetLevel - currentLevel) * riseFactor;
         } else {
-            currentLevel -= (currentLevel - targetLevel) * drainageRate;
+            currentLevel -= (currentLevel - targetLevel) * drainFactor;
         }
 
         currentLevel = Math.max(0, Math.min(depth * 0.9f, currentLevel));

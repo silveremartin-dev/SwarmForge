@@ -30,8 +30,16 @@ public final class SparsePheromoneDiffusionKernel {
         final long currentTick = grid.getCurrentTick();
         final float[] diffRates = grid.getDiffusionRates();
 
-        for (SparsePheromoneGrid.PheromoneChunk chunk : chunks.values()) {
-            if (chunk.activeCount == 0) continue;
+        long[] sortedChunkKeys = new long[chunks.size()];
+        int kIdx = 0;
+        for (Long key : chunks.keySet()) {
+            if (kIdx < sortedChunkKeys.length) sortedChunkKeys[kIdx++] = key;
+        }
+        java.util.Arrays.sort(sortedChunkKeys, 0, kIdx);
+
+        for (int ci = 0; ci < kIdx; ci++) {
+            SparsePheromoneGrid.PheromoneChunk chunk = chunks.get(sortedChunkKeys[ci]);
+            if (chunk == null || chunk.activeCount == 0) continue;
             for (int w = 0; w < chunk.activeBitmask.length; w++) {
                 long bits = chunk.activeBitmask[w];
                 while (bits != 0L) {
@@ -42,16 +50,6 @@ public final class SparsePheromoneDiffusionKernel {
                     int y = chunk.baseY + ((local >>> 4) & SparsePheromoneGrid.CHUNK_MASK);
                     int z = chunk.baseZ + (local >>> 8);
 
-                    boolean pLeft  = grid.isPassable(x - 1, y, z, 0);
-                    boolean pRight = grid.isPassable(x + 1, y, z, 0);
-                    boolean pDown  = grid.isPassable(x, y - 1, z, 0);
-                    boolean pUp    = grid.isPassable(x, y + 1, z, 0);
-                    boolean pBelow = grid.isPassable(x, y, z - 1, 0);
-                    boolean pAbove = grid.isPassable(x, y, z + 1, 0);
-                    int passable = (pLeft ? 1 : 0) + (pRight ? 1 : 0) + (pDown ? 1 : 0)
-                            + (pUp ? 1 : 0) + (pBelow ? 1 : 0) + (pAbove ? 1 : 0);
-                    if (passable == 0) continue;
-
                     float surfaceZ = grid.getTerrarium() != null ? grid.getTerrarium().getSurfaceElevation(x, y) : 16.0f;
                     int base = local * SparsePheromoneGrid.PHEROMONE_TYPES;
 
@@ -60,15 +58,25 @@ public final class SparsePheromoneDiffusionKernel {
                                 chunk.concentrations[base + t], chunk.lastUpdatedTick[base + t], t, x, y, z);
                         if (conc < 0.001f) continue;
 
+                        boolean cLeft  = grid.isPassable(x - 1, y, z, t);
+                        boolean cRight = grid.isPassable(x + 1, y, z, t);
+                        boolean cDown  = grid.isPassable(x, y - 1, z, t);
+                        boolean cUp    = grid.isPassable(x, y + 1, z, t);
+                        boolean cBelow = grid.isPassable(x, y, z - 1, t);
+                        boolean cAbove = grid.isPassable(x, y, z + 1, t);
+                        int cPassable = (cLeft ? 1 : 0) + (cRight ? 1 : 0) + (cDown ? 1 : 0)
+                                + (cUp ? 1 : 0) + (cBelow ? 1 : 0) + (cAbove ? 1 : 0);
+                        if (cPassable == 0) continue;
+
                         float spreadAmount = conc * diffRates[t];
                         if (z >= surfaceZ && windSpeed > 0.01f) {
                             float advectionStrength = Math.min(0.6f, windSpeed * 0.08f);
-                            float wLeft  = pLeft  ? Math.max(0.05f, 1.0f - curWindVx * advectionStrength) : 0f;
-                            float wRight = pRight ? Math.max(0.05f, 1.0f + curWindVx * advectionStrength) : 0f;
-                            float wDown  = pDown  ? Math.max(0.05f, 1.0f - curWindVy * advectionStrength) : 0f;
-                            float wUp    = pUp    ? Math.max(0.05f, 1.0f + curWindVy * advectionStrength) : 0f;
-                            float wBelow = pBelow ? 1.0f : 0f;
-                            float wAbove = pAbove ? 1.0f : 0f;
+                            float wLeft  = cLeft  ? Math.max(0.05f, 1.0f - curWindVx * advectionStrength) : 0f;
+                            float wRight = cRight ? Math.max(0.05f, 1.0f + curWindVx * advectionStrength) : 0f;
+                            float wDown  = cDown  ? Math.max(0.05f, 1.0f - curWindVy * advectionStrength) : 0f;
+                            float wUp    = cUp    ? Math.max(0.05f, 1.0f + curWindVy * advectionStrength) : 0f;
+                            float wBelow = cBelow ? 1.0f : 0f;
+                            float wAbove = cAbove ? 1.0f : 0f;
 
                             float sumW = wLeft + wRight + wDown + wUp + wBelow + wAbove;
                             if (sumW > 0.0001f) {
@@ -83,14 +91,14 @@ public final class SparsePheromoneDiffusionKernel {
                                 chunk.lastUpdatedTick[base + t] = currentTick;
                             }
                         } else {
-                            float amountPerNeighbor = spreadAmount / passable;
-                            if (amountPerNeighbor >= 0.001f) {
-                                if (pLeft)  accumulatePassable(deltas, x - 1, y, z, t, amountPerNeighbor);
-                                if (pRight) accumulatePassable(deltas, x + 1, y, z, t, amountPerNeighbor);
-                                if (pDown)  accumulatePassable(deltas, x, y - 1, z, t, amountPerNeighbor);
-                                if (pUp)    accumulatePassable(deltas, x, y + 1, z, t, amountPerNeighbor);
-                                if (pBelow) accumulatePassable(deltas, x, y, z - 1, t, amountPerNeighbor);
-                                if (pAbove) accumulatePassable(deltas, x, y, z + 1, t, amountPerNeighbor);
+                            float amountPerNeighbor = spreadAmount / cPassable;
+                            if (amountPerNeighbor >= 1e-5f) {
+                                if (cLeft)  accumulatePassable(deltas, x - 1, y, z, t, amountPerNeighbor);
+                                if (cRight) accumulatePassable(deltas, x + 1, y, z, t, amountPerNeighbor);
+                                if (cDown)  accumulatePassable(deltas, x, y - 1, z, t, amountPerNeighbor);
+                                if (cUp)    accumulatePassable(deltas, x, y + 1, z, t, amountPerNeighbor);
+                                if (cBelow) accumulatePassable(deltas, x, y, z - 1, t, amountPerNeighbor);
+                                if (cAbove) accumulatePassable(deltas, x, y, z + 1, t, amountPerNeighbor);
                                 chunk.concentrations[base + t] = Math.max(0.0f, conc - spreadAmount);
                                 chunk.lastUpdatedTick[base + t] = currentTick;
                             }

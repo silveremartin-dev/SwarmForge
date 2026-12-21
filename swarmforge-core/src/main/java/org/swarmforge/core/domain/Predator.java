@@ -72,8 +72,12 @@ public class Predator {
     }
 
     public Predator(PredatorType type, float x, float y, float z) {
-        this.id = UUID.randomUUID();
-        this.random = new java.util.Random(this.id.getLeastSignificantBits());
+        this(type, x, y, z, 1337L ^ Float.floatToIntBits(x) ^ (Float.floatToIntBits(y) * 31L));
+    }
+
+    public Predator(PredatorType type, float x, float y, float z, long seed) {
+        this.id = UUID.nameUUIDFromBytes((type.name() + ":" + seed + ":" + x + ":" + y + ":" + z).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        this.random = new java.util.Random(seed);
         this.type = type;
         this.x = x;
         this.y = y;
@@ -159,16 +163,25 @@ public class Predator {
     }
 
     /**
-     * Move toward a target position.
+     * Move toward a target position (uses 60 Hz default step).
      */
     public void moveToward(float targetX, float targetY, float speed) {
+        moveToward(targetX, targetY, speed, org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS);
+    }
+
+    /**
+     * Move toward a target position with explicit timestep scaling in seconds.
+     */
+    public void moveToward(float targetX, float targetY, float speed, float deltaSeconds) {
         float dx = targetX - x;
         float dy = targetY - y;
         float dist = (float) Math.sqrt(dx * dx + dy * dy);
+        float dtScale = Math.max(0.001f, deltaSeconds) * 60.0f;
 
         if (dist > 0.1f) {
-            x += (dx / dist) * speed * type.getBaseSpeed();
-            y += (dy / dist) * speed * type.getBaseSpeed();
+            float step = Math.min(dist, speed * type.getBaseSpeed() * dtScale);
+            x += (dx / dist) * step;
+            y += (dy / dist) * step;
             heading = (float) Math.atan2(dy, dx);
         }
     }

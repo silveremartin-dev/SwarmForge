@@ -82,9 +82,11 @@ public class HeatwaveDisaster implements DisasterEvent {
         if (simulation != null) {
             var weather = simulation.getWeather();
             if (weather != null) {
-                float targetTempBoost = intensity * 25f;
-                weather.setTemperature(Math.min(55f, weather.getTemperature() + targetTempBoost * 0.05f));
-                weather.setHumidity(Math.max(10f, weather.getHumidity() - intensity * 0.3f));
+                float progress = 1.0f - (float) remainingTicks / Math.max(1, durationTicks);
+                float ramp = Math.min(1.0f, Math.max(0.1f, progress * 2.0f));
+                float targetTempBoost = intensity * 25f * ramp;
+                weather.setTemperature(Math.min(55f, weather.getTemperature() + targetTempBoost));
+                weather.setHumidity(Math.max(10f, weather.getHumidity() - intensity * 30f * ramp));
             }
 
             // Progressive heat stress to surface ants
@@ -92,12 +94,13 @@ public class HeatwaveDisaster implements DisasterEvent {
             float metabolicDrain = intensity * 0.15f;
 
             if (terrarium != null) {
-                float invDepth = 1.0f / Math.max(1, terrarium.getDepth());
                 for (Colony colony : simulation.getColonies()) {
                     var dod = colony.getDodBuffer();
                     for (int s = 0, n = dod.getCount(); s < n; s++) {
                         if (dod.alive[s] == 0) continue;
-                        float surfaceExposure = Math.max(0f, 1.0f - (dod.posZ[s] * invDepth));
+                        float surfZ = terrarium.getSurfaceElevation(dod.posX[s], dod.posY[s]);
+                        float depthBelowSurface = Math.max(0.0f, surfZ - dod.posZ[s]);
+                        float surfaceExposure = Math.max(0.0f, 1.0f - (depthBelowSurface / 6.0f));
                         if (surfaceExposure > 0.3f) {
                             colony.entityAtSlot(s).takeDamage(heatDamagePerTick * surfaceExposure);
                             dod.energy[s] = Math.max(0f, dod.energy[s] - metabolicDrain);

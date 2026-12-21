@@ -136,16 +136,16 @@ public enum Season {
     }
 
     /**
-     * Get season from day of year (0-364).
+     * Get season from astronomical calendar day of year (0-364, where 0=Jan 1, 79=Mar 20).
      */
     public static Season fromDayOfYear(int dayOfYear) {
-        int day = dayOfYear % 365;
-        if (day < 91)
-            return SPRING; // Mar-May
-        if (day < 182)
-            return SUMMER; // Jun-Aug
-        if (day < 273)
-            return FALL; // Sep-Nov
-        return WINTER; // Dec-Feb
+        int day = ((dayOfYear % 365) + 365) % 365;
+        if (day >= 79 && day < 172)
+            return SPRING; // Mar 20 - Jun 20
+        if (day >= 172 && day < 266)
+            return SUMMER; // Jun 21 - Sep 22
+        if (day >= 266 && day < 355)
+            return FALL;   // Sep 23 - Dec 20
+        return WINTER;     // Dec 21 - Mar 19
     }
 }

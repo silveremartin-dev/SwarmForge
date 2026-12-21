@@ -89,9 +89,6 @@ public class ColonyDemographicsSpawner implements java.io.Serializable {
 
     public double calculateSurfaceActivityRatio(int dayOfYear, float hourOfDay, float ambientTemp, double latitude) {
         double declinationDeg = 23.45 * Math.sin(Math.toRadians((dayOfYear - 81) * 360.0 / 365.0));
-        if (latitude < 0) {
-            declinationDeg = -declinationDeg;
-        }
 
         double hourAngleRad = Math.toRadians(15.0 * (hourOfDay - 12.0));
         double latRad = Math.toRadians(latitude);

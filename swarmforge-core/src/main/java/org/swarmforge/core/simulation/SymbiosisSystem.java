@@ -34,6 +34,7 @@ public class SymbiosisSystem implements SimulationSubsystem {
      */
     public void tick() {
         long currentTick = simulation.getTickCount();
+        if (currentTick < lastSymbiosisTick) lastSymbiosisTick = currentTick;
         if (currentTick - lastSymbiosisTick < 120) { // Check every ~2 seconds
             return;
         }

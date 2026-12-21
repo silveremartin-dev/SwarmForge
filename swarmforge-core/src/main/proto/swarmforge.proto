@@ -548,7 +548,10 @@ message ProcessTickRequest {
 message IndividualState {
     string id = 1;
     Vec3 position = 2;
-    // Add other necessary fields for tick processing
+    float heading = 3;
+    float health = 4;
+    float energy = 5;
+    bool alive = 6;
 }
 
 message ProcessTickResponse {

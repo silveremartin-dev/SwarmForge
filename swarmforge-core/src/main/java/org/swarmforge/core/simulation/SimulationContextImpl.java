@@ -262,12 +262,13 @@ public class SimulationContextImpl implements SimulationContext {
 
     @Override
     public float getLightLevel() {
-        // Day/night cycle calculated in real elapsed seconds (240s full cycle)
-        double totalSeconds = simulation.getTickCount() * (double) simulation.getSimulationStepSeconds();
-        double timeOfDaySec = totalSeconds % 240.0;
-        if (timeOfDaySec > 60.0 && timeOfDaySec < 180.0)
-            return 1.0f; // Day
-        return 0.1f; // Night
+        if (simulation.getWeather() != null) {
+            return simulation.getWeather().getLightLevel();
+        }
+        if (simulation.getDayNightCycle() != null) {
+            return simulation.getDayNightCycle().getLightLevel();
+        }
+        return 1.0f;
     }
 
     private org.swarmforge.core.domain.TerrariumCell getClampedCell(float x, float y, float z) {

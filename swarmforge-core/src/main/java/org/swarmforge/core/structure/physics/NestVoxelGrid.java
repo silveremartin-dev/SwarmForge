@@ -152,6 +152,18 @@ public class NestVoxelGrid implements Serializable {
     }
 
     /**
+     * Converts Z-up world coordinates (x, y, z) to Y-up local voxel indices (lx, ly, lz),
+     * matching {@link #syncFromTunnelNetwork} geometry.
+     */
+    public int[] worldToVoxel(float wx, float wy, float wz, float originX, float originY, float surfaceZ) {
+        int lx = Math.max(0, Math.min(width - 1, Math.round(wx - originX) + (width / 2)));
+        int lz = Math.max(0, Math.min(depth - 1, Math.round(wy - originY) + (depth / 2)));
+        int depthBelowSurface = Math.max(0, Math.round(surfaceZ - wz));
+        int ly = Math.max(0, Math.min(height - 1, (height - 2) - depthBelowSurface));
+        return new int[]{lx, ly, lz};
+    }
+
+    /**
      * Synchronizes excavated chambers and tunnels from the canonical {@link org.swarmforge.core.simulation.TunnelNetwork}
      * into this local physics voxel grid so ventilation, stability, and social immunity operate on live nest geometry.
      */

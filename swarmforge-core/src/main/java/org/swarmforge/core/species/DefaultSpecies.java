@@ -213,7 +213,9 @@ public class DefaultSpecies extends SpeciesCapabilities {
     @Override public float getWalkingSpeed() { return walkingSpeed > 0 ? walkingSpeed : workerSpeed; }
     public void setWalkingSpeed(float walkingSpeed) {
         this.walkingSpeed = walkingSpeed;
-        this.workerSpeed = walkingSpeed;
+        if (this.workerSpeed <= 0.0f) {
+            this.workerSpeed = walkingSpeed;
+        }
     }
     @Override public float getRunningSpeed() { return runningSpeed > 0 ? runningSpeed : (getWalkingSpeed() * 1.65f); }
     public void setRunningSpeed(float runningSpeed) { this.runningSpeed = runningSpeed; }

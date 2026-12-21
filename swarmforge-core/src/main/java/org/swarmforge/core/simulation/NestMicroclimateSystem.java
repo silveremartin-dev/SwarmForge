@@ -32,6 +32,7 @@ public class NestMicroclimateSystem implements SimulationSubsystem {
 
     public void tick() {
         long currentTick = simulation.getTickCount();
+        if (currentTick < lastMicroclimateTick) lastMicroclimateTick = currentTick;
         float deltaSeconds = (currentTick - lastMicroclimateTick) * simulation.getSimulationStepSeconds();
         if (deltaSeconds < 1.5f) return; // Evaluate every 1.5 real seconds
         lastMicroclimateTick = currentTick;

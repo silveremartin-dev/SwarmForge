@@ -118,7 +118,7 @@ public class StructuralStabilityAnalyzer implements Serializable {
         int depth = grid.getDepth();
 
         for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height - 1; y++) {
+            for (int y = height - 2; y >= 0; y--) {
                 for (int z = 0; z < depth; z++) {
                     NestVoxelGrid.VoxelCell cell = grid.getVoxel(x, y, z);
                     if (cell != null && cell.getMaterial() == VoxelMaterial.AIR) {

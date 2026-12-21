@@ -180,7 +180,9 @@ public class JavaEcsEngine implements SimulationEngine {
     @Override
     public boolean despawnEntity(int entityId) {
         if (!initialized || entityId < 0) return false;
-        return dodBuffer.despawn(entityId);
+        int slot = dodBuffer.resolveSlot(entityId);
+        if (slot < 0) return false;
+        return dodBuffer.removeSlotSwapWithLast(slot, cognitiveBuffer) >= 0;
     }
 
     @Override

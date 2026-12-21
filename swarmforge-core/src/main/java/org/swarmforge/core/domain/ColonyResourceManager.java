@@ -33,7 +33,9 @@ public class ColonyResourceManager implements Serializable {
     }
 
     public void setWaterStored(float waterStored) {
-        this.waterStored = waterStored;
+        float w = Math.max(0f, waterStored);
+        this.waterStored = w;
+        resources.put(ResourceType.WATER, w);
     }
 
     public float getProteinStored() {
@@ -154,9 +156,10 @@ public class ColonyResourceManager implements Serializable {
         int pop = Math.max(20, population);
         float baseAmount = Math.max(1000.0f, pop * 20.0f);
 
-        this.waterStored = baseAmount;
-        this.proteinStored = baseAmount * 0.75f;
-        this.carbohydrateStored = baseAmount * 0.75f;
+        this.waterStored = 0.0f;
+        this.proteinStored = 0.0f;
+        this.carbohydrateStored = 0.0f;
+        this.resources.clear();
 
         addResource(ResourceType.SEED, baseAmount * 0.4f);
         addResource(ResourceType.SUGAR, baseAmount * 0.4f);
@@ -188,8 +191,7 @@ public class ColonyResourceManager implements Serializable {
     }
 
     public float calculateTotalBiomass(int individualCount) {
-        float total = getFoodStored() + waterStored + getResourceAmount(ResourceType.PROTEIN)
-                + getResourceAmount(ResourceType.CARBOHYDRATE);
+        float total = getFoodStored() + waterStored;
         total += individualCount * 10.0f; // 10mg per individual average
         return total;
     }

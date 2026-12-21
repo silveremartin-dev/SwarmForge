@@ -108,10 +108,12 @@ public class DroughtDisaster implements DisasterEvent {
                 food.take(food.getQuantity() * intensity * 0.003f);
             }
 
-            // Lower global atmospheric humidity
+            // Lower global atmospheric humidity cumulatively over disaster duration
             var weather = simulation.getWeather();
             if (weather != null) {
-                weather.setHumidity(Math.max(5f, weather.getHumidity() - intensity * 0.2f));
+                float progress = 1.0f - (float) remainingTicks / Math.max(1, durationTicks);
+                float ramp = Math.min(1.0f, Math.max(0.1f, progress * 2.0f));
+                weather.setHumidity(Math.max(5f, weather.getHumidity() - intensity * 40f * ramp));
             }
         }
     }

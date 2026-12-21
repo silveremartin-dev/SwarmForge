@@ -56,7 +56,7 @@ public class SparsePheromoneGrid {
             this.baseZ = baseZ;
         }
 
-        void markActive(int localIdx) {
+        synchronized void markActive(int localIdx) {
             int word = localIdx >>> 6;
             long bit = 1L << (localIdx & 63);
             if ((activeBitmask[word] & bit) == 0L) {
@@ -65,7 +65,7 @@ public class SparsePheromoneGrid {
             }
         }
 
-        void markInactive(int localIdx) {
+        synchronized void markInactive(int localIdx) {
             int word = localIdx >>> 6;
             long bit = 1L << (localIdx & 63);
             if ((activeBitmask[word] & bit) != 0L) {
@@ -74,7 +74,7 @@ public class SparsePheromoneGrid {
             }
         }
 
-        boolean isActive(int localIdx) {
+        synchronized boolean isActive(int localIdx) {
             return (activeBitmask[localIdx >>> 6] & (1L << (localIdx & 63))) != 0L;
         }
     }
@@ -96,6 +96,7 @@ public class SparsePheromoneGrid {
     private Terrarium terrarium;
     private int maxHeightAboveGround = 10;
     private BiPredicate<Integer, TerrariumCell> passabilityChecker;
+    private boolean customPassabilityChecker = false;
 
     public SparsePheromoneGrid(int width, int height, int depth) {
         this.width = width;
@@ -147,7 +148,10 @@ public class SparsePheromoneGrid {
     public void setTerrarium(Terrarium terrarium) { this.terrarium = terrarium; }
     public Terrarium getTerrarium() { return this.terrarium; }
     public void setMaxHeightAboveGround(int layers) { this.maxHeightAboveGround = Math.max(1, layers); }
-    public void setPassabilityChecker(BiPredicate<Integer, TerrariumCell> checker) { this.passabilityChecker = checker; }
+    public void setPassabilityChecker(BiPredicate<Integer, TerrariumCell> checker) {
+        this.passabilityChecker = checker;
+        this.customPassabilityChecker = (checker != null);
+    }
 
     static long chunkKey(int x, int y, int z) {
         return Morton3D.encode(x >>> CHUNK_SHIFT, y >>> CHUNK_SHIFT, z >>> CHUNK_SHIFT);
@@ -174,13 +178,17 @@ public class SparsePheromoneGrid {
             int groundZ = (int) terrarium.getSurfaceElevation(x, y);
             if (z - groundZ > maxHeightAboveGround) return false;
         }
-        return true;
+        if (customPassabilityChecker) {
+            return passabilityChecker == null || passabilityChecker.test(pheromoneType, terrarium.getCell(x, y, z));
+        }
+        TerrariumCell.Material mat = terrarium.getMaterial(x, y, z);
+        return mat == TerrariumCell.Material.AIR || mat == TerrariumCell.Material.CHAMBER;
     }
 
     public record PheromoneDeposit(int x, int y, int z, int type, float amount) {}
 
     public void deposit(int x, int y, int z, int type, float amount) {
-        if (!inBounds(x, y, z) || type < 0 || type >= PHEROMONE_TYPES) return;
+        if (!inBounds(x, y, z) || type < 0 || type >= PHEROMONE_TYPES || !(amount > 0.0f) || Float.isNaN(amount)) return;
         if (!isPassable(x, y, z, type)) return;
         PheromoneChunk chunk = getOrCreateChunk(x, y, z);
         int local = localIdx(x, y, z);
@@ -219,6 +227,10 @@ public class SparsePheromoneGrid {
             chunk.concentrations[base + t] = 0f;
         }
         chunk.markInactive(local);
+        if (terrarium != null) {
+            TerrariumCell cell = terrarium.getExistingCell(x, y, z);
+            if (cell != null && cell.pheromones() != null) java.util.Arrays.fill(cell.pheromones(), 0f);
+        }
     }
 
     public float getIntensity(int x, int y, int z, int type) { return read(x, y, z, type); }
@@ -314,6 +326,10 @@ public class SparsePheromoneGrid {
                     if (!alive) {
                         for (int t = 0; t < PHEROMONE_TYPES; t++) chunk.concentrations[base + t] = 0f;
                         chunk.markInactive(local);
+                        if (terrarium != null) {
+                            TerrariumCell cell = terrarium.getExistingCell(x, y, z);
+                            if (cell != null && cell.pheromones() != null) java.util.Arrays.fill(cell.pheromones(), 0f);
+                        }
                     }
                 }
             }
@@ -393,6 +409,7 @@ public class SparsePheromoneGrid {
         int x = Morton3D.decodeX(key);
         int y = Morton3D.decodeY(key);
         int z = Morton3D.decodeZ(key);
+        if (!inBounds(x, y, z)) return;
         PheromoneChunk chunk = getOrCreateChunk(x, y, z);
         int local = localIdx(x, y, z);
         int base = local * PHEROMONE_TYPES;

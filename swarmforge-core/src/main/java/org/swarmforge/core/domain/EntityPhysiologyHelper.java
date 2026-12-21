@@ -361,12 +361,12 @@ public final class EntityPhysiologyHelper {
 
     static void inheritGenetics(EntityRef self, EntityRef parent1, EntityRef parent2, Random rng) {
         if (parent1 != null && parent2 != null && parent1.getGenome() != null && parent2.getGenome() != null) {
-            org.swarmforge.core.genetics.Genome g = org.swarmforge.core.genetics.Genome.crossover(parent1.getGenome(), parent2.getGenome());
-            g.mutate(0.05f);
+            org.swarmforge.core.genetics.Genome g = org.swarmforge.core.genetics.Genome.crossover(parent1.getGenome(), parent2.getGenome(), rng);
+            g.mutate(0.05f, rng);
             self.setGenome(g);
         } else {
             org.swarmforge.core.genetics.Genome g = new org.swarmforge.core.genetics.Genome();
-            g.mutate(0.1f);
+            g.mutate(0.1f, rng);
             self.setGenome(g);
         }
     }

@@ -32,8 +32,6 @@ import java.util.Random;
  */
 public class MiteInfestation implements Disease {
 
-    private static final Random RANDOM = new Random(1337L);
-
     @Override
     public String getName() {
         return "Parasitic Mite Infestation";
@@ -81,30 +79,37 @@ public class MiteInfestation implements Disease {
     private Random getRng(EntityRef individual, Simulation simulation) {
         if (simulation != null && simulation.getRandom() != null) return simulation.getRandom();
         if (individual != null && individual.getRandom() != null) return individual.getRandom();
-        return RANDOM;
+        long seed = individual != null && individual.getId() != null ? individual.getId().getLeastSignificantBits() : 1337L;
+        return new Random(seed);
     }
 
     @Override
     public boolean processTick(EntityRef individual, Simulation simulation, int ticksInfected) {
+        return processTick(individual, simulation, ticksInfected, org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS);
+    }
+
+    @Override
+    public boolean processTick(EntityRef individual, Simulation simulation, int ticksInfected, float deltaSeconds) {
         Random random = getRng(individual, simulation);
-        // Check for grooming/natural recovery
-        if (random.nextFloat() < getRecoveryRate()) {
+        float dtScale = Math.max(0.001f, deltaSeconds) * 60.0f;
+        float recProb = 1.0f - (float) Math.pow(1.0 - getRecoveryRate(), dtScale);
+        if (random.nextFloat() < recProb) {
             return true; // Cured
         }
 
-        // Energy drain - mites feed on the host
-        individual.setEnergy(individual.getEnergy() - 0.05f);
+        // Energy drain - mites feed on the host (scaled by elapsed time)
+        individual.setEnergy(individual.getEnergy() - 0.05f * dtScale);
 
         // Occasional health damage
-        if (ticksInfected > 200 && random.nextFloat() < 0.01f) {
-            individual.takeDamage(0.5f);
+        if (ticksInfected > 200 && random.nextFloat() < (1.0f - (float) Math.pow(0.99, dtScale))) {
+            individual.takeDamage(0.5f * dtScale);
         }
 
         // Long-term infestation is more severe
         if (ticksInfected > 1000) {
-            individual.setEnergy(individual.getEnergy() - 0.1f);
+            individual.setEnergy(individual.getEnergy() - 0.1f * dtScale);
 
-            if (random.nextFloat() < 0.001f) {
+            if (random.nextFloat() < (1.0f - (float) Math.pow(0.999, dtScale))) {
                 individual.takeDamage(100); // Death
                 return false;
             }
@@ -127,7 +132,7 @@ public class MiteInfestation implements Disease {
             probability *= 1.5f;
         }
 
-        Random random = target.getRandom() != null ? target.getRandom() : (source != null && source.getRandom() != null ? source.getRandom() : RANDOM);
+        Random random = target.getRandom() != null ? target.getRandom() : getRng(source, null);
         return random.nextFloat() < probability;
     }
 

@@ -84,15 +84,15 @@ public class SeasonManager {
                     "Season changed: " + oldSeason.getDisplayName() + " → " + newSeason.getDisplayName()));
         }
 
-        // Calculate transition progress within season (0-1)
+        // Calculate transition progress within season (0-1) using astronomical start days
         int seasonLength = 91; // ~3 months
         int seasonStartDay = switch (currentSeason) {
-            case SPRING -> 0;
-            case SUMMER -> 91;
-            case FALL -> 182;
-            case WINTER -> 273;
+            case SPRING -> 79;
+            case SUMMER -> 172;
+            case FALL -> 266;
+            case WINTER -> 355;
         };
-        transitionProgress = (float) ((dayOfYear - seasonStartDay + 365) % 365) / seasonLength;
+        transitionProgress = Math.min(1.0f, Math.max(0.0f, (float) ((dayOfYear - seasonStartDay + 365) % 365) / seasonLength));
     }
 
     /**
@@ -156,7 +156,7 @@ public class SeasonManager {
     }
 
     public void setTicksPerDay(int ticks) {
-        this.ticksPerDay = ticks;
+        this.ticksPerDay = Math.max(1, ticks);
     }
 
     public void setSeasonSpeed(float speed) {

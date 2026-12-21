@@ -87,34 +87,35 @@ public class OnnxBrainArchitecture implements ReasoningArchitecture, AutoCloseab
                 return;
             }
 
-            OrtSession.SessionOptions options = new OrtSession.SessionOptions();
-            options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
-
             OrtSession newSession = null;
-            if (modelBytes != null) {
-                newSession = env.createSession(modelBytes, options);
-            } else if (modelPath != null) {
-                File file = new File(modelPath);
-                if (file.exists()) {
-                    newSession = env.createSession(modelPath, options);
-                } else {
-                    // Try loading from classpath resources
-                    String resPath = modelPath.startsWith("/") ? modelPath : "/" + modelPath;
-                    try (java.io.InputStream in = OnnxBrainArchitecture.class.getResourceAsStream(resPath)) {
-                        if (in != null) {
-                            byte[] resBytes = in.readAllBytes();
-                            newSession = env.createSession(resBytes, options);
-                        }
-                    }
+            try (OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
+                options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
 
-                    // Fallback to dev workspace resource paths
-                    if (newSession == null) {
-                        File devRes = new File("src/main/resources" + resPath);
-                        if (!devRes.exists()) {
-                            devRes = new File("swarmforge-core/src/main/resources" + resPath);
+                if (modelBytes != null) {
+                    newSession = env.createSession(modelBytes, options);
+                } else if (modelPath != null) {
+                    File file = new File(modelPath);
+                    if (file.exists()) {
+                        newSession = env.createSession(modelPath, options);
+                    } else {
+                        // Try loading from classpath resources
+                        String resPath = modelPath.startsWith("/") ? modelPath : "/" + modelPath;
+                        try (java.io.InputStream in = OnnxBrainArchitecture.class.getResourceAsStream(resPath)) {
+                            if (in != null) {
+                                byte[] resBytes = in.readAllBytes();
+                                newSession = env.createSession(resBytes, options);
+                            }
                         }
-                        if (devRes.exists()) {
-                            newSession = env.createSession(devRes.getAbsolutePath(), options);
+
+                        // Fallback to dev workspace resource paths
+                        if (newSession == null) {
+                            File devRes = new File("src/main/resources" + resPath);
+                            if (!devRes.exists()) {
+                                devRes = new File("swarmforge-core/src/main/resources" + resPath);
+                            }
+                            if (devRes.exists()) {
+                                newSession = env.createSession(devRes.getAbsolutePath(), options);
+                            }
                         }
                     }
                 }
@@ -347,7 +348,8 @@ public class OnnxBrainArchitecture implements ReasoningArchitecture, AutoCloseab
         if (agent == null) return obs;
 
         obs[0] = Math.max(0.0f, Math.min(1.0f, agent.getEnergyLevel()));
-        obs[1] = Math.max(0.0f, Math.min(1.0f, agent.getHunger()));
+        float rawHunger = agent.getHunger();
+        obs[1] = Math.max(0.0f, Math.min(1.0f, rawHunger > 1.0f ? rawHunger / 100.0f : rawHunger));
         obs[2] = 1.0f; // Baseline health ratio
 
         float heading = agent.getHeading();
@@ -428,7 +430,8 @@ public class OnnxBrainArchitecture implements ReasoningArchitecture, AutoCloseab
                 float dy = (float) Math.sin(newHeading) * speed;
                 yield Action.move(dx, dy, 0);
             }
-            case 3 -> Action.forage();
+            case 3 -> new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f,
+                    ctx != null ? ctx.getNearestFood(agent, agent.getForagingTypes()) : null);
             case 4 -> Action.depositFood();
             case 5 -> Action.returnHome();
             case 6 -> Action.attack(ctx != null ? ctx.getNearestEnemyTarget(agent) : null);

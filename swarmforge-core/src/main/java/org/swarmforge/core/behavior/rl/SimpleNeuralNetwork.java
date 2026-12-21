@@ -276,7 +276,12 @@ public class SimpleNeuralNetwork implements Serializable {
                 float[] vwj = vw[j];
 
                 for (int i = 0; i < inDim; i++) {
-                    float gradW = dj * inAct[i] + weightDecay * wj[i];
+                    float oldW = wj[i];
+                    float gradW = dj * inAct[i] + weightDecay * oldW;
+
+                    if (nextDelta != null) {
+                        nextDelta[i] += dj * oldW;
+                    }
 
                     // Update weight with Adam
                     mwj[i] = beta1 * mwj[i] + (1 - beta1) * gradW;
@@ -284,10 +289,6 @@ public class SimpleNeuralNetwork implements Serializable {
                     float mHatW = mwj[i] / biasCorrection1;
                     float vHatW = vwj[i] / biasCorrection2;
                     wj[i] -= learningRate * (mHatW / ((float) Math.sqrt(vHatW) + epsilon));
-
-                    if (nextDelta != null) {
-                        nextDelta[i] += dj * wj[i];
-                    }
                 }
             }
 

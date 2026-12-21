@@ -342,19 +342,27 @@ public class TunnelNetwork implements java.io.Serializable {
     public static void bridgeNearbyNetworks(TunnelNetwork netA, TunnelNetwork netB, boolean isHostile) {
         if (netA == null || netB == null || netA == netB) return;
 
+        TunnelNode bestA = null;
+        TunnelNode bestB = null;
+        float bestDistSq = 16.0f; // Within 4.0 meters
         for (TunnelNode nA : netA.nodes.values()) {
             for (TunnelNode nB : netB.nodes.values()) {
                 float dx = nA.x() - nB.x();
                 float dy = nA.y() - nB.y();
                 float dz = nA.z() - nB.z();
                 float distSq = dx * dx + dy * dy + dz * dz;
-
-                if (distSq <= 16.0f) { // Within 4.0 meters
-                    netA.createEdge(nA.id(), nB.id());
-                    netB.createEdge(nB.id(), nA.id());
-                    return; // Bridge closest junction
+                if (distSq <= bestDistSq) {
+                    bestDistSq = distSq;
+                    bestA = nA;
+                    bestB = nB;
                 }
             }
+        }
+        if (bestA != null && bestB != null) {
+            netA.nodes.putIfAbsent(bestB.id(), bestB);
+            netB.nodes.putIfAbsent(bestA.id(), bestA);
+            netA.createEdge(bestA.id(), bestB.id());
+            netB.createEdge(bestB.id(), bestA.id());
         }
     }
 

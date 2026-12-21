@@ -158,9 +158,9 @@ public class WeatherSystem implements SimulationSubsystem {
 
         currentTemp = (float) (baseTempAvg + diurnalTemp + perlinTempNoise + tempOffset);
 
-        // Barometric Pressure & Pressure Tendency (dP/dt)
+        // Barometric Pressure & Pressure Tendency (dP/dt in hPa/h)
         float targetPressure = (float) (basePressure + perlinPressNoise - (altitude * 0.12));
-        pressureTrend = (targetPressure - currentPressure);
+        pressureTrend = (deltaHours > 1e-6f) ? (targetPressure - currentPressure) / deltaHours : 0.0f;
         currentPressure = targetPressure;
 
         // Earth's Geomagnetic Field (µT - Microtesla SI units derived from latitude & altitude)
@@ -365,13 +365,13 @@ public class WeatherSystem implements SimulationSubsystem {
         WeatherMarkovChain.WeatherState state = getWeatherState();
         if (state == null) return 0.0f;
         return switch (state) {
-            case SUNNY -> 5.0f;
+            case SUNNY, HEATWAVE, DROUGHT -> 5.0f;
             case PARTLY_CLOUDY -> 35.0f;
             case FOG -> 60.0f;
             case OVERCAST -> 90.0f;
             case LIGHT_RAIN -> 75.0f;
             case SNOW -> 80.0f;
-            case HEAVY_RAIN, HAIL, HEATWAVE, DROUGHT -> 95.0f;
+            case HEAVY_RAIN, HAIL -> 95.0f;
             case THUNDERSTORM, BLIZZARD, TEMPEST, SANDSTORM -> 100.0f;
         };
     }
@@ -413,13 +413,13 @@ public class WeatherSystem implements SimulationSubsystem {
         float stateAttenuation = 1.0f;
         if (state != null) {
             stateAttenuation = switch (state) {
-                case SUNNY -> 1.0f;
+                case SUNNY, HEATWAVE, DROUGHT -> 1.0f;
                 case PARTLY_CLOUDY -> 0.92f;
                 case FOG -> 0.65f;
                 case OVERCAST -> 0.55f;
                 case LIGHT_RAIN -> 0.50f;
                 case SNOW -> 0.48f;
-                case HEAVY_RAIN, HAIL, HEATWAVE, DROUGHT -> 0.38f;
+                case HEAVY_RAIN, HAIL -> 0.38f;
                 case THUNDERSTORM, BLIZZARD, TEMPEST, SANDSTORM -> 0.20f;
             };
         }

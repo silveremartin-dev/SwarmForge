@@ -117,9 +117,11 @@ public final class EntityActionExecutor {
                         }
                     }
 
-                    self.integrateDisplacement(nextX - self.getX(), nextY - self.getY());
+                    float oldX = self.getX();
+                    float oldY = self.getY();
                     self.setX(nextX);
                     self.setY(nextY);
+                    self.integrateDisplacement(nextX - oldX, nextY - oldY);
                     self.setHeading((float) Math.atan2(dy, dx));
                     if (self.getCarriedItem() == CarriedItem.EARTH && self.isNearHomeSurface(colony)) {
                         self.depositEarthMound(colony);
@@ -138,6 +140,10 @@ public final class EntityActionExecutor {
                             self.setCarriedResourceType(food.getType() != null ? food.getType() : ResourceType.SEED);
                             return ActionResult.ok();
                         }
+                    } else {
+                        self.turnTowards((float) Math.atan2(dy, dx), 0.45f);
+                        self.move(0.95f);
+                        return ActionResult.ok();
                     }
                 }
                 self.setHeading(self.getHeading() + (self.getRandom().nextFloat() - 0.5f) * 0.25f);
@@ -180,14 +186,7 @@ public final class EntityActionExecutor {
                         }
                     }
                     self.setZ(self.getZ() + (targetNestZ - self.getZ()) * 0.15f);
-                    if (colony.getFoodStored() > 0.1f) {
-                        if (colony.getCarbohydrateStored() > 0.05f) {
-                            colony.setCarbohydrateStored(colony.getCarbohydrateStored() - 0.05f);
-                        } else if (colony.getProteinStored() > 0.05f) {
-                            colony.setProteinStored(colony.getProteinStored() - 0.05f);
-                        } else {
-                            colony.consumeResource(ResourceType.SEED, 0.05f);
-                        }
+                    if (colony.getFoodStored() > 0.1f && colony.consumeFood(0.05f) > 0.0f) {
                         self.setHunger(Math.max(0f, self.getHunger() - 15.0f));
                         self.setEnergy(Math.min(self.getMaxEnergy(), self.getEnergy() + 15.0f));
                     }
@@ -203,10 +202,22 @@ public final class EntityActionExecutor {
                     float surfaceZ = self.getSurfaceElevation();
                     float targetNestZ = Math.max(1.0f, surfaceZ - 1.5f);
                     self.setZ(self.getZ() + (targetNestZ - self.getZ()) * 0.12f);
+                    // Mass-conserving rest: only convert stored colony food into metabolic energy
+                    if (colony.getFoodStored() > 0.05f && self.getEnergy() < self.getMaxEnergy()) {
+                        float taken = colony.consumeFood(0.05f);
+                        if (taken > 0.0f) {
+                            self.setEnergy(Math.min(self.getMaxEnergy(), self.getEnergy() + taken * 100.0f));
+                            self.setHunger(Math.max(0f, self.getHunger() - taken * 100.0f));
+                        }
+                    }
+                    if (colony.getResourceAmount(ResourceType.WATER) > 0.05f && self.getThirst() > 0.0f) {
+                        float waterTaken = colony.consumeResource(ResourceType.WATER, 0.05f);
+                        if (waterTaken > 0.0f) {
+                            self.setThirst(Math.max(0f, self.getThirst() - waterTaken * 100.0f));
+                        }
+                    }
                 }
-                self.setEnergy(Math.min(self.getMaxEnergy(), self.getEnergy() + 5.0f));
-                self.setHunger(Math.max(0f, self.getHunger() - 5.0f));
-                self.setThirst(Math.max(0f, self.getThirst() - 5.0f));
+                self.setFatigue(Math.max(0.0f, self.getFatigue() - 0.1f));
                 return ActionResult.ok();
             }
             case ATTACK -> {
@@ -277,8 +288,11 @@ public final class EntityActionExecutor {
                         }
                     }
 
+                    float oldX = self.getX();
+                    float oldY = self.getY();
                     self.setX(nextX);
                     self.setY(nextY);
+                    self.integrateDisplacement(nextX - oldX, nextY - oldY);
                     self.setHeading((float) Math.atan2(dy, dx));
                 }
                 return ActionResult.ok();
@@ -297,18 +311,15 @@ public final class EntityActionExecutor {
                     if (carriedResourceType != null) {
                         colony.addResource(carriedResourceType, 1.0f);
                         if (carriedResourceType == ResourceType.PROPOLIS_RESIN && colony.getSocialImmunityManager() != null && colony.getNestVoxelGrid() != null) {
-                            int vx = Math.max(0, Math.min(colony.getNestVoxelGrid().getWidth() - 1, (int) Math.floor(self.getX() - colony.getNestX() + 8)));
-                            int vy = Math.max(0, Math.min(colony.getNestVoxelGrid().getHeight() - 1, (int) Math.floor(self.getY() - colony.getNestY() + 8)));
-                            int vz = Math.max(0, Math.min(colony.getNestVoxelGrid().getDepth() - 1, (int) Math.floor(Math.abs(self.getZ()))));
-                            colony.getSocialImmunityManager().applyPropolisCoating(colony, colony.getNestVoxelGrid(), vx, vy, vz);
+                            int[] vc = colony.getNestVoxelGrid().worldToVoxel(
+                                    self.getX(), self.getY(), self.getZ(), colony.getNestX(), colony.getNestY(), surfaceZ);
+                            colony.getSocialImmunityManager().applyPropolisCoating(colony, colony.getNestVoxelGrid(), vc[0], vc[1], vc[2]);
                         }
                     } else {
                         colony.addResource(ResourceType.SEED, 1.0f);
                     }
                     self.setCarriedItem(CarriedItem.NONE);
-                    self.setHunger(0f);
-                    self.setThirst(0f);
-                    self.setEnergy(self.getMaxEnergy());
+                    self.setCarriedResourceType(null);
                     return ActionResult.ok();
                 }
                 return ActionResult.failure("Not carrying food");
@@ -341,10 +352,12 @@ public final class EntityActionExecutor {
                                 + (broodTarget.getY() - self.getY()) * (broodTarget.getY() - self.getY())
                                 + (broodTarget.getZ() - self.getZ()) * (broodTarget.getZ() - self.getZ());
                         if (distSq <= 4.0f) {
-                            if (colony != null && (colony.getProteinStored() > 0.1f || colony.getFoodStored() > 0.1f)) {
-                                if (colony.getProteinStored() > 0.1f) colony.setProteinStored(colony.getProteinStored() - 0.1f);
-                                else colony.setFoodStored(colony.getFoodStored() - 0.1f);
-                                broodTarget.setEnergy(Math.min(100.0f, broodTarget.getEnergy() + 10.0f));
+                            if (colony != null && colony.getFoodStored() > 0.1f) {
+                                float taken = colony.consumeResource(ResourceType.PROTEIN, 0.1f);
+                                if (taken <= 0.0f) taken = colony.consumeFood(0.1f);
+                                if (taken > 0.0f) {
+                                    broodTarget.setEnergy(Math.min(100.0f, broodTarget.getEnergy() + 10.0f));
+                                }
                             }
                             return ActionResult.ok();
                         }
@@ -383,17 +396,15 @@ public final class EntityActionExecutor {
             Optional<ConstructionTask> taskOpt = constructionManager.getAvailableTask(self.getX(), self.getY(), self.getZ());
             if (taskOpt.isPresent()) {
                 ConstructionTask task = taskOpt.get();
-                if (!task.isAssigned()) {
-                    task.setAssigned(true);
-                    float dx = task.getX() - self.getX();
-                    float dy = task.getY() - self.getY();
-                    float dz = task.getZ() - self.getZ();
-                    float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    if (dist < 1.0f) {
-                        task.work(1.0f);
-                    } else {
-                        self.setHeading((float) Math.atan2(dy, dx));
-                    }
+                float dx = task.getX() - self.getX();
+                float dy = task.getY() - self.getY();
+                float dz = task.getZ() - self.getZ();
+                float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (dist < 1.5f) {
+                    task.work(1.0f);
+                } else {
+                    self.turnTowards((float) Math.atan2(dy, dx), 0.45f);
+                    self.move(0.85f);
                 }
             }
         }

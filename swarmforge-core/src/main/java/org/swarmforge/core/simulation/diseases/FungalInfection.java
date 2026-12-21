@@ -149,14 +149,15 @@ public class FungalInfection implements Disease {
             individual.setState(AiState.WANDER);
         }
 
-        // Characteristic climbing behavior (summit disease)
+        // Characteristic climbing behavior (summit disease): ascend toward surfaceZ, then climb vegetation
         if (random.nextFloat() < 0.05f && !individual.isClimbingTree()) {
-            if (individual.getZ() <= 1.0f) {
-                // Near surface: climb upward on vegetation
+            float surfaceZ = individual.getSurfaceElevation();
+            if (individual.getZ() >= surfaceZ - 1.0f) {
+                // Near or above surface: climb upward on vegetation
                 individual.climbTree(5.0f);
             } else {
-                // Move towards surface
-                individual.setPosition(individual.getX(), individual.getY(), Math.max(0.0f, individual.getZ() - 1.0f));
+                // Move upward toward ground surface (Z-up)
+                individual.setPosition(individual.getX(), individual.getY(), Math.min(surfaceZ, individual.getZ() + 1.0f));
             }
         }
     }

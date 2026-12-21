@@ -208,6 +208,8 @@ public class RustNativeEngine implements SimulationEngine {
         }
 
         try {
+            if (this.engineHandle != null && hDestroyEngine != null) { hDestroyEngine.invoke(this.engineHandle); this.engineHandle = null; }
+            if (this.sessionArena != null) { ((AutoCloseable) this.sessionArena).close(); this.sessionArena = null; }
             Class<?> cArena = Class.forName("java.lang.foreign.Arena");
             this.sessionArena = cArena.getMethod("ofShared").invoke(null);
             Class<?> cMemLayout = Class.forName("java.lang.foreign.MemoryLayout");
@@ -277,7 +279,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public void step(float deltaSeconds) {
+    public synchronized void step(float deltaSeconds) {
         if (!initialized) throw new IllegalStateException("RustNativeEngine not initialized");
         if (fallbackEngine != null) {
             fallbackEngine.step(deltaSeconds);
@@ -308,7 +310,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public int spawnAnt(UUID colonyId, Caste caste, Job job,
+    public synchronized int spawnAnt(UUID colonyId, Caste caste, Job job,
                         float x, float y, float z,
                         float initialEnergy, float initialHealth, Species species) {
         if (!initialized) return -1;
@@ -324,7 +326,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public boolean despawnEntity(int entityId) {
+    public synchronized boolean despawnEntity(int entityId) {
         if (!initialized || entityId < 0) return false;
         if (fallbackEngine != null) return fallbackEngine.despawnEntity(entityId);
         if (engineHandle == null || hDespawnEntity == null) return false;
@@ -337,7 +339,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public int getActiveEntityCount() {
+    public synchronized int getActiveEntityCount() {
         if (!initialized) return 0;
         if (fallbackEngine != null) return fallbackEngine.getActiveEntityCount();
         if (engineHandle == null || hGetEntityCount == null) return 0;
@@ -350,7 +352,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public List<Integer> queryEntitiesInRadius(Vector3f center, float radius) {
+    public synchronized List<Integer> queryEntitiesInRadius(Vector3f center, float radius) {
         if (!initialized || center == null) return List.of();
         if (fallbackEngine != null) return fallbackEngine.queryEntitiesInRadius(center, radius);
         if (engineHandle == null || hQueryRadius == null || queryOutBuf == null) return List.of();
@@ -369,7 +371,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public Vector3f getEntityPosition(int entityId) {
+    public synchronized Vector3f getEntityPosition(int entityId) {
         if (!initialized || entityId < 0) return null;
         if (fallbackEngine != null) return fallbackEngine.getEntityPosition(entityId);
         if (engineHandle == null || hGetEntityPos == null || posOutBuf == null) return null;
@@ -387,7 +389,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public void updateEnvironmentalBoundaryConditions(float surfaceTemp, float surfaceMoistureRatio, float leafLitterBiomass) {
+    public synchronized void updateEnvironmentalBoundaryConditions(float surfaceTemp, float surfaceMoistureRatio, float leafLitterBiomass) {
         if (fallbackEngine != null) {
             fallbackEngine.updateEnvironmentalBoundaryConditions(surfaceTemp, surfaceMoistureRatio, leafLitterBiomass);
             return;
@@ -438,7 +440,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public void initEntityCognitive(int entityId, float ageSec, LifeStage stage, float hunger, float thirst) {
+    public synchronized void initEntityCognitive(int entityId, float ageSec, LifeStage stage, float hunger, float thirst) {
         if (!initialized || entityId < 0) return;
         if (fallbackEngine != null) { fallbackEngine.initEntityCognitive(entityId, ageSec, stage, hunger, thirst); return; }
         if (engineHandle != null && hInitCognitive != null) {
@@ -450,7 +452,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public void stepCognitive(float deltaSeconds, float q10Factor) {
+    public synchronized void stepCognitive(float deltaSeconds, float q10Factor) {
         if (!initialized) return;
         if (fallbackEngine != null) { fallbackEngine.stepCognitive(deltaSeconds, q10Factor); return; }
         if (engineHandle != null && hStepCognitive != null) {
@@ -460,7 +462,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public int getEntityCognitiveState(int entityId) {
+    public synchronized int getEntityCognitiveState(int entityId) {
         if (!initialized || entityId < 0) return -1;
         if (fallbackEngine != null) return fallbackEngine.getEntityCognitiveState(entityId);
         if (engineHandle != null && hGetCognitiveState != null) {
@@ -471,7 +473,7 @@ public class RustNativeEngine implements SimulationEngine {
     }
 
     @Override
-    public void setEntityCarriedItem(int entityId, CarriedItem item) {
+    public synchronized void setEntityCarriedItem(int entityId, CarriedItem item) {
         if (!initialized || entityId < 0) return;
         if (fallbackEngine != null) { fallbackEngine.setEntityCarriedItem(entityId, item); return; }
         if (engineHandle != null && hSetCarriedItem != null) {

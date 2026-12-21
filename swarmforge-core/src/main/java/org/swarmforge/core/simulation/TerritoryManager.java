@@ -44,7 +44,7 @@ public class TerritoryManager {
     private final Simulation simulation;
     private final Map<Long, TerritoryCell> territoryGrid = new ConcurrentHashMap<>();
     private final List<ConflictEvent> conflictHistory = new ArrayList<>();
-    private final Random random;
+    private Random random;
 
     // Grid settings
     private int cellSize = 5; // Territory cells are 5x5 world units
@@ -63,6 +63,18 @@ public class TerritoryManager {
     public TerritoryManager(Simulation simulation) {
         this.simulation = simulation;
         this.random = (simulation != null && simulation.getRandom() != null) ? simulation.getRandom() : new Random(1337L);
+    }
+
+    public void setRandom(Random rng) {
+        if (rng != null) this.random = rng;
+    }
+
+    public void clear() {
+        territoryGrid.clear();
+        conflictHistory.clear();
+        totalConflicts = 0;
+        totalCasualties = 0;
+        tickCounter = 0;
     }
 
     /**

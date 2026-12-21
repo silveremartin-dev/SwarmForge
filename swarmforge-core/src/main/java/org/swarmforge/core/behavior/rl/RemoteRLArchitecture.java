@@ -102,7 +102,7 @@ public class RemoteRLArchitecture implements ReasoningArchitecture {
             int actionIndex = response.getActionIndex();
             // this.lastActionIndex = actionIndex; // Removed unused field
 
-            Action newAction = decodeAction(actionIndex, agent);
+            Action newAction = decodeAction(actionIndex, agent, context);
             
             // Set cooldown based on action type (very simple heuristic for now)
             // e.g. MOVE takes 500ms, FORAGE takes 2000ms
@@ -153,23 +153,25 @@ public class RemoteRLArchitecture implements ReasoningArchitecture {
         return new RemoteRLArchitecture(this.modelId);
     }
 
-    private Action decodeAction(int index, AgentView agent) {
+    private Action decodeAction(int index, AgentView agent, SimulationContext ctx) {
         // Map integer index back to core Action
         // Must match QTable.RLAction or Python side definition
         // 0=MOVE_FWD, 1=TURN_L, 2=TURN_R, 3=PICKUP, 4=DROP
+        float heading = agent != null ? agent.getHeading() : 0.0f;
         switch (index) {
             case 0:
-                return new Action(Action.ActionType.MOVE, 0, 0, 0, 1.0f, null);
+                return Action.move((float) Math.cos(heading), (float) Math.sin(heading), 0);
             case 1:
-                return new Action(Action.ActionType.MOVE, -1, 0, 0, 0.5f, null);
+                return Action.move((float) Math.cos(heading + 0.5f), (float) Math.sin(heading + 0.5f), 0);
             case 2:
-                return new Action(Action.ActionType.MOVE, 1, 0, 0, 0.5f, null);
+                return Action.move((float) Math.cos(heading - 0.5f), (float) Math.sin(heading - 0.5f), 0);
             case 3:
-                return new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f, null);
+                return new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f,
+                        ctx != null ? ctx.getNearestFood(agent, agent.getForagingTypes()) : null);
             case 4:
-                return new Action(Action.ActionType.DEPOSIT_FOOD, 0, 0, 0, 1.0f, null);
+                return Action.depositFood();
             default:
-                return new Action(Action.ActionType.REST, 0, 0, 0, 1.0f, null);
+                return Action.rest();
         }
     }
 }

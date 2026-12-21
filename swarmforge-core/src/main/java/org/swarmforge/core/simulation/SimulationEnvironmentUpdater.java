@@ -39,6 +39,27 @@ public class SimulationEnvironmentUpdater {
         AStarPathfinder pathfinder = simulation.getPathfinder();
         Terrarium terrarium = simulation.getTerrarium();
         float simulationStepSeconds = simulation.getSimulationStepSeconds();
+        float deltaHours = simulationStepSeconds / 3600.0f;
+
+        // Advance world clocks (weather, diurnal cycle, seasons) before updating climate-dependent systems
+        WeatherSystem weather = simulation.getWeather();
+        if (weather != null) {
+            weather.advanceTime(deltaHours);
+        }
+        if (simulation.getDayNightCycle() != null) {
+            simulation.getDayNightCycle().tick();
+        }
+        if (simulation.getSeasonManager() != null) {
+            simulation.getSeasonManager().tick();
+        }
+
+        // Tick active disasters BEFORE pheromone climate & evaporation so storm multipliers take effect
+        if (simulation.getActiveDisasters() != null && !simulation.getActiveDisasters().isEmpty()) {
+            simulation.getActiveDisasters().removeIf(disaster -> {
+                disaster.tick(simulation, terrarium);
+                return disaster.isFinished();
+            });
+        }
 
         if (simulation.getPheromoneClimateSystem() != null) {
             simulation.getPheromoneClimateSystem().tick();
@@ -71,15 +92,12 @@ public class SimulationEnvironmentUpdater {
             simulation.getDiseaseManager().tick(simulationStepSeconds);
         }
 
-        if (simulation.getActiveDisasters() != null && !simulation.getActiveDisasters().isEmpty()) {
-            simulation.getActiveDisasters().removeIf(disaster -> {
-                disaster.tick(simulation, terrarium);
-                return disaster.isFinished();
-            });
-        }
-
         TickFrameCache frame = simulation.getTickFrameCache();
-        frame.refreshForTick(currentTick, simulation.getWeather(), simulation.getSoilHydricCoupling(), simulation.getDayNightCycle());
+        frame.refreshForTick(currentTick, weather, simulation.getSoilHydricCoupling(), simulation.getDayNightCycle());
+
+        if (simulation.getVegetationSystem() != null && currentTick % 30 == 0) {
+            simulation.getVegetationSystem().tick(frame.getAmbientTemperatureC(), frame.getSurfaceMoistureRatio());
+        }
 
         if (currentTick % 10 == 0 && simulation.getWaterGrid() != null) {
             List<Colony> colonies = simulation.getColonies();
@@ -96,10 +114,9 @@ public class SimulationEnvironmentUpdater {
         }
 
         SoilHydricCoupling soilHydricCoupling = simulation.getSoilHydricCoupling();
-        WeatherSystem weather = simulation.getWeather();
         if (soilHydricCoupling != null && weather != null) {
             soilHydricCoupling.tick(frame.getRainfallMm(), frame.getSnowfallMm(),
-                    frame.getAmbientTemperatureC(), frame.getWindSpeedKmh(), simulationStepSeconds / 3600.0f);
+                    frame.getAmbientTemperatureC(), frame.getWindSpeedKmh(), deltaHours);
         }
 
         WaterTable waterTable = simulation.getWaterTable();
@@ -108,7 +125,7 @@ public class SimulationEnvironmentUpdater {
             if (simulation.getVegetationSystem() != null) {
                 evap += simulation.getVegetationSystem().calculateRootEvapotranspiration(frame.getSolarLightLevel());
             }
-            waterTable.tick(frame.getRainfallMm(), evap);
+            waterTable.tick(frame.getRainfallMm(), evap, deltaHours);
         }
 
         boolean pheromonesProcessed = false;

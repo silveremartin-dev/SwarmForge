@@ -61,7 +61,7 @@ public class RLArchitecture implements ReasoningArchitecture {
         this.lastAction = rlAction;
 
         // 4. Execute (Convert RLAction to Game Action)
-        return convertAction(rlAction, agent);
+        return convertAction(rlAction, agent, context);
     }
 
 
@@ -135,7 +135,7 @@ public class RLArchitecture implements ReasoningArchitecture {
     }
     
 
-    private Action convertAction(QTable.RLAction rlAction, AgentView ind) {
+    private Action convertAction(QTable.RLAction rlAction, AgentView ind, SimulationContext ctx) {
         // Needs rudimentary movement logic (forward relative to heading)
         float speed = 1.0f;
         float dx = 0, dy = 0;
@@ -159,7 +159,8 @@ public class RLArchitecture implements ReasoningArchitecture {
                 return Action.move(dx, dy, 0);
             }
             case PICK_UP_FOOD -> {
-                return Action.forage(); // Context will handle actual pickup if close
+                return new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f,
+                        ctx != null ? ctx.getNearestFood(ind, ind.getForagingTypes()) : null);
             }
             case DROP_FOOD -> {
                 return new Action(Action.ActionType.DEPOSIT_FOOD, 0, 0, 0, 1.0f, null);

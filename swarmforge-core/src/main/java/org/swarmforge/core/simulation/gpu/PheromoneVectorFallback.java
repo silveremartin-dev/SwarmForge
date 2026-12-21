@@ -150,7 +150,7 @@ public class PheromoneVectorFallback {
         FloatVector vCutoff = FloatVector.broadcast(species, evaporationCutoff);
         FloatVector vZero = FloatVector.zero(species);
 
-        for (; i <= species.loopBound(length); i += species.length()) {
+        for (; i < species.loopBound(length); i += species.length()) {
             FloatVector vVal = FloatVector.fromArray(species, pheromones, i);
             FloatVector vDecayed = vVal.mul(vDecay);
             FloatVector vRes = vDecayed.sub(vCutoff).max(vZero);

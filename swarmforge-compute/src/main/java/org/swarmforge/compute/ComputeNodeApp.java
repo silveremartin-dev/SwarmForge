@@ -240,9 +240,17 @@ public class ComputeNodeApp {
             if (n > 0) {
                 org.swarmforge.core.engine.CompactDodEntityBuffer buf = tickScratchBuffer.get();
                 buf.clear();
+                buf.ensureCapacity(n);
                 for (int i = 0; i < n; i++) {
-                    var pos = request.getIndividuals(i).getPosition();
+                    var indState = request.getIndividuals(i);
+                    var pos = indState.getPosition();
                     buf.spawnUnchecked(null, null, null, pos.getX(), pos.getY(), pos.getZ());
+                    buf.heading[i] = indState.getHeading();
+                    buf.health[i] = indState.getHealth();
+                    buf.energy[i] = indState.getEnergy();
+                    if (!indState.getAlive()) {
+                        buf.despawnSlot(i);
+                    }
                 }
                 buf.stepParallel(org.swarmforge.core.util.SimulationTimeConverter.STEP_60HZ_SECONDS,
                         1024f, 1024f, 256f, workerThreads);

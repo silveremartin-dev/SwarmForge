@@ -176,6 +176,9 @@ public final class CompactDodEntityBuffer {
     public synchronized boolean despawnSlot(int slot) {
         if (slot < 0 || slot >= count || alive[slot] == 0) return false;
         alive[slot] = 0;
+        velX[slot] = 0.0f;
+        velY[slot] = 0.0f;
+        velZ[slot] = 0.0f;
         aliveCount.decrementAndGet();
         return true;
     }
@@ -266,10 +269,12 @@ public final class CompactDodEntityBuffer {
 
         final float energyDecay = 0.01f * dt;
 
+        final byte[] al = alive;
         if (SIMD_AVAILABLE) {
-            DodSimdStepHelper.integrateSimd(px, py, pz, vx, vy, vz, e, start, end, dt, energyDecay);
+            DodSimdStepHelper.integrateSimd(px, py, pz, vx, vy, vz, e, al, start, end, dt, energyDecay);
         } else {
             for (int i = start; i < end; i++) {
+                if (al[i] == 0) continue;
                 px[i] += vx[i] * dt;
                 py[i] += vy[i] * dt;
                 pz[i] += vz[i] * dt;
@@ -279,7 +284,6 @@ public final class CompactDodEntityBuffer {
 
         // Boundary reflection constraints, starvation parity with Rust, and Morton 3D spatial indexing
         final float[] h = health;
-        final byte[] al = alive;
         final float starveDamage = 5.0f * dt;
         int deaths = 0;
         for (int i = start; i < end; i++) {
@@ -301,6 +305,9 @@ public final class CompactDodEntityBuffer {
                 h[i] = Math.max(0.0f, h[i] - starveDamage);
                 if (h[i] <= 0.0f) {
                     al[i] = 0;
+                    vx[i] = 0.0f;
+                    vy[i] = 0.0f;
+                    vz[i] = 0.0f;
                     deaths++;
                 }
             }

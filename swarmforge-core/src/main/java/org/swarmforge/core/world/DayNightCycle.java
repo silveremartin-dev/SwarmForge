@@ -39,7 +39,7 @@ public class DayNightCycle {
 
     // Configurable day length in simulation ticks
     private int ticksPerDay = 2400; // 40 minutes at 60 tps
-    private long tickCount = 0;
+    private long tickCount = 600; // Matches initial 0.25f morning phase
 
     /**
      * Advance the cycle by one tick.
@@ -160,7 +160,7 @@ public class DayNightCycle {
     // === Configuration ===
 
     public void setTicksPerDay(int ticks) {
-        this.ticksPerDay = ticks;
+        this.ticksPerDay = Math.max(1, ticks);
     }
 
     public int getTicksPerDay() {
@@ -168,7 +168,10 @@ public class DayNightCycle {
     }
 
     public void setPhase(float phase) {
-        this.currentPhase = phase % 1.0f;
+        float norm = phase % 1.0f;
+        if (norm < 0.0f) norm += 1.0f;
+        this.currentPhase = norm;
+        this.tickCount = Math.round(norm * ticksPerDay);
     }
 
     public float getPhase() {

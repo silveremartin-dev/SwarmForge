@@ -210,12 +210,16 @@ public class JsonBrainArchitecture implements ReasoningArchitecture, Serializabl
                             if (res != null) return res;
                         }
                     }
-                    return new Action(node.getAction(), 0, 0, 0, 1.0f, null);
+                    Object target = (node.getAction() == Action.ActionType.FORAGE && ctx != null)
+                            ? ctx.getNearestFood(ant, ant.getForagingTypes()) : null;
+                    return new Action(node.getAction(), 0, 0, 0, 1.0f, target);
                 }
                 return null;
 
             case ACTION:
-                return new Action(node.getAction(), 0, 0, 0, (float) node.getParameter(), null);
+                Object actionTarget = (node.getAction() == Action.ActionType.FORAGE && ctx != null)
+                        ? ctx.getNearestFood(ant, ant.getForagingTypes()) : null;
+                return new Action(node.getAction(), 0, 0, 0, (float) node.getParameter(), actionTarget);
 
             default:
                 return null;
@@ -230,7 +234,11 @@ public class JsonBrainArchitecture implements ReasoningArchitecture, Serializabl
             case "ENERGY_HIGH" -> ant.getEnergyLevel() >= (param > 0 ? (float) param : 0.7f);
             case "CARRYING_LOAD", "HAS_CARGO", "CARRYING_FOOD" -> ant.isCarryingFood();
             case "IS_EMPTY", "NO_CARGO" -> !ant.isCarryingFood();
-            case "IS_HUNGRY" -> ant.getHunger() > (param > 0 ? (float) param : 0.5f);
+            case "IS_HUNGRY" -> {
+                float h = ant.getHunger();
+                float normH = h > 1.0f ? h / 100.0f : h;
+                yield normH > (param > 0 ? (float) param : 0.5f);
+            }
             case "IS_NEAR_NEST", "AT_HOME", "IS_AT_NEST" -> ant.isAtNest();
             case "IS_SOLDIER" -> ant.isSoldier();
             case "IS_QUEEN" -> ant.isQueen();

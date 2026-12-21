@@ -71,6 +71,7 @@ public class SoilHydricCoupling {
      */
     public void updateHydricAndThermalState(float rainfallMm, float snowfallMm, float surfaceTemp, float windSpeed, float deltaHours) {
         // 1. Snow Accumulation & Compaction under Gravity
+        float meltWaterMm = 0.0f;
         if (surfaceTemp <= 0.0f) {
             if (snowfallMm > 0) {
                 snowDepthMm += snowfallMm * deltaHours;
@@ -95,21 +96,22 @@ public class SoilHydricCoupling {
             if (snowDepthMm > 0) {
                 float actualSnowMelt = Math.min(snowDepthMm, meltMm);
                 snowDepthMm -= actualSnowMelt;
-                // Meltwater infiltrates soil surface
-                rainfallMm += actualSnowMelt * 0.8f;
+                // Meltwater (in mm) infiltrates soil surface directly without re-scaling by deltaHours
+                meltWaterMm += actualSnowMelt * 0.8f;
             }
 
             if (snowDepthMm <= 0 && iceThicknessMm > 0) {
                 float actualIceMelt = Math.min(iceThicknessMm, meltMm * 0.5f);
                 iceThicknessMm -= actualIceMelt;
-                rainfallMm += actualIceMelt * 0.6f;
+                meltWaterMm += actualIceMelt * 0.6f;
             }
         }
 
         // 3. Surface Infiltration & Runoff
-        if (rainfallMm > 0) {
+        float totalInfiltrationMm = rainfallMm * deltaHours + meltWaterMm;
+        if (totalInfiltrationMm > 0.0f) {
             float absorptionRate = 0.8f; // 80% absorbed, 20% runoff
-            surfaceMoisture = Math.min(100.0f, surfaceMoisture + rainfallMm * absorptionRate * deltaHours * 2.0f);
+            surfaceMoisture = Math.min(100.0f, surfaceMoisture + totalInfiltrationMm * absorptionRate * 2.0f);
         } else {
             // Evaporation based on temperature, wind speed, and snow cover insulation
             float snowCoverInsulation = Math.min(0.95f, snowDepthMm / 100.0f);
@@ -134,17 +136,26 @@ public class SoilHydricCoupling {
             frostDepthCells = Math.max(0.0f, frostDepthCells - surfaceTemp * 0.03f * deltaHours);
         }
 
-        // 6. 1D Fourier Heat Diffusion in Porous Soil: dT/dt = alpha(theta) * d2T/dz2
+        // 6. 1D Fourier Heat Diffusion in Porous Soil with CFL-stable sub-stepping (r <= 0.45)
         soilTemperatureByDepth[0] = surfaceTemp;
-        for (int z = 1; z < maxDepth - 1; z++) {
-            float theta = soilMoistureByDepth[z] / 100.0f;
-            // Thermal diffusivity: alpha increases with moisture from 0.15 (dry sand) to 0.65 (wet loam)
-            float alpha = 0.15f + 0.50f * theta;
-            float d2T = (soilTemperatureByDepth[z - 1] - 2.0f * soilTemperatureByDepth[z] + soilTemperatureByDepth[z + 1]);
-            soilTemperatureByDepth[z] += alpha * d2T * deltaHours * 5.0f;
-        }
-        if (maxDepth > 1) {
-            soilTemperatureByDepth[maxDepth - 1] = soilTemperatureByDepth[maxDepth - 2];
+        float maxAlpha = 0.65f;
+        float maxDtPerSubstep = 0.45f / (maxAlpha * 5.0f);
+        int substeps = Math.max(1, (int) Math.ceil(deltaHours / maxDtPerSubstep));
+        float subDt = deltaHours / substeps;
+        float[] nextTemp = new float[maxDepth];
+        for (int step = 0; step < substeps; step++) {
+            nextTemp[0] = surfaceTemp;
+            for (int z = 1; z < maxDepth - 1; z++) {
+                float theta = soilMoistureByDepth[z] / 100.0f;
+                float alpha = 0.15f + 0.50f * theta;
+                float r = Math.min(0.45f, alpha * subDt * 5.0f);
+                float d2T = soilTemperatureByDepth[z - 1] - 2.0f * soilTemperatureByDepth[z] + soilTemperatureByDepth[z + 1];
+                nextTemp[z] = soilTemperatureByDepth[z] + r * d2T;
+            }
+            if (maxDepth > 1) {
+                nextTemp[maxDepth - 1] = nextTemp[maxDepth - 2];
+            }
+            System.arraycopy(nextTemp, 0, soilTemperatureByDepth, 0, maxDepth);
         }
     }
 

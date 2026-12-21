@@ -55,8 +55,13 @@ public class DesertDroughtPlugin implements SwarmForgePlugin {
         }
 
         // Periodic environmental drought evaluation every 600 ticks (~10 seconds at 60 Hz)
-        if (tickNumber % 600 == 0) {
-            LOG.debug("DesertDroughtPlugin evaluated arid thermal evaporation at tick {}", tickNumber);
+        if (tickNumber % 600 == 0 && context.getSimulation() != null && context.getSimulation().getWeather() != null) {
+            var weather = context.getSimulation().getWeather();
+            if (weather.getTemperature() > 30.0f) {
+                float newHumidity = Math.max(5.0f, weather.getHumidity() - 1.5f);
+                weather.setHumidity(newHumidity);
+                LOG.debug("DesertDroughtPlugin applied arid evaporation at tick {} (humidity -> {}%)", tickNumber, newHumidity);
+            }
         }
     }
 }

@@ -61,6 +61,10 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
     private final Map<UUID, Float> colonyStoredNectarMg = new ConcurrentHashMap<>();
     private final Map<UUID, Float> colonyCappedHoneyGrams = new ConcurrentHashMap<>();
 
+    public boolean hasStoredNectar() {
+        return !colonyStoredNectarMg.isEmpty();
+    }
+
     public MacroForagingSystem() {
         initializeDefaultLandscape(null);
     }
@@ -162,6 +166,7 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
         // Clamp to valid arcsin domain
         crossWindRatio = Math.max(-0.99f, Math.min(0.99f, crossWindRatio));
         float driftRad = (float) Math.asin(crossWindRatio);
+        // Standard aviation/meteorological wind-FROM convention: WCA = asin((Vw/Va)*sin(windFrom - course))
         float headingDeg = targetAzimuthDeg + (float) Math.toDegrees(driftRad);
         return (headingDeg % 360.0f + 360.0f) % 360.0f;
     }
@@ -256,7 +261,12 @@ public class MacroForagingSystem implements Serializable , SimulationSubsystem {
      * @param deltaSeconds Elapsed time in seconds for the simulation step.
      */
     public void update(float deltaSeconds, Map<UUID, EntityRef> individuals, Map<UUID, Colony> colonies) {
-        if (activeTrips.isEmpty()) return;
+        if (activeTrips.isEmpty()) {
+            if (!colonyStoredNectarMg.isEmpty()) {
+                processHoneyCuring(deltaSeconds);
+            }
+            return;
+        }
 
         Iterator<Map.Entry<UUID, MacroTrip>> it = activeTrips.entrySet().iterator();
         while (it.hasNext()) {

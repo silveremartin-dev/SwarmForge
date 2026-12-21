@@ -33,28 +33,46 @@ public final class DodSimdStepHelper {
      */
     public static void integrateSimd(float[] px, float[] py, float[] pz,
                                      float[] vx, float[] vy, float[] vz,
-                                     float[] e, int start, int end, float dt, float energyDecay) {
+                                     float[] e, byte[] al, int start, int end, float dt, float energyDecay) {
         final int vectorBound = SPECIES.loopBound(end - start);
         final int limit = start + vectorBound;
         final int laneLen = SPECIES.length();
 
         for (int i = start; i < limit; i += laneLen) {
-            FloatVector.fromArray(SPECIES, px, i)
-                    .add(FloatVector.fromArray(SPECIES, vx, i).mul(dt))
-                    .intoArray(px, i);
-            FloatVector.fromArray(SPECIES, py, i)
-                    .add(FloatVector.fromArray(SPECIES, vy, i).mul(dt))
-                    .intoArray(py, i);
-            FloatVector.fromArray(SPECIES, pz, i)
-                    .add(FloatVector.fromArray(SPECIES, vz, i).mul(dt))
-                    .intoArray(pz, i);
-            FloatVector.fromArray(SPECIES, e, i)
-                    .sub(energyDecay)
-                    .max(0.0f)
-                    .intoArray(e, i);
+            boolean allAlive = true;
+            for (int j = 0; j < laneLen; j++) {
+                if (al[i + j] == 0) {
+                    allAlive = false;
+                    break;
+                }
+            }
+            if (allAlive) {
+                FloatVector.fromArray(SPECIES, px, i)
+                        .add(FloatVector.fromArray(SPECIES, vx, i).mul(dt))
+                        .intoArray(px, i);
+                FloatVector.fromArray(SPECIES, py, i)
+                        .add(FloatVector.fromArray(SPECIES, vy, i).mul(dt))
+                        .intoArray(py, i);
+                FloatVector.fromArray(SPECIES, pz, i)
+                        .add(FloatVector.fromArray(SPECIES, vz, i).mul(dt))
+                        .intoArray(pz, i);
+                FloatVector.fromArray(SPECIES, e, i)
+                        .sub(energyDecay)
+                        .max(0.0f)
+                        .intoArray(e, i);
+            } else {
+                for (int j = i; j < i + laneLen; j++) {
+                    if (al[j] == 0) continue;
+                    px[j] += vx[j] * dt;
+                    py[j] += vy[j] * dt;
+                    pz[j] += vz[j] * dt;
+                    e[j] = Math.max(0.0f, e[j] - energyDecay);
+                }
+            }
         }
 
         for (int i = limit; i < end; i++) {
+            if (al[i] == 0) continue;
             px[i] += vx[i] * dt;
             py[i] += vy[i] * dt;
             pz[i] += vz[i] * dt;

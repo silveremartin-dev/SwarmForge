@@ -43,6 +43,9 @@ public final class TaxonomicArchetypeApplier {
         }
 
         String insectType = species.getInsectType();
+        boolean defaultDiet = species.getPrimaryDiet() == null || "SUGARS_NECTAR".equals(species.getPrimaryDiet());
+        boolean defaultNest = species.getNestType() == null || "UNDERGROUND_BURROW".equals(species.getNestType());
+        boolean defaultVenom = species.getVenomType() == null || "NONE".equals(species.getVenomType());
 
         // 1. Order-Level Archetypes
         if (order == Species.InsectOrder.BEE || "BEE".equalsIgnoreCase(insectType)) {
@@ -52,12 +55,12 @@ public final class TaxonomicArchetypeApplier {
             if (species.getNestType() == null) species.setNestType("WAX_COMB");
             if (species.getVenomType() == null) species.setVenomType("VENOMOUS_STING");
             if (species.getQueenCountMode() == null) species.setQueenCountMode("MONOGYNE");
-            species.setOptimalTempCelsius(25.0f);
-            species.setMinTempCelsius(10.0f);
-            species.setMaxTempCelsius(38.0f);
-            species.setFlyingSpeed(6.0f);
-            species.setWalkingSpeed(0.25f);
-            species.setWingbeatFrequencyHz(220.0f);
+            if (species.getOptimalTempCelsius() == 24.0f) species.setOptimalTempCelsius(25.0f);
+            if (species.getMinTempCelsius() == 0.0f) species.setMinTempCelsius(10.0f);
+            if (species.getMaxTempCelsius() == 45.0f) species.setMaxTempCelsius(38.0f);
+            if (species.getFlyingSpeed() == 4.5f) species.setFlyingSpeed(6.0f);
+            if (species.getWalkingSpeed() == 0.45f && species.getWorkerSpeed() == 0.5f) species.setWalkingSpeed(0.25f);
+            if (species.getWingbeatFrequencyHz() == 0.0f) species.setWingbeatFrequencyHz(220.0f);
             species.setHasHoveringCapability(true);
             species.setHasElectrosensing(true);
             species.setHasPolarizedLightNavigation(true);
@@ -76,12 +79,12 @@ public final class TaxonomicArchetypeApplier {
             if (species.getSecondaryDiet() == null) species.setSecondaryDiet("SUGARS_NECTAR");
             if (species.getNestType() == null) species.setNestType("PAPER_NEST");
             if (species.getVenomType() == null) species.setVenomType("VENOMOUS_STING");
-            species.setOptimalTempCelsius(26.0f);
-            species.setMinTempCelsius(12.0f);
-            species.setMaxTempCelsius(40.0f);
-            species.setFlyingSpeed(6.5f);
-            species.setWalkingSpeed(0.28f);
-            species.setWingbeatFrequencyHz(160.0f);
+            if (species.getOptimalTempCelsius() == 24.0f) species.setOptimalTempCelsius(26.0f);
+            if (species.getMinTempCelsius() == 0.0f) species.setMinTempCelsius(12.0f);
+            if (species.getMaxTempCelsius() == 45.0f) species.setMaxTempCelsius(40.0f);
+            if (species.getFlyingSpeed() == 4.5f) species.setFlyingSpeed(6.5f);
+            if (species.getWalkingSpeed() == 0.45f && species.getWorkerSpeed() == 0.5f) species.setWalkingSpeed(0.28f);
+            if (species.getWingbeatFrequencyHz() == 0.0f) species.setWingbeatFrequencyHz(160.0f);
             species.setHasHoveringCapability(true);
             species.setHasPolarizedLightNavigation(true);
             species.setCanMasticatePaperPulpCarton(true);
@@ -99,10 +102,10 @@ public final class TaxonomicArchetypeApplier {
             if (species.getSecondaryDiet() == null) species.setSecondaryDiet("FUNGUS");
             if (species.getNestType() == null) species.setNestType("WOOD_TUNNELS");
             if (species.getVenomType() == null) species.setVenomType("POWERFUL_MANDIBLES");
-            species.setOptimalTempCelsius(25.0f);
-            species.setMinTempCelsius(10.0f);
-            species.setMaxTempCelsius(36.0f);
-            species.setWalkingSpeed(0.25f);
+            if (species.getOptimalTempCelsius() == 24.0f) species.setOptimalTempCelsius(25.0f);
+            if (species.getMinTempCelsius() == 0.0f) species.setMinTempCelsius(10.0f);
+            if (species.getMaxTempCelsius() == 45.0f) species.setMaxTempCelsius(36.0f);
+            if (species.getWalkingSpeed() == 0.45f && species.getWorkerSpeed() == 0.5f) species.setWalkingSpeed(0.25f);
             species.setHasTermiteGutSymbiosis(true);
             species.setHasProctodealTrophallaxis(true);
             species.setCanTrophallaxisProtozoa(true);
@@ -163,10 +166,10 @@ public final class TaxonomicArchetypeApplier {
             species.setCanIncubateBroodAbdominalHeat(true);
             species.setCanConstructNectarWaxPots(true);
             species.setCanLearnTrapliningFlightRoutes(true);
-            species.setMinTempCelsius(4.0f);
+            if (species.getMinTempCelsius() == 0.0f || species.getMinTempCelsius() == 10.0f) species.setMinTempCelsius(4.0f);
         } else if (g.startsWith("vespa")) {
             species.setCanEmitHornetGroupAlarmPheromone(true);
-            species.setAggression(0.8f);
+            if (species.getAggression() == 0.3f) species.setAggression(0.8f);
         } else if (g.startsWith("formica")) {
             if (species.getVenomType() == null) species.setVenomType("FORMIC_ACID");
             species.setCanSprayFormicResinDisinfectant(true);
@@ -178,8 +181,8 @@ public final class TaxonomicArchetypeApplier {
             species.setCanPerformThoracicIncubation(true);
             species.setIsPolycalic(true);
         } else if (g.startsWith("atta") || g.startsWith("acromyrmex")) {
-            if (species.getPrimaryDiet() == null) species.setPrimaryDiet("FUNGUS");
-            if (species.getVenomType() == null) species.setVenomType("POWERFUL_MANDIBLES");
+            if (defaultDiet) species.setPrimaryDiet("FUNGUS");
+            if (defaultVenom) species.setVenomType("POWERFUL_MANDIBLES");
             species.setCanFarmFungus(true);
             species.setCanWeedFungusGarden(true);
             species.setCanShearLeafCrescentMandible(true);
@@ -190,7 +193,7 @@ public final class TaxonomicArchetypeApplier {
             species.setCanStridulateRescueCall(true);
             species.setCanCultivateStreptomycesAntibiotics(true);
         } else if (g.startsWith("camponotus")) {
-            if (species.getNestType() == null) species.setNestType("WOOD_TUNNELS");
+            if (defaultNest) species.setNestType("WOOD_TUNNELS");
             species.setCanDrumSubstrate(true);
             species.setCanSnapMandibleAcousticAlarm(true);
             species.setCanPlasterWoodWallGallery(true);

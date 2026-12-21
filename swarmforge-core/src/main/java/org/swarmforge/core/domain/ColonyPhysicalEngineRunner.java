@@ -58,7 +58,7 @@ public final class ColonyPhysicalEngineRunner {
                     livingIndividualsSupplier.get(),
                     nestVoxelGrid,
                     rng != null ? rng : new Random(age * 63L + population),
-                    deltaSeconds);
+                    deltaSeconds * 30.0f);
         }
     }
 }

@@ -213,11 +213,9 @@ public class Simulation {
     private final java.util.Queue<SimulationEvent> eventQueue = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     public void addColony(Colony colony) {
-        if (colony != null) {
-            if (this.random != null && colony.getRandom() == null) {
-                colony.setRandom(new java.util.Random(this.random.nextLong()));
-            }
-            colony.bootstrapDefaultResources();
+        if (colony == null) return;
+        if (this.random != null && colony.getRandom() == null) {
+            colony.setRandom(new java.util.Random(this.random.nextLong()));
         }
         colonies.add(colony);
         colony.addListener(new SimulationColonyObserver(this));
@@ -250,10 +248,12 @@ public class Simulation {
         environmentUpdater.seedInitialEnvironmentResources();
     }
 
-    public void start() {
+    public synchronized void start() {
         seedInitialEnvironmentResources();
-        if (state.compareAndSet(State.STOPPED, State.RUNNING) ||
-                state.compareAndSet(State.PAUSED, State.RUNNING)) {
+        if (state.compareAndSet(State.STOPPED, State.RUNNING) || state.compareAndSet(State.PAUSED, State.RUNNING)) {
+            if (simulationThread != null && simulationThread.isAlive()) {
+                try { simulationThread.join(200); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+            }
             org.swarmforge.core.event.EventBus.getInstance().publish(
                 SimulationEvent.obtain(SimulationEvent.EventType.SIMULATION_STARTED, SimulationEvent.Severity.INFO, getTickCount(), "▶️ Simulation started", null)
             );
@@ -261,13 +261,15 @@ public class Simulation {
         }
     }
 
-    public void pause() {
+    public synchronized void pause() {
         if (state.compareAndSet(State.RUNNING, State.PAUSED)) {
             org.swarmforge.core.event.EventBus.getInstance().publish(
                 SimulationEvent.obtain(SimulationEvent.EventType.SIMULATION_PAUSED, SimulationEvent.Severity.INFO, getTickCount(), "⏸️ Simulation paused", null)
             );
         }
     }
+
+    public void setExternalRunning(boolean running) { state.set(running ? State.RUNNING : State.PAUSED); }
 
     public org.swarmforge.core.gpu.SparsePheromoneGrid getPheromoneGrid() { return pheromoneGrid; }
     public org.swarmforge.core.world.WeatherSystem getWeather() { return weather; }
@@ -415,21 +417,22 @@ public class Simulation {
 
     public void setMasterSeed(long seed) {
         this.masterSeed = seed;
-        this.random = new java.util.Random(seed);
-        if (this.vegetationSystem != null) {
-            this.vegetationSystem.setSeed(seed ^ 0x5DEECE66DL);
-            this.vegetationSystem.getPlants().clear();
-        }
+        setRandom(new java.util.Random(seed));
+        if (this.vegetationSystem != null) { this.vegetationSystem.setSeed(seed ^ 0x5DEECE66DL); this.vegetationSystem.getPlants().clear(); }
         this.foodSources.clear();
-        if (this.predatorManager != null) {
-            this.predatorManager.clearPredators();
-        }
+        if (this.foodIndex != null) this.foodIndex.clear();
+        if (this.predatorManager != null) this.predatorManager.clearPredators();
         seedInitialEnvironmentResources();
     }
 
     public long getMasterSeed() { return masterSeed; }
     public java.util.Random getRandom() { return random; }
-    public void setRandom(java.util.Random random) { this.random = random; }
+    public void setRandom(java.util.Random random) {
+        this.random = random;
+        if (predatorManager != null) predatorManager.setRandom(random);
+        if (territoryManager != null) territoryManager.setRandom(random);
+        if (diseaseManager != null) diseaseManager.setRandom(random);
+    }
     public void clearColonies() { this.colonies.clear(); }
     public void clearFoodSources() { this.foodSources.clear(); }
     public SimulationTimeMachine getTimeMachine() { return timeMachine; }
@@ -440,7 +443,7 @@ public class Simulation {
 
     public void setSpeedMultiplier(float multiplier) {
         this.speedMultiplier = Math.max(0.1f, Math.min(20.0f, multiplier));
-        this.tickDurationNanos = (long) ((this.simulationStepSeconds * 1_000_000_000.0) / this.speedMultiplier);
+        this.tickDurationNanos = (long) (1_000_000_000.0 / Math.max(1.0, this.ticksPerSecond * this.speedMultiplier));
     }
 
     public float getSpeedMultiplier() { return speedMultiplier; }
@@ -465,10 +468,10 @@ public class Simulation {
     public int getDiffusionInterval() { return diffusionInterval; }
     public float getSimulationStepSeconds() { return simulationStepSeconds; }
     public double getAccumulatedSimulationSeconds() { return accumulatedSimulationSeconds; }
+    public void setAccumulatedSimulationSeconds(double seconds) { this.accumulatedSimulationSeconds = Math.max(0.0, seconds); }
 
     public void setSimulationStepSeconds(float stepSeconds) {
         this.simulationStepSeconds = Math.max(0.001f, stepSeconds);
-        this.tickDurationNanos = (long) ((this.simulationStepSeconds * 1_000_000_000.0) / Math.max(0.1f, this.speedMultiplier));
         if (this.pheromoneGrid != null) {
             this.pheromoneGrid.setSimulationStepSeconds(this.simulationStepSeconds);
         }

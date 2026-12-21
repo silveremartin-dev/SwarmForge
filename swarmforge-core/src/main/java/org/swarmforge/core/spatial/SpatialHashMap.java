@@ -42,6 +42,8 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
     private int[] cellZ = new int[INITIAL_CAPACITY];
     private int[] bucketOf = new int[INITIAL_CAPACITY];
     private int[] next = new int[INITIAL_CAPACITY];
+    private int[] freeSlots = new int[INITIAL_CAPACITY];
+    private int freeCount = 0;
     private int count = 0;
     private int activeCount = 0;
 
@@ -81,8 +83,8 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
         if (existing != null) {
             removeSlot(existing);
         }
-        int slot = count++;
-        ensureCapacity(count);
+        int slot = (freeCount > 0) ? freeSlots[--freeCount] : count++;
+        ensureCapacity(Math.max(count, slot + 1));
         int cx = (int) Math.floor(x * invCellSize);
         int cy = (int) Math.floor(y * invCellSize);
         int cz = (int) Math.floor(z * invCellSize);
@@ -108,8 +110,8 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
      */
     public synchronized void insertBulk(T element, float x, float y, float z) {
         if (element == null) return;
-        int slot = count++;
-        ensureCapacity(count);
+        int slot = (freeCount > 0) ? freeSlots[--freeCount] : count++;
+        ensureCapacity(Math.max(count, slot + 1));
         int cx = (int) Math.floor(x * invCellSize);
         int cy = (int) Math.floor(y * invCellSize);
         int cz = (int) Math.floor(z * invCellSize);
@@ -129,6 +131,10 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
     }
 
     private void removeSlot(int slot) {
+        removeSlot(slot, true);
+    }
+
+    private void removeSlot(int slot, boolean recycleSlot) {
         int b = bucketOf[slot];
         if (b < 0) return;
         int cur = bucketHead[b];
@@ -144,6 +150,12 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
                 bucketOf[cur] = -1;
                 items[cur] = null;
                 activeCount--;
+                if (recycleSlot) {
+                    if (freeCount >= freeSlots.length) {
+                        freeSlots = Arrays.copyOf(freeSlots, freeSlots.length + (freeSlots.length >>> 1));
+                    }
+                    freeSlots[freeCount++] = cur;
+                }
                 return;
             }
             prev = cur;
@@ -155,7 +167,7 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
     public synchronized boolean remove(T element) {
         Integer slot = reverseLookup.remove(element);
         if (slot == null) return false;
-        removeSlot(slot);
+        removeSlot(slot, true);
         return true;
     }
 
@@ -176,7 +188,7 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
             zs[slot] = newZ;
             return;
         }
-        removeSlot(slot);
+        removeSlot(slot, false);
         int b = bucketIndex(ncx, ncy, ncz);
         items[slot] = element;
         xs[slot] = newX;
@@ -259,6 +271,7 @@ public class SpatialHashMap<T> implements SpatialPartition<T> {
         Arrays.fill(bucketHead, -1);
         Arrays.fill(items, 0, count, null);
         count = 0;
+        freeCount = 0;
         activeCount = 0;
         reverseLookup.clear();
     }

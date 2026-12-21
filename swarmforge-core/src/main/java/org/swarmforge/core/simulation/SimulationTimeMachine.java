@@ -39,6 +39,7 @@ public class SimulationTimeMachine {
 
     public void restoreState(long tick) {
         simulation.setTickCount(tick);
+        simulation.setAccumulatedSimulationSeconds(tick * (double) simulation.getSimulationStepSeconds());
         simulation.clearColonies();
         simulation.clearFoodSources();
         simulation.getSpatialIndex().clear();
@@ -52,8 +53,17 @@ public class SimulationTimeMachine {
         if (simulation.getPredatorManager() != null) {
             simulation.getPredatorManager().clearPredators();
         }
+        if (simulation.getDiseaseManager() != null) {
+            simulation.getDiseaseManager().clear();
+        }
+        if (simulation.getTerritoryManager() != null) {
+            simulation.getTerritoryManager().clear();
+        }
         if (simulation.getActiveDisasters() != null) {
             simulation.getActiveDisasters().clear();
+        }
+        if (simulation.getConstructionManagers() != null) {
+            simulation.getConstructionManagers().clear();
         }
         simulation.getEventQueue().clear();
     }
@@ -122,10 +132,11 @@ public class SimulationTimeMachine {
         boolean success = history.seekToTick(simulation, tick);
 
         if (success) {
-            simulation.setTickCount(tick);
+            long restoredTick = simulation.getTickCount();
+            simulation.setAccumulatedSimulationSeconds(restoredTick * (double) simulation.getSimulationStepSeconds());
             for (Colony colony : simulation.getColonies()) {
                 for (EntityRef ind : colony.getIndividuals()) {
-                    ind.setLastDecisionTick(tick);
+                    ind.setLastDecisionTick(restoredTick);
                     ind.setCachedAction(null);
                     if (ind.getBrain() == null) {
                         ind.setBrain(new org.swarmforge.core.behavior.FSMArchitecture());
@@ -134,7 +145,7 @@ public class SimulationTimeMachine {
             }
             simulation.getEventQueue().offer(new SimulationEvent(
                 SimulationEvent.EventType.MILESTONE_REACHED,
-                tick, "Seeked to tick " + tick
+                restoredTick, "Seeked to tick " + restoredTick
             ));
         }
 

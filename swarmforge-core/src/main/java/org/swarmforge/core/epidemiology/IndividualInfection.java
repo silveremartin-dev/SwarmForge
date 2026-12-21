@@ -20,7 +20,7 @@ public class IndividualInfection implements Serializable {
     private PathogenType activePathogen;
     private float cuticularSporeLoad; // 0.0 to 1.0
     private float internalInfectionLoad; // 0.0 to 1.0
-    private int incubationProgressTicks;
+    private float incubationProgressSeconds;
     private float socialImmunityLevel; // 0.0 to 1.0 (acquired protection)
 
     public IndividualInfection(UUID individualId) {
@@ -29,7 +29,7 @@ public class IndividualInfection implements Serializable {
         this.activePathogen = null;
         this.cuticularSporeLoad = 0.0f;
         this.internalInfectionLoad = 0.0f;
-        this.incubationProgressTicks = 0;
+        this.incubationProgressSeconds = 0.0f;
         this.socialImmunityLevel = 0.0f;
     }
 
@@ -45,7 +45,7 @@ public class IndividualInfection implements Serializable {
         if (state == InfectionState.SUSCEPTIBLE && cuticularSporeLoad > 0.05f) {
             this.state = InfectionState.EXPOSED;
             this.activePathogen = pathogen;
-            this.incubationProgressTicks = 0;
+            this.incubationProgressSeconds = 0.0f;
         }
     }
 
@@ -54,13 +54,12 @@ public class IndividualInfection implements Serializable {
             this.cuticularSporeLoad *= (1.0f - Math.max(0.0f, Math.min(1.0f, removalFraction)));
             if (this.cuticularSporeLoad <= 0.05f) {
                 this.state = InfectionState.SUSCEPTIBLE;
+                this.incubationProgressSeconds = 0.0f;
                 // Low exposure builds social immunity!
                 this.socialImmunityLevel = Math.min(1.0f, this.socialImmunityLevel + 0.15f);
             }
         }
     }
-
-    private float incubationProgressSeconds = 0.0f;
 
     public void tick(float geneticPathogenResistance, float deltaSeconds) {
         if (state == InfectionState.EXPOSED && activePathogen != null) {

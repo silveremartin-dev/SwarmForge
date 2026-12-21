@@ -107,7 +107,7 @@ public final class SimulationTickExecutor {
             );
         }
 
-        // Only allocate lookup maps when macro-foraging trips are actively in flight
+        // Only allocate lookup maps when macro-foraging trips are actively in flight; still cure stored nectar when idle
         if (sim.getMacroForagingSystem().getActiveForagersCount() > 0) {
             Map<UUID, EntityRef> indMap = new HashMap<>();
             Map<UUID, Colony> colMap = new HashMap<>(sim.getColonies().size() * 2);
@@ -122,6 +122,8 @@ public final class SimulationTickExecutor {
                 }
             }
             sim.getMacroForagingSystem().update(simulationStepSeconds, indMap, colMap);
+        } else if (sim.getMacroForagingSystem().hasStoredNectar()) {
+            sim.getMacroForagingSystem().update(simulationStepSeconds, null, null);
         }
         sim.getSymbiosisSystem().tick();
 

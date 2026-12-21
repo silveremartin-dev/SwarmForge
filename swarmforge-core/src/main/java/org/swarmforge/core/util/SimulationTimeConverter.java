@@ -92,16 +92,16 @@ public final class SimulationTimeConverter {
         double totalDays = totalHours / 24.0;
         if (totalDays < 365.0) {
             if (totalDays == (long) totalDays) {
-                return String.format(Locale.ROOT, "%d j", (long) totalDays);
+                return String.format(Locale.ROOT, "%d d", (long) totalDays);
             }
-            return String.format(Locale.ROOT, "%.1f j", totalDays);
+            return String.format(Locale.ROOT, "%.1f d", totalDays);
         }
 
         double totalYears = totalDays / 365.0;
         if (totalYears == (long) totalYears) {
-            return String.format(Locale.ROOT, "%d ans", (long) totalYears);
+            return String.format(Locale.ROOT, "%d y", (long) totalYears);
         }
-        return String.format(Locale.ROOT, "%.1f ans", totalYears);
+        return String.format(Locale.ROOT, "%.1f y", totalYears);
     }
 
     /**

@@ -165,6 +165,31 @@ public class WeatherMarkovChain {
                     nextState = WeatherState.OVERCAST;
                 }
             }
+            case HAIL -> {
+                if (random.nextFloat() < 0.65f) {
+                    nextState = WeatherState.HEAVY_RAIN;
+                }
+            }
+            case BLIZZARD -> {
+                if (temp > 0 || windSpeed < 25 || random.nextFloat() < 0.45f) {
+                    nextState = WeatherState.SNOW;
+                }
+            }
+            case TEMPEST -> {
+                if (windSpeed < 30 || random.nextFloat() < 0.55f) {
+                    nextState = WeatherState.HEAVY_RAIN;
+                }
+            }
+            case HEATWAVE -> {
+                if (temp < 30 || random.nextFloat() < 0.35f) {
+                    nextState = WeatherState.SUNNY;
+                }
+            }
+            case DROUGHT -> {
+                if (humidity > 50 || random.nextFloat() < 0.25f) {
+                    nextState = WeatherState.PARTLY_CLOUDY;
+                }
+            }
         }
 
         if (nextState != currentState) {

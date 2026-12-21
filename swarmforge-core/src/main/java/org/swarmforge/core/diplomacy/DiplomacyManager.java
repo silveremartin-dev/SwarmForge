@@ -79,6 +79,9 @@ public class DiplomacyManager implements java.io.Serializable {
         if (getStatus(target.getId()) == RelationshipStatus.ENEMY) {
             setStatus(target.getId(), RelationshipStatus.NEUTRAL); // Appease enemy with tribute
         }
+        if (target.getDiplomacy() != null && target.getDiplomacy().getStatus(source.getId()) == RelationshipStatus.ENEMY) {
+            target.getDiplomacy().setStatus(source.getId(), RelationshipStatus.NEUTRAL);
+        }
         return true;
     }
 

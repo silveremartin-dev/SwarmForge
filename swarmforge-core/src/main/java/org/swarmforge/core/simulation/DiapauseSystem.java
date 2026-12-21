@@ -38,6 +38,7 @@ public class DiapauseSystem implements SimulationSubsystem {
      */
     public void tick() {
         long currentTick = simulation.getTickCount();
+        if (currentTick < lastDiapauseCheck) lastDiapauseCheck = currentTick;
         if (currentTick - lastDiapauseCheck < 300) { // Check every ~5 seconds
             return;
         }

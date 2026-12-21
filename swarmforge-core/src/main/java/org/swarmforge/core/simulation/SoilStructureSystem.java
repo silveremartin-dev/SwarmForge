@@ -34,6 +34,7 @@ public class SoilStructureSystem implements SimulationSubsystem {
 
     public void tick() {
         long currentTick = simulation.getTickCount();
+        if (currentTick < lastErosionCheck) lastErosionCheck = currentTick;
         if (currentTick - lastErosionCheck < 200) return; // Every ~3 seconds
         lastErosionCheck = currentTick;
 
@@ -42,7 +43,9 @@ public class SoilStructureSystem implements SimulationSubsystem {
         float rainfall = weather.getRainfall();
         float snowfall = weather.getSnowfall();
         float temp = weather.getTemperature();
-        float surfaceMoisture = weather.getSoilHumidityAtDepth(0);
+        float surfaceMoisture = (simulation.getSoilHydricCoupling() != null)
+                ? simulation.getSoilHydricCoupling().getMoistureAtDepth(0)
+                : weather.getSoilHumidityAtDepth(0);
 
         Terrarium terrarium = simulation.getTerrarium();
         if (terrarium != null) {

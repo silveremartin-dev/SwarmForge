@@ -173,7 +173,8 @@ public class BehaviorTreeArchitecture implements ReasoningArchitecture {
                 case MOVE, EXPLORE -> randomMove(agent);
                 case ATTACK -> Action.attack(ctx != null ? ctx.getNearestEnemyTarget(agent) : null);
                 case FOLLOW_TRAIL -> followTrail(agent, ctx);
-                case FORAGE -> Action.forage();
+                case FORAGE -> new Action(Action.ActionType.FORAGE, 0, 0, 0, 1.0f,
+                        ctx != null ? ctx.getNearestFood(agent, agent.getForagingTypes()) : null);
                 case RETURN_HOME -> Action.returnHome();
                 case ABORT_AND_RETURN -> Action.abortAndReturn();
                 case DEPOSIT_FOOD -> Action.depositFood();

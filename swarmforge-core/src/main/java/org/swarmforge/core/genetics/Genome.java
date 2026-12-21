@@ -37,14 +37,19 @@ public class Genome {
     }
 
     public void mutate(float mutationRate) {
-        if (RANDOM.nextFloat() < mutationRate) {
-            speedMultiplier += (RANDOM.nextFloat() - 0.5f) * 0.1f;
+        mutate(mutationRate, RANDOM);
+    }
+
+    public void mutate(float mutationRate, Random rng) {
+        Random r = (rng != null) ? rng : RANDOM;
+        if (r.nextFloat() < mutationRate) {
+            speedMultiplier += (r.nextFloat() - 0.5f) * 0.1f;
         }
-        if (RANDOM.nextFloat() < mutationRate) {
-            strengthMultiplier += (RANDOM.nextFloat() - 0.5f) * 0.1f;
+        if (r.nextFloat() < mutationRate) {
+            strengthMultiplier += (r.nextFloat() - 0.5f) * 0.1f;
         }
-        if (RANDOM.nextFloat() < mutationRate) {
-            metabolismRate += (RANDOM.nextFloat() - 0.5f) * 0.1f;
+        if (r.nextFloat() < mutationRate) {
+            metabolismRate += (r.nextFloat() - 0.5f) * 0.1f;
         }
         // Clamp values
         speedMultiplier = Math.max(0.5f, speedMultiplier);
@@ -53,11 +58,16 @@ public class Genome {
     }
 
     public static Genome crossover(Genome p1, Genome p2) {
+        return crossover(p1, p2, RANDOM);
+    }
+
+    public static Genome crossover(Genome p1, Genome p2, Random rng) {
+        Random r = (rng != null) ? rng : RANDOM;
         return new Genome(
-                RANDOM.nextBoolean() ? p1.speedMultiplier : p2.speedMultiplier,
-                RANDOM.nextBoolean() ? p1.strengthMultiplier : p2.strengthMultiplier,
-                RANDOM.nextBoolean() ? p1.metabolismRate : p2.metabolismRate,
-                RANDOM.nextBoolean() ? p1.aggressionLevel : p2.aggressionLevel);
+                r.nextBoolean() ? p1.speedMultiplier : p2.speedMultiplier,
+                r.nextBoolean() ? p1.strengthMultiplier : p2.strengthMultiplier,
+                r.nextBoolean() ? p1.metabolismRate : p2.metabolismRate,
+                r.nextBoolean() ? p1.aggressionLevel : p2.aggressionLevel);
     }
 
     public static Genome fromHaplodiploid(HaplodiploidGenome hg) {

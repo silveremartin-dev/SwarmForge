@@ -27,7 +27,7 @@ public class PredatorManager {
     private final Simulation simulation;
     private final List<Predator> predators = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final List<Predator> unmodifiablePredators = java.util.Collections.unmodifiableList(predators);
-    private final Random random;
+    private Random random;
 
     // Configuration
     private int maxPredators = 10;
@@ -50,6 +50,10 @@ public class PredatorManager {
     public PredatorManager(Simulation simulation) {
         this.simulation = simulation;
         this.random = (simulation != null && simulation.getRandom() != null) ? simulation.getRandom() : new Random(1337L);
+    }
+
+    public void setRandom(Random rng) {
+        if (rng != null) this.random = rng;
     }
 
     /**
@@ -154,11 +158,11 @@ public class PredatorManager {
             if (simulation != null) {
                 float insectBiomass = Math.max(15.0f, predator.getMaxHealth() * 1.2f);
                 simulation.spawnFood(predator.getX(), predator.getY(), predator.getZ(), insectBiomass, org.swarmforge.core.domain.ResourceType.INSECT);
+                simulation.getEventQueue().offer(new SimulationEvent(
+                        SimulationEvent.EventType.DEATH,
+                        simulation.getTickCount(),
+                        "Predator killed by colony! Carcass dropped as forageable insect biomass."));
             }
-            simulation.getEventQueue().offer(new SimulationEvent(
-                    SimulationEvent.EventType.DEATH,
-                    simulation.getTickCount(),
-                    "Predator killed by colony! Carcass dropped as forageable insect biomass."));
         }
     }
 

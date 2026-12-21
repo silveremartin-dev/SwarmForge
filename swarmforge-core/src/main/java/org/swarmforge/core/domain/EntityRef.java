@@ -97,7 +97,7 @@ public record EntityRef(Colony colony, int entityId) implements AgentView {
     public void setMaxHealth(float mh) { int s = slot(); if (s >= 0) meta().maxHealth[s] = mh; }
 
     public float getEnergy() { int s = slot(); return s >= 0 ? dod().energy[s] : 0f; }
-    @Override public float getEnergyLevel() { return getEnergy(); }
+    @Override public float getEnergyLevel() { float maxE = getMaxEnergy(); return maxE > 0f ? Math.max(0f, Math.min(1f, getEnergy() / maxE)) : 0f; }
     public float getMaxEnergy() { int s = slot(); return s >= 0 ? meta().maxEnergy[s] : 100f; }
     public void setEnergy(float e) { int s = slot(); if (s >= 0) dod().energy[s] = Math.max(0f, Math.min(meta().maxEnergy[s], e)); }
     public void addEnergy(float amt) { setEnergy(getEnergy() + amt); }

@@ -79,7 +79,7 @@ public class SimulationHistory {
     public boolean recordIfNeeded(Simulation simulation) {
         long currentTick = simulation.getTickCount();
 
-        if (count == 0 || currentTick - lastSnapshotTick >= snapshotInterval) {
+        if (count == 0 || currentTick < lastSnapshotTick || currentTick - lastSnapshotTick >= snapshotInterval) {
             record(SimulationSnapshot.capture(simulation));
             lastSnapshotTick = currentTick;
             return true;
@@ -220,6 +220,7 @@ public class SimulationHistory {
             }
             head = 0;
             count = 0;
+            initialSnapshot = null;
             lastSnapshotTick = -1;
             maxRecordedTick = -1;
         } finally {
@@ -234,23 +235,24 @@ public class SimulationHistory {
     public void truncateAfter(long targetTick) {
         lock.lock();
         try {
+            int startIdx = (head - count + capacity) % capacity;
             int newCount = 0;
             long highestRemaining = -1;
             for (int i = 0; i < count; i++) {
-                int index = (head - count + i + capacity) % capacity;
-                if (buffer[index] != null) {
-                    if (buffer[index].getTick() > targetTick) {
-                        buffer[index] = null;
-                    } else {
-                        newCount++;
-                        if (buffer[index].getTick() > highestRemaining) {
-                            highestRemaining = buffer[index].getTick();
-                        }
+                int index = (startIdx + i) % capacity;
+                SimulationSnapshot snap = buffer[index];
+                buffer[index] = null;
+                if (snap != null && snap.getTick() <= targetTick) {
+                    int dst = (startIdx + newCount) % capacity;
+                    buffer[dst] = snap;
+                    newCount++;
+                    if (snap.getTick() > highestRemaining) {
+                        highestRemaining = snap.getTick();
                     }
                 }
             }
             count = newCount;
-            head = (head - (count - newCount) + capacity) % capacity;
+            head = (startIdx + newCount) % capacity;
             maxRecordedTick = highestRemaining >= 0 ? highestRemaining : targetTick;
             lastSnapshotTick = highestRemaining;
         } finally {

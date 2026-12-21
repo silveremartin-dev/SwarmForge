@@ -86,13 +86,15 @@ public final class GpuComputeDispatcher {
         }
 
         // 3. Attempt Tier 3: Hardware SIMD 256-bit Vector API (Panama)
-        try {
-            PheromoneVectorFallback.processVectorized(
-                    width, height, depth, channels, inputMatrix, outputMatrix, diffusionRate, evaporationRate
-            );
-            return ComputeTier.VECTOR_API_SIMD;
-        } catch (Throwable t) {
-            LOG.warn("Vector API execution failed, falling back to scalar CPU: {}", t.getMessage());
+        if (preferredTier != ComputeTier.CPU_SCALAR) {
+            try {
+                PheromoneVectorFallback.processVectorized(
+                        width, height, depth, channels, inputMatrix, outputMatrix, diffusionRate, evaporationRate
+                );
+                return ComputeTier.VECTOR_API_SIMD;
+            } catch (Throwable t) {
+                LOG.warn("Vector API execution failed, falling back to scalar CPU: {}", t.getMessage());
+            }
         }
 
         // 4. Tier 4: Multithreaded Scalar CPU Fallback

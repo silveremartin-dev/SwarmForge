@@ -72,6 +72,7 @@ public class WaterGrid {
         // 2. Infiltration to Tunnels
         if (tunnelNetworks != null) {
             for (TunnelNetwork tunnelNetwork : tunnelNetworks) {
+                if (tunnelNetwork == null) continue;
                 for (TunnelNetwork.TunnelNode node : tunnelNetwork.getNodes()) {
                     if (node.type() == TunnelNetwork.ChamberType.ENTRANCE) {
                         int gx = (int) node.x();

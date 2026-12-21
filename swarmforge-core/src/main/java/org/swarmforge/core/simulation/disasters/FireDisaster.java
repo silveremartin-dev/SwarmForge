@@ -121,7 +121,8 @@ public class FireDisaster implements DisasterEvent {
                     float burnChance = intensity * (1f - dist / currentRadius) * 0.3f;
                     if (rand.nextFloat() > burnChance) continue;
 
-                    for (int z = 0; z < Math.min(terrarium.getDepth(), 2); z++) {
+                    int surfZ = Math.max(0, Math.min(terrarium.getDepth() - 1, Math.round(terrarium.getSurfaceElevation(x, y))));
+                    for (int z = Math.max(0, surfZ - 1); z <= Math.min(terrarium.getDepth() - 1, surfZ + 1); z++) {
                         TerrariumCell cell = terrarium.getCell(x, y, z);
                         if (cell.material() == TerrariumCell.Material.ORGANIC) {
                             terrarium.setCell(new TerrariumCell(
@@ -150,13 +151,15 @@ public class FireDisaster implements DisasterEvent {
         }
 
         // Damage ants progressively based on duration exposure and intensity (surface only) via SoA
-        if (simulation != null) {
+        if (simulation != null && terrarium != null) {
             float radiusSq = currentRadius * currentRadius;
             float baseDamage = intensity * 12.0f / Math.max(1, durationTicks / 10);
             for (Colony colony : simulation.getColonies()) {
                 var dod = colony.getDodBuffer();
                 for (int s = 0, n = dod.getCount(); s < n; s++) {
-                    if (dod.alive[s] == 0 || dod.posZ[s] > 2.0f) continue;
+                    if (dod.alive[s] == 0) continue;
+                    float surfZ = terrarium.getSurfaceElevation(dod.posX[s], dod.posY[s]);
+                    if (dod.posZ[s] < surfZ - 1.5f) continue;
                     float dx = dod.posX[s] - centerX;
                     float dy = dod.posY[s] - centerY;
                     float distSq = dx * dx + dy * dy;

@@ -219,7 +219,7 @@ fn step_worker(tid: usize, ctx_ptr: usize) {
                 let nh = (*ctx.hp.add(i) - starve_damage).max(0.0);
                 *ctx.hp.add(i) = nh;
                 if nh <= 0.0 {
-                    *ctx.al.add(i) = 0;
+                    *ctx.al.add(i) = 2; // Sentinel for newly starved slot to reclaim into free_slots
                     local_deaths += 1;
                 }
             }
@@ -373,6 +373,12 @@ impl NativeSimulationEngine {
         let total_deaths = ctx.deaths.load(Ordering::Relaxed);
         if total_deaths > 0 {
             self.active_count = self.active_count.saturating_sub(total_deaths);
+            for i in 0..n {
+                if self.alive[i] == 2 {
+                    self.alive[i] = 0;
+                    self.free_slots.push(i);
+                }
+            }
         }
         self.spatial_dirty = true;
     }

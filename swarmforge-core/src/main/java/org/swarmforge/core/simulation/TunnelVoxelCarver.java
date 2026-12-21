@@ -121,8 +121,9 @@ public final class TunnelVoxelCarver {
                         if (dSq <= tunnelRadius * tunnelRadius) {
                             if (terrarium.inBounds(rx, ry, rz)) {
                                 var existing = terrarium.getCell(rx, ry, rz);
-                                if (existing == null || existing.material() == TerrariumCell.Material.EARTH
-                                        || existing.material() == TerrariumCell.Material.ROCK) {
+                                if (existing == null || (existing.material() != TerrariumCell.Material.AIR
+                                        && existing.material() != TerrariumCell.Material.CHAMBER
+                                        && existing.material() != TerrariumCell.Material.WATER)) {
                                     terrarium.setCell(new TerrariumCell(rx, ry, rz,
                                             TerrariumCell.Material.AIR,
                                             new float[TerrariumCell.PHEROMONE_TYPES], 20.0f, 60.0f));

@@ -90,6 +90,16 @@ public class StormDisaster implements DisasterEvent {
 
         if (simulation != null) {
             var weather = simulation.getWeather();
+            if (remainingTicks <= 0) {
+                if (simulation.getPheromoneGrid() != null) {
+                    simulation.getPheromoneGrid().setEvaporationMultiplier(1.0f);
+                }
+                if (weather != null) {
+                    weather.setRainfall(0.0f);
+                    weather.setWindSpeed(5.0f);
+                }
+                return;
+            }
             if (weather != null) {
                 weather.setRainfall(15.0f * intensity);
                 weather.setWindSpeed(intensity * 90.0f);

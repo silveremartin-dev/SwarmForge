@@ -56,9 +56,11 @@ public class AStarPathfinder {
 
     // Bounded path cache for repeated queries (prevents unbounded heap growth)
     private static final int MAX_CACHE_SIZE = 2048;
-    private final ConcurrentHashMap<Long, CachedPath> pathCache = new ConcurrentHashMap<>();
+    private record PathCacheKey(long startMorton, long goalMorton) {}
+    private record OpenEntry(Node node, float fScore) {}
+    private final ConcurrentHashMap<PathCacheKey, CachedPath> pathCache = new ConcurrentHashMap<>();
     private long cacheTTLTicks = 60; // Cache paths for 60 ticks
-    private long currentTick = 0;
+    private volatile long currentTick = 0;
 
     // Direction vectors for 3D neighbors (6-connected)
     private static final int[][] DIRECTIONS_6 = {
@@ -108,7 +110,7 @@ public class AStarPathfinder {
     public List<int[]> findPath(int startX, int startY, int startZ,
             int goalX, int goalY, int goalZ) {
         // Check cache first
-        long cacheKey = computeCacheKey(startX, startY, startZ, goalX, goalY, goalZ);
+        PathCacheKey cacheKey = computeCacheKey(startX, startY, startZ, goalX, goalY, goalZ);
         CachedPath cached = pathCache.get(cacheKey);
         if (cached != null && (currentTick - cached.tick) < cacheTTLTicks) {
             return new ArrayList<>(cached.path);
@@ -128,7 +130,7 @@ public class AStarPathfinder {
         NodePool pool = NODE_POOL.get();
         pool.reset();
 
-        PriorityQueue<Node> openSet = new PriorityQueue<>(Comparator.comparingDouble(n -> n.fScore));
+        PriorityQueue<OpenEntry> openSet = new PriorityQueue<>(Comparator.comparingDouble(OpenEntry::fScore));
         Map<Long, Node> allNodes = new HashMap<>();
         Set<Long> closedSet = new HashSet<>();
 
@@ -136,14 +138,14 @@ public class AStarPathfinder {
         startNode.gScore = 0;
         startNode.fScore = heuristicDistance(startX, startY, startZ, goalX, goalY, goalZ);
 
-        openSet.add(startNode);
+        openSet.add(new OpenEntry(startNode, startNode.fScore));
         allNodes.put(nodeKey(startX, startY, startZ), startNode);
 
         int maxIterations = 10000; // Prevent infinite loops
         int iterations = 0;
 
         while (!openSet.isEmpty() && iterations < maxIterations) {
-            Node current = openSet.poll();
+            Node current = openSet.poll().node();
             long currentKey = nodeKey(current.x, current.y, current.z);
             if (!closedSet.add(currentKey)) {
                 continue; // Lazy deletion: skip stale queue entry already expanded with better gScore
@@ -196,8 +198,8 @@ public class AStarPathfinder {
                     neighbor.gScore = tentativeG;
                     neighbor.fScore = tentativeG +
                             heuristicWeight * heuristicDistance(nx, ny, nz, goalX, goalY, goalZ);
-                    // O(log K) push with lazy deletion instead of O(K) openSet.remove()
-                    openSet.add(neighbor);
+                    // Immutable heap entry preserves PriorityQueue min-heap invariant under relaxation
+                    openSet.add(new OpenEntry(neighbor, neighbor.fScore));
                 }
             }
         }
@@ -289,11 +291,8 @@ public class AStarPathfinder {
         return Morton3D.encode(x, y, z);
     }
 
-    private long computeCacheKey(int x1, int y1, int z1, int x2, int y2, int z2) {
-        // Combine start and goal into a single key
-        long startKey = Morton3D.encode(x1, y1, z1);
-        long goalKey = Morton3D.encode(x2, y2, z2);
-        return startKey ^ (goalKey << 32) ^ (goalKey >>> 32);
+    private PathCacheKey computeCacheKey(int x1, int y1, int z1, int x2, int y2, int z2) {
+        return new PathCacheKey(Morton3D.encode(x1, y1, z1), Morton3D.encode(x2, y2, z2));
     }
 
     // Configuration methods
